@@ -73,8 +73,10 @@ window.HubStore = (function(){
     if (window.hubPin) return Promise.resolve(window.hubPin);
     return new Promise(function(resolve, reject){
       var sc = document.createElement('script');
-      var v = (document.querySelector('script[src^="hub-store.js"]') || {}).src || '';
-      sc.src = 'hub-pin.js' + (v.indexOf('?v=') !== -1 ? v.slice(v.indexOf('?v=')) : '');
+      /* beside hub-store.js, wherever the page is (28 Nov 2026): a lesson page loads ../../hub-store.js, and hub-pin.js
+         asked for beside the lesson was not there, so a missing PIN showed "Could not load the PIN sheet" and no book pages */
+      var me = document.querySelector('script[src*="hub-store.js"]'), v = me ? me.src : '';
+      sc.src = v ? v.replace(/hub-store\.js(\?.*)?$/, 'hub-pin.js$1') : 'hub-pin.js';
       sc.onload = function(){ resolve(window.hubPin); }; sc.onerror = function(){ reject(new Error('Could not load the PIN sheet')); };
       document.head.appendChild(sc);
     });
