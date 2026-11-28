@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A new life — Connect Lite</title>
+<script src="../library.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+  input.gap{min-height:32px; padding:2px 6px; margin:2px 0;} .vb{color:var(--grey); font-style:italic;}
+  .mail{background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 18px; margin:0 0 12px; max-width:680px;} .mail p{margin:6px 0; line-height:1.6;}
+  .pod p{line-height:2.1; margin:4px 0;}
+  .adj tbody{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:24px;} .adj tr{display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line);} .adj td{padding:4px 6px; border:0;}
+  .lang3{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:12px 0;} .lang3 div{background:var(--gold-wash); border-radius:12px; padding:10px 14px;} .lang3 h3{font:700 .8rem Karla,sans-serif; text-transform:uppercase; letter-spacing:.06em; color:#8a5f14; margin:0 0 6px;} .lang3 p{margin:0 0 6px;}
+  .never li{margin:6px 0;} .never span{display:inline-block; min-width:190px;} .never input{width:calc(100% - 200px); min-width:160px;}
+  .notes2 td{width:50%;} .notes2 input{width:100%;}
+  @media (max-width:640px){ .qa td{display:block; width:100%; border:0; padding:4px 0 !important;} .qa tr{display:block; border-bottom:1px solid var(--line); padding:6px 0;} .qa select{width:100%; min-width:0;} .adj tbody{grid-template-columns:1fr;} .adj tr{display:flex;} .adj td{width:auto !important;} .lang3{grid-template-columns:1fr;} input.gap{max-width:100%;} .never span{display:block;} .never input{width:100%;} }
+  @media print{ td{padding:3px 8px !important;} .notes2 td{height:24px;} .pod p{line-height:1.8;} .mail p{margin:3px 0;} }
+  @media print{ #s1.pair1{min-height:0;} }
+
+  :root{
+    --paper:#fbf8f2; --card:#ffffff; --ink:#232220; --grey:#6b665e; --line:#e3dccd;
+    --teal:#1f6f6b; --teal-wash:#e6f1ef; --gold:#b8862e; --gold-wash:#f7eedb; --red:#a3402f; --green:#2f6b3a;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--paper); color:var(--ink); font:400 17px/1.55 Karla, system-ui, sans-serif;}
+  .page{max-width:1080px; margin:0 auto; padding:32px 16px 80px;}
+  h1{font:600 2.4rem/1.1 Newsreader, Georgia, serif; margin:0 0 6px;}
+  h2{font:600 1.45rem/1.2 Newsreader, Georgia, serif; margin:0 0 4px;}
+  .sub{color:var(--grey); margin:0;}
+  .ihbar{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px;}
+  .ihbar .back{color:var(--teal); font-weight:700; text-decoration:none; min-height:44px; display:inline-flex; align-items:center;}
+  .lockup{display:flex; align-items:center; gap:9px; text-decoration:none;}
+  .lockup .tile{width:30px; height:30px; border-radius:7px; background:#f8f6f1; box-shadow:inset 0 0 0 1px oklch(85% 0.02 80); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .lockup .word{font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-size:21px; line-height:0.85; letter-spacing:-0.012em; color:oklch(63% 0.096 72);}
+  .hub-pair{display:inline-flex; align-items:baseline; gap:4px;}
+  .hub-word{font-family:'Instrument Sans','Karla',sans-serif; font-weight:600; font-size:8px; letter-spacing:0.24em; text-transform:uppercase; color:var(--ink); line-height:1;}
+  .cmark{float:right; display:inline-flex; align-items:center; gap:4px; margin-left:12px; opacity:.8;}
+  .cmark-tile{width:16px; height:16px; border-radius:4px; background:#f8f6f1; box-shadow:inset 0 0 0 1px #d8d0bf; display:inline-flex; align-items:center; justify-content:center;}
+  .cmark-c{font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-size:11pt; color:#a8803f; line-height:1;}
+  .cmark-l{font-family:'Instrument Sans','Karla',sans-serif; font-weight:600; font-size:5pt; letter-spacing:.24em; text-transform:uppercase; color:#2b2218;}
+  @media print{ .logospace{display:block !important; width:60mm; height:20mm;} }
+  .trackmsg{margin:0 0 8px; font-size:.9rem; color:var(--grey);}
+  .ihlogo{height:52px; width:auto;}
+  .sources{font-size:.85rem; color:var(--grey); border-top:1px solid var(--line); padding-top:14px; margin-top:8px;}
+  .sources h2{font:700 .75rem Karla, sans-serif; text-transform:uppercase; letter-spacing:.08em; color:var(--grey); margin:0 0 6px;}
+  .sources p{margin:4px 0;}
+  header{margin-bottom:22px;}
+  header h1{margin:0 0 14px;}
+  header .hero{display:block; width:100%; max-height:360px; object-fit:cover; border-radius:14px;}
+  table.pw, table.pw > tbody, table.pw > tbody > tr, table.pw > tbody > tr > td{display:block; padding:0; border:0;}
+  .pwfoot, .pagefoot{display:none;}
+  .name{margin-top:14px; display:flex; gap:10px; align-items:center; font-weight:600;}
+  .name input{flex:1; max-width:280px;}
+  section{background:var(--card); border:1px solid var(--line); border-top:3px solid var(--teal); border-radius:14px; padding:22px 22px 20px; margin:0 0 20px;}
+  section.go{border-top-color:var(--gold);}
+  .tag{display:inline-block; font:700 0.72rem Karla, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--teal); margin-bottom:6px;}
+  section.go .tag{color:var(--gold);}
+  .do{margin:6px 0 14px; color:var(--ink);}
+  .do b{font-weight:700;}
+  ol,ul{padding-left:22px; margin:8px 0;}
+  li{margin:6px 0;}
+  input[type=text], textarea, select{font:inherit; color:var(--ink); background:var(--paper); border:1.5px solid var(--line); border-radius:8px; padding:8px 10px; min-height:44px;}
+  textarea{width:100%; min-height:64px; resize:vertical;}
+  select{min-width:76px; cursor:pointer;}
+  button{font:700 0.95rem Karla, sans-serif; cursor:pointer; border-radius:999px; min-height:44px; padding:0 18px; border:1.5px solid var(--teal); background:var(--card); color:var(--teal); transition:transform .12s, box-shadow .12s;}
+  button:hover{transform:translateY(-2px); box-shadow:0 0 0 1.5px var(--teal), 0 10px 20px -12px rgba(0,0,0,.35);}
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .check{margin-top:14px;}
+  .res{font-weight:700; margin-left:6px;}
+  .ok{color:var(--green);} .no{color:var(--red);}
+  audio{width:100%; margin:6px 0 12px;}
+  .audio{background:var(--teal-wash); border-radius:12px; padding:12px 14px; margin:8px 0 14px;}
+  .audio b{display:block; font-size:.9rem; color:var(--teal);}
+  table{width:100%; border-collapse:collapse; margin:6px 0;}
+  td,th{padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle;}
+  th{font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--grey);}
+  .rank td:first-child{width:90px;}
+  .tf{display:flex; gap:8px; flex:none;}
+  .tf button{min-width:56px; padding:0 12px;}
+  .tf button.on{background:var(--teal); color:#fff;}
+  .tf button.right{background:var(--green); border-color:var(--green); color:#fff;}
+  .tf button.wrong{background:var(--red); border-color:var(--red); color:#fff;}
+  .tfrow{display:flex; gap:14px; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line);}
+  .tfrow .fix{display:block; margin-top:6px; width:100%;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0;}
+  .chip{border:1.5px solid var(--line); background:var(--paper); color:var(--ink); font-weight:600;}
+  .chip[data-s="1"]{background:#e3f0e4; border-color:var(--green); color:var(--green);}
+  .chip[data-s="2"]{background:var(--gold-wash); border-color:var(--gold); color:#8a5f14;}
+  .chip[data-s="3"]{background:#f6e2dd; border-color:var(--red); color:var(--red);}
+  .key{display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; color:var(--grey);}
+  .key span::before{content:""; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; border:1.5px solid;}
+  .key .k1::before{background:#e3f0e4; border-color:var(--green);} .key .k2::before{background:var(--gold-wash); border-color:var(--gold);} .key .k3::before{background:#f6e2dd; border-color:var(--red);}
+  .lang{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:12px 0;}
+  .lang div{background:var(--gold-wash); border-radius:12px; padding:12px 14px;}
+  .lang h3{font:700 .8rem Karla, sans-serif; text-transform:uppercase; letter-spacing:.06em; margin:0 0 6px; color:#8a5f14;}
+  .lang ul{margin:0; padding-left:18px;} .lang li{margin:4px 0;}
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .card{border:1.5px dashed var(--grey); border-radius:12px; padding:14px;}
+  .card h3{font:600 1.1rem Newsreader, Georgia, serif; margin:0 0 4px;}
+  .card .badge{font-size:.85rem; color:var(--grey); margin:0 0 8px;}
+  .card label{display:block; font-size:.82rem; font-weight:700; margin-top:8px;}
+  .card .ln{border-bottom:1px solid var(--line); height:28px;}
+  .card input{width:100%;}
+  .score td input{width:100%;}
+  .speed{gap:8px; font-weight:700; font-size:.9rem; color:var(--teal);}
+  .speed button{min-width:72px; padding:0 12px;}
+  .speed button.on{background:var(--teal); color:#fff;}
+  .ans{display:none; margin-top:10px; background:var(--gold-wash); border-left:4px solid var(--gold); border-radius:6px; padding:10px 14px; font-size:.95rem;}
+  body.showans .ans{display:block;}
+  .tnotes{background:#fff; border:1px solid var(--line); border-top:3px solid var(--gold); border-radius:14px; padding:18px 22px; margin:0 0 20px;}
+  .tnotes h2{display:flex; gap:10px; align-items:center;} .tnotes .badge{font:700 .7rem Karla,sans-serif; letter-spacing:.06em; text-transform:uppercase; background:var(--gold-wash); color:#8a5f14; border-radius:999px; padding:3px 10px;}
+  .tnotes h4{font:700 .8rem Karla,sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--teal); margin:18px 0 6px;}
+  .tnotes p, .tnotes li{font-size:.95rem;} .tn-time{width:100%; border-collapse:collapse; font-size:.92rem;} .tn-time th, .tn-time td{border-bottom:1px solid var(--line); padding:7px 6px; vertical-align:top;} .tn-time td:first-child{width:44px; font-weight:700;}
+  .tw{display:block; margin:4px 0 14px; padding:10px 14px; background:var(--teal-wash); border-left:4px solid var(--teal); border-radius:8px; font-size:.92rem; line-height:1.5;}
+  .tw[hidden]{display:none;} .tw b{display:block; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--teal); margin-bottom:2px;}
+  .notebar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 18px;} .notebar[hidden]{display:none;}
+  .lines .ln{border-bottom:1px solid var(--line); height:30px;}
+  .printonly{display:none;}
+  @media (max-width:640px){
+    .lang,.cards{grid-template-columns:1fr;}
+    .tfrow{flex-direction:column; align-items:flex-start;}
+    h1{font-size:2rem;}
+  }
+  @media print{
+    @page{margin:14mm;}
+    body{background:#fff; font-size:11.5pt;}
+    .page{padding:0; max-width:none;}
+    section{border:1px solid #bbb; border-top:2px solid #444; break-inside:auto; padding:12px 14px; margin-bottom:10px; border-radius:6px;}
+    .th{break-inside:avoid; break-after:avoid;} .th .tag{display:block;}
+    /* ONE TASK OR TWO TO A PAGE (Ramy, 12 Nov 2026): a page holds one task, or two split at the fold, so the teacher can fold it and show half. */
+    section{break-before:page; break-inside:avoid;} #s1{break-before:auto;} section.pair2{break-before:avoid;} section.pair1{min-height:118mm;}
+    section.pair2{position:relative; margin-top:6mm;} section.pair2::before{content:''; position:absolute; left:-14mm; right:-14mm; top:-4mm; border-top:1px dashed #999;}
+    td.sortcol{height:42mm !important;}
+    section.pair1, section.pair2{padding-top:8px; padding-bottom:8px;} #s8 .card label{margin-top:3px; font-size:8.5pt;} #s8 .card input{min-height:0; height:19px; padding:0;} #s8 .card{padding:8px 10px;} #s8 .card .badge{margin:0 0 2px;}
+    .score td{padding:2px 6px;} .score td input{min-height:0; height:20px; padding:0;} .score th{padding:3px 6px;} section.pair1{min-height:112mm;} tr, li, .tfrow, .card, .lang > div, .audio, .chips, table.sort, header{break-inside:avoid;}
+    audio,.check,.ans,.screenonly,.tw,.notebar,.tnotes{display:none !important;}
+    .audio{background:none; border:1px solid #bbb; padding:6px 10px;}
+    .printonly{display:block;}
+    input[type=text],textarea,select{border:0; border-bottom:1px solid #999; border-radius:0; background:none; min-height:0;}
+    select{appearance:none; -webkit-appearance:none; min-width:40px;}
+    textarea{min-height:44px;}
+    button{border-color:#999; color:#000; background:none !important; box-shadow:none !important; transform:none !important;}
+    .chip{background:none !important; color:#000 !important; border-color:#999 !important;}
+    .newpage{break-before:page;}
+    table.printonly.sort{display:table !important; width:100%; table-layout:fixed;} td.sortcol{height:62mm; border:1px solid #999; vertical-align:top;}
+    header .hero{max-height:72mm;}
+    table.pw{display:table !important; width:100%; border-collapse:collapse;} table.pw > tbody{display:table-row-group !important;} table.pw > tbody > tr{display:table-row !important;} table.pw > tbody > tr > td{display:table-cell !important;}
+    .pwfoot{display:table-footer-group !important;} .footspace{height:12mm;}
+    .pagefoot{display:block !important; position:fixed; left:0; right:0; bottom:0; font-size:7.5pt; line-height:1.35; color:#444; border-top:1px solid #bbb; padding-top:4px;}
+    .sources{display:none;}
+    .ihlogo{height:42px;}
+    .sources{font-size:9pt; break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<table class="pw"><tbody><tr><td>
+
+<div class="ihbar">
+  <a class="lockup screenonly" href="../index.html">
+    <span class="tile"><svg viewBox="8 28 104 64" width="20" height="12" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#a8803f" stroke-width="13" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#2b2218" stroke-width="13" stroke-linecap="round"/></svg></span>
+    <span class="hub-pair"><span class="word">Connect</span><span class="hub-word">Lite</span></span>
+  </a>
+  <a class="back screenonly" href="../demo-lessons/">Back to the demo lessons</a>
+  <span class="logospace printonly" aria-hidden="true"></span></div>
+<header>
+  <h1>A new life</h1>
+  <img class="hero" src="a-new-life.jpg" alt="A young couple sitting on the floor among moving boxes in their new home">
+</header>
+<div class="notebar screenonly" id="twBar" hidden><button id="twToggle">Hide the notes for trainees</button><a href="#trainer" id="tnLink" hidden style="color:var(--teal); font-weight:700">Trainer notes</a></div>
+
+<section id="s1" class="pair1">
+  <div class="th"><span class="tag">Task 1</span>
+  <h2>Big changes</h2>
+  <p class="do"><b>Look</b> at the photo. What has happened? <b>Talk</b> with a partner.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> The lead-in: the photo and the topic. Pairs talk, then I collect reasons on the board; we come back to them in Task 11.</aside>
+  <ol>
+    <li>Have you ever moved to a new town or a new country? What was it like?</li>
+    <li>Why do people start a new life somewhere else? Think of five reasons.</li>
+    <li>Do you like change, or do you prefer things to stay the same?</li>
+  </ol>
+</section>
+
+<section id="s2" class="pair2">
+  <div class="th"><span class="tag">Task 2</span>
+  <h2>Life events</h2>
+  <p class="do"><b>Choose</b> a verb for each life event. Use each verb once. Then <b>tell</b> a partner: which have you done, and which would you like to do?</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Collocations for life events, so the reading and the speaking have the words they need.</aside>
+  <table class="qa adj"><tbody><tr><td>1. ______ abroad</td><td><select data-ans="move" aria-label="Verb 1"><option></option><option>move</option><option>get</option><option>change</option><option>start</option><option>learn</option><option>buy</option><option>have</option><option>retire</option></select></td></tr><tr><td>2. ______ married</td><td><select data-ans="get" aria-label="Verb 2"><option></option><option>move</option><option>get</option><option>change</option><option>start</option><option>learn</option><option>buy</option><option>have</option><option>retire</option></select></td></tr><tr><td>3. ______ careers</td><td><select data-ans="change" aria-label="Verb 3"><option></option><option>move</option><option>get</option><option>change</option><option>start</option><option>learn</option><option>buy</option><option>have</option><option>retire</option></select></td></tr><tr><td>4. ______ a business</td><td><select data-ans="start" aria-label="Verb 4"><option></option><option>move</option><option>get</option><option>change</option><option>start</option><option>learn</option><option>buy</option><option>have</option><option>retire</option></select></td></tr><tr><td>5. ______ to drive</td><td><select data-ans="learn" aria-label="Verb 5"><option></option><option>move</option><option>get</option><option>change</option><option>start</option><option>learn</option><option>buy</option><option>have</option><option>retire</option></select></td></tr><tr><td>6. ______ a house</td><td><select data-ans="buy" aria-label="Verb 6"><option></option><option>move</option><option>get</option><option>change</option><option>start</option><option>learn</option><option>buy</option><option>have</option><option>retire</option></select></td></tr><tr><td>7. ______ a baby</td><td><select data-ans="have" aria-label="Verb 7"><option></option><option>move</option><option>get</option><option>change</option><option>start</option><option>learn</option><option>buy</option><option>have</option><option>retire</option></select></td></tr><tr><td>8. ______ from work</td><td><select data-ans="retire" aria-label="Verb 8"><option></option><option>move</option><option>get</option><option>change</option><option>start</option><option>learn</option><option>buy</option><option>have</option><option>retire</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s2">Check my answers</button><span class="res" data-res="s2"></span></div>
+</section>
+
+<section id="s3" class="pair1">
+  <div class="th"><span class="tag">Task 3</span>
+  <h2>An email from Lisbon</h2>
+  <p class="do"><b>Read</b> Luc&iacute;a&rsquo;s email quickly. <b>Answer</b> the two questions.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> The first reading is for gist: two questions, a short time limit, so they read quickly.</aside>
+  <div class="mail"><p>Hi Sam,</p><p>It&rsquo;s been ages since we last talked! Thanks for your message, and congratulations on the new job. I&rsquo;m so sorry I can&rsquo;t come to your party in June. The thing is, I&rsquo;ve moved to Portugal!</p><p>Here&rsquo;s the story. I was tired of the rain and the long trip to work, and I hadn&rsquo;t had a real vacation for years. Then, last spring, my company said I could work from home. Two weeks later, I bought a one-way ticket to Lisbon.</p><p>I&rsquo;ve lived here for eight months now, and I love it. I&rsquo;ve found a small apartment near the river, and I&rsquo;ve made some good friends. I&rsquo;ve been learning Portuguese since September. It&rsquo;s much harder than I thought! I&rsquo;ve been taking classes twice a week, but I still haven&rsquo;t understood a single announcement on the bus.</p><p>The strangest thing? I&rsquo;ve never cooked so much in my life. In London I ate takeout almost every night. Here I go to the market every Saturday morning, and last week I made my first bacalhau, the famous salt cod. It wasn&rsquo;t great, but my neighbors were very kind about it.</p><p>Have you ever been to Lisbon? You must visit. I&rsquo;ve got a sofa bed and a lot of stories!</p><p>Love,<br>Luc&iacute;a</p></div>
+  <table class="qa"><tbody>
+    <tr><td>1. The best subject for the email is&hellip;</td><td><select data-ans="My new life in Lisbon" aria-label="Subject"><option></option><option>Sorry about your party</option><option>My new life in Lisbon</option><option>A cooking class in Portugal</option></select></td></tr>
+    <tr><td>2. Why did Luc&iacute;a move?</td><td><select data-ans="She could work from home." aria-label="Why she moved"><option></option><option>She lost her job.</option><option>She could work from home.</option><option>Her friends lived there.</option></select></td></tr>
+  </tbody></table>
+  <div class="row check"><button data-check="s3">Check my answers</button><span class="res" data-res="s3"></span></div>
+</section>
+
+<section id="s4" class="pair2">
+  <div class="th"><span class="tag">Task 4</span>
+  <h2>Read again</h2>
+  <p class="do"><b>Read</b> the email again. True or false? <b>Correct</b> the false ones.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> The second reading is for detail. They correct the false ones and show me the line in the email.</aside>
+  <table><tbody><tr data-tf="F"><td>1. Luc&iacute;a went to Sam&rsquo;s party in June.</td><td><span class="tf" role="group" aria-label="True or false"><button type="button">T</button><button type="button">F</button></span></td></tr><tr data-tf="T"><td>2. She moved to Lisbon last spring.</td><td><span class="tf" role="group" aria-label="True or false"><button type="button">T</button><button type="button">F</button></span></td></tr><tr data-tf="F"><td>3. She has lived in Lisbon for a year.</td><td><span class="tf" role="group" aria-label="True or false"><button type="button">T</button><button type="button">F</button></span></td></tr><tr data-tf="T"><td>4. She started Portuguese classes in September.</td><td><span class="tf" role="group" aria-label="True or false"><button type="button">T</button><button type="button">F</button></span></td></tr><tr data-tf="F"><td>5. She understands the announcements on the bus now.</td><td><span class="tf" role="group" aria-label="True or false"><button type="button">T</button><button type="button">F</button></span></td></tr><tr data-tf="F"><td>6. She cooked a lot in London.</td><td><span class="tf" role="group" aria-label="True or false"><button type="button">T</button><button type="button">F</button></span></td></tr><tr data-tf="T"><td>7. Her first bacalhau was not very good.</td><td><span class="tf" role="group" aria-label="True or false"><button type="button">T</button><button type="button">F</button></span></td></tr></tbody></table>
+  <div class="row check"><button data-check="s4">Check my answers</button><span class="res" data-res="s4"></span></div>
+</section>
+
+<section id="s5">
+  <div class="th"><span class="tag">Task 5</span>
+  <h2>Look at the language</h2>
+  <p class="do">These sentences are from the email. Is the time <b>finished</b>, or does it come <b>up to now</b>? Is the action <b>still going on</b>? <b>Choose</b>.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Guided discovery: the grammar comes from the email they understood. They sort examples, then we look at the box together. I check with questions: is the time finished? Is she still learning?</aside>
+  <table class="qa"><tbody><tr><td>1. Last spring, my company said I could work from home.</td><td><select data-ans="finished time: past simple" aria-label="Which kind 1"><option></option><option>finished time: past simple</option><option>up to now: present perfect</option><option>up to now, and still going on: present perfect continuous</option></select></td></tr><tr><td>2. I&rsquo;ve lived here for eight months now.</td><td><select data-ans="up to now: present perfect" aria-label="Which kind 2"><option></option><option>finished time: past simple</option><option>up to now: present perfect</option><option>up to now, and still going on: present perfect continuous</option></select></td></tr><tr><td>3. I&rsquo;ve made some good friends.</td><td><select data-ans="up to now: present perfect" aria-label="Which kind 3"><option></option><option>finished time: past simple</option><option>up to now: present perfect</option><option>up to now, and still going on: present perfect continuous</option></select></td></tr><tr><td>4. I&rsquo;ve been learning Portuguese since September.</td><td><select data-ans="up to now, and still going on: present perfect continuous" aria-label="Which kind 4"><option></option><option>finished time: past simple</option><option>up to now: present perfect</option><option>up to now, and still going on: present perfect continuous</option></select></td></tr><tr><td>5. Last week I made my first bacalhau.</td><td><select data-ans="finished time: past simple" aria-label="Which kind 5"><option></option><option>finished time: past simple</option><option>up to now: present perfect</option><option>up to now, and still going on: present perfect continuous</option></select></td></tr><tr><td>6. I&rsquo;ve never cooked so much in my life.</td><td><select data-ans="up to now: present perfect" aria-label="Which kind 6"><option></option><option>finished time: past simple</option><option>up to now: present perfect</option><option>up to now, and still going on: present perfect continuous</option></select></td></tr><tr><td>7. I&rsquo;ve been taking classes twice a week.</td><td><select data-ans="up to now, and still going on: present perfect continuous" aria-label="Which kind 7"><option></option><option>finished time: past simple</option><option>up to now: present perfect</option><option>up to now, and still going on: present perfect continuous</option></select></td></tr><tr><td>8. Two weeks later, I bought a one-way ticket.</td><td><select data-ans="finished time: past simple" aria-label="Which kind 8"><option></option><option>finished time: past simple</option><option>up to now: present perfect</option><option>up to now, and still going on: present perfect continuous</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s5">Check my answers</button><span class="res" data-res="s5"></span></div>
+  <div class="lang3">
+    <div><h3>Past simple</h3><p>A finished time: <i>last week, in 2019, two weeks later</i>.</p><p><i>I <b>bought</b> a ticket.</i></p></div>
+    <div><h3>Present perfect</h3><p>have / has + past participle. Time up to now: life experience, news, results, <i>for</i> and <i>since</i>.</p><p><i>I&rsquo;<b>ve made</b> some good friends.</i></p></div>
+    <div><h3>Present perfect continuous</h3><p>have / has + been + -ing. Up to now, and still going on, or just stopped.</p><p><i>I&rsquo;<b>ve been learning</b> Portuguese since September.</i></p></div>
+  </div>
+  <p class="do"><b>for</b> + a length of time: <i>for eight months</i>. <b>since</b> + the start: <i>since September</i>. Some verbs don&rsquo;t take the continuous: <i>know, have (own), like, understand</i>.</p>
+</section>
+
+<section id="s6" class="pair1">
+  <div class="th"><span class="tag">Task 6</span>
+  <h2>For or since?</h2>
+  <p class="do"><b>Choose</b>.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Controlled practice: for and since.</aside>
+  <table class="qa"><tbody><tr><td>1. I&rsquo;ve lived here ______ eight months.</td><td><select data-ans="for" aria-label="For or since 1"><option></option><option>for</option><option>since</option></select></td></tr><tr><td>2. She&rsquo;s been learning Portuguese ______ September.</td><td><select data-ans="since" aria-label="For or since 2"><option></option><option>for</option><option>since</option></select></td></tr><tr><td>3. We haven&rsquo;t seen each other ______ 2019.</td><td><select data-ans="since" aria-label="For or since 3"><option></option><option>for</option><option>since</option></select></td></tr><tr><td>4. He&rsquo;s been waiting ______ half an hour.</td><td><select data-ans="for" aria-label="For or since 4"><option></option><option>for</option><option>since</option></select></td></tr><tr><td>5. They&rsquo;ve had that car ______ ten years.</td><td><select data-ans="for" aria-label="For or since 5"><option></option><option>for</option><option>since</option></select></td></tr><tr><td>6. I haven&rsquo;t eaten ______ breakfast.</td><td><select data-ans="since" aria-label="For or since 6"><option></option><option>for</option><option>since</option></select></td></tr><tr><td>7. It&rsquo;s been raining ______ Monday.</td><td><select data-ans="since" aria-label="For or since 7"><option></option><option>for</option><option>since</option></select></td></tr><tr><td>8. I&rsquo;ve known her ______ we were children.</td><td><select data-ans="since" aria-label="For or since 8"><option></option><option>for</option><option>since</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s6">Check my answers</button><span class="res" data-res="s6"></span></div>
+</section>
+
+<section id="s7" class="pair2">
+  <div class="th"><span class="tag">Task 7</span>
+  <h2>Time words</h2>
+  <p class="do">Which tense usually goes with each time word? <b>Choose</b>. Then <b>make</b> a true sentence about you with three of them.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Controlled practice: time words, then a personalised sentence.</aside>
+  <table class="qa adj"><tbody><tr><td><b>ago</b></td><td><select data-ans="past simple" aria-label="ago"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>just</b></td><td><select data-ans="present perfect" aria-label="just"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>last spring</b></td><td><select data-ans="past simple" aria-label="last spring"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>already</b></td><td><select data-ans="present perfect" aria-label="already"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>yesterday</b></td><td><select data-ans="past simple" aria-label="yesterday"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>yet</b></td><td><select data-ans="present perfect" aria-label="yet"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>in 2019</b></td><td><select data-ans="past simple" aria-label="in 2019"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>ever</b></td><td><select data-ans="present perfect" aria-label="ever"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>when I was a child</b></td><td><select data-ans="past simple" aria-label="when I was a child"><option></option><option>past simple</option><option>present perfect</option></select></td></tr><tr><td><b>so far</b></td><td><select data-ans="present perfect" aria-label="so far"><option></option><option>past simple</option><option>present perfect</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s7">Check my answers</button><span class="res" data-res="s7"></span></div>
+</section>
+
+<section id="s8" class="pair1">
+  <div class="th"><span class="tag">Task 8</span>
+  <h2>Choose the right form</h2>
+  <p class="do"><b>Choose</b> the best answer. Can you say why?</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Controlled practice of the hardest choices. They say why, so I know they understood the meaning, not just the form.</aside>
+  <table class="qa"><tbody><tr><td>1. I ______ to India last month.</td><td><select data-ans="went" aria-label="Gap 1"><option></option><option>went</option><option>have gone</option><option>have been going</option></select></td></tr><tr><td>2. She ______ school in 2013.</td><td><select data-ans="finished" aria-label="Gap 2"><option></option><option>has finished</option><option>finished</option><option>has been finishing</option></select></td></tr><tr><td>3. I ______ my keys, so I can&rsquo;t get into the house.</td><td><select data-ans="&rsquo;ve lost" aria-label="Gap 3"><option></option><option>lost</option><option>&rsquo;ve lost</option><option>&rsquo;ve been losing</option></select></td></tr><tr><td>4. When ______ they arrive?</td><td><select data-ans="did" aria-label="Gap 4"><option></option><option>have</option><option>did</option><option>have been</option></select></td></tr><tr><td>5. I ______ my best friend for ten years.</td><td><select data-ans="&rsquo;ve known" aria-label="Gap 5"><option></option><option>&rsquo;ve known</option><option>&rsquo;ve been knowing</option><option>know</option></select></td></tr><tr><td>6. You look tired. ______ all day?</td><td><select data-ans="Have you been working" aria-label="Gap 6"><option></option><option>Did you work</option><option>Have you worked</option><option>Have you been working</option></select></td></tr><tr><td>7. I ______ three emails this morning, and it&rsquo;s only ten o&rsquo;clock.</td><td><select data-ans="&rsquo;ve written" aria-label="Gap 7"><option></option><option>&rsquo;ve written</option><option>wrote</option><option>&rsquo;ve been writing</option></select></td></tr><tr><td>8. We ______ to Italy. Is it nice?</td><td><select data-ans="&rsquo;ve never been" aria-label="Gap 8"><option></option><option>never went</option><option>&rsquo;ve never been</option><option>&rsquo;ve never been going</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s8">Check my answers</button><span class="res" data-res="s8"></span></div>
+</section>
+
+<section id="s9" class="pair2">
+  <div class="th"><span class="tag">Task 9</span>
+  <h2>Moving day</h2>
+  <p class="do">Sara and Omar are moving tomorrow. <b>Complete</b> the conversation with the verbs in brackets. Then <b>listen</b> and <b>check</b>.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Practice in a new context, checked by listening. Then they read it aloud for fluency.</aside>
+  <div class="pod"><p><b>Omar:</b> Have you <input type="text" class="gap" style="width:150px" data-accept="finished" aria-label="Gap 1, finish"> <span class="vb">(finish)</span> packing the kitchen?</p><p><b>Sara:</b> Not yet. I&rsquo;ve <input type="text" class="gap" style="width:150px" data-accept="been doing" aria-label="Gap 2, do"> <span class="vb">(do)</span> it all morning, and there are still three cupboards left!</p><p><b>Omar:</b> Well, I&rsquo;ve just <input type="text" class="gap" style="width:150px" data-accept="booked" aria-label="Gap 3, book"> <span class="vb">(book)</span> the van. It&rsquo;s coming at eight tomorrow.</p><p><b>Sara:</b> Great. Have you <input type="text" class="gap" style="width:150px" data-accept="called|phoned" aria-label="Gap 4, call"> <span class="vb">(call)</span> the new landlord?</p><p><b>Omar:</b> I&rsquo;ve <input type="text" class="gap" style="width:150px" data-accept="been trying" aria-label="Gap 5, try"> <span class="vb">(try)</span> to call him since Monday, but he never answers.</p><p><b>Sara:</b> Typical. Oh, and I&rsquo;ve <input type="text" class="gap" style="width:150px" data-accept="ordered" aria-label="Gap 6, order"> <span class="vb">(order)</span> the new sofa. It arrives on Friday.</p><p><b>Omar:</b> Friday? But we don&rsquo;t get the keys until Saturday!</p><p><b>Sara:</b> Oh no. I didn&rsquo;t <input type="text" class="gap" style="width:150px" data-accept="think" aria-label="Gap 7, think"> <span class="vb">(think)</span> of that. I&rsquo;ll change it.</p><p><b>Omar:</b> And when did you last <input type="text" class="gap" style="width:150px" data-accept="see" aria-label="Gap 8, see"> <span class="vb">(see)</span> the cat?</p><p><b>Sara:</b> An hour ago. Look, there she is! She&rsquo;s <input type="text" class="gap" style="width:150px" data-accept="been sleeping" aria-label="Gap 9, sleep"> <span class="vb">(sleep)</span> in that box since lunch.</p></div>
+  <div class="row check"><button data-check="s9">Check my answers</button><span class="res" data-res="s9"></span></div>
+  <div class="audio"><b>Audio 1 · Moving day</b>
+    <audio controls preload="none" src="audio/moving-day.mp3"></audio>
+    <div class="row speed screenonly" role="group" aria-label="Speed"><span>Speed</span><button data-rate="1" class="on">Normal</button><button data-rate="0.85">0.85×</button><button data-rate="0.75">0.75×</button></div>
+    <span class="printonly">Your teacher will play the recording.</span>
+  </div>
+  <p class="do"><b>Read</b> the conversation with a partner.</p>
+</section>
+
+<section id="s10" class="pair1">
+  <div class="th"><span class="tag">Task 10</span>
+  <h2>I&rsquo;ve never&hellip;</h2>
+  <p class="do"><b>Write</b> six true sentences about things you&rsquo;ve never done. <b>Read</b> them to your group. If someone <i>has</i> done it, <b>ask</b> them three questions in the past simple: <i>When did you&hellip;? Where&hellip;? What happened?</i></p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Freer practice: the present perfect for experience, then the past simple for the details. The switch between tenses is the point.</aside>
+  <ol class="never"><li><span>I&rsquo;ve never been to &hellip;</span><input type="text" aria-label="Sentence 1"></li><li><span>I&rsquo;ve never eaten &hellip;</span><input type="text" aria-label="Sentence 2"></li><li><span>I&rsquo;ve never met &hellip;</span><input type="text" aria-label="Sentence 3"></li><li><span>I&rsquo;ve never lived &hellip;</span><input type="text" aria-label="Sentence 4"></li><li><span>I&rsquo;ve never learned to &hellip;</span><input type="text" aria-label="Sentence 5"></li><li><span>I&rsquo;ve never won &hellip;</span><input type="text" aria-label="Sentence 6"></li></ol>
+</section>
+
+<section id="s11" class="pair2 go">
+  <div class="th"><span class="tag">Task 11</span>
+  <h2>Your new life</h2>
+  <p class="do">Your partner has just started a new life in your country. <b>Write</b> six questions to ask them: how long, where, who with, why, what&rsquo;s been hard, what they&rsquo;ve loved. <b>Interview</b> your partner and make notes. Then <b>tell</b> the class about your partner&rsquo;s new life.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> The freest stage: an interview with the language of the lesson. I monitor and note good language and errors for feedback.</aside>
+  <table class="notes2"><thead><tr><th>My question</th><th>My partner&rsquo;s answer</th></tr></thead><tbody>
+    <tr><td><input type="text" aria-label="Question 1" placeholder="How long have you been here?"></td><td><input type="text" aria-label="Answer 1"></td></tr>
+    <tr><td><input type="text" aria-label="Question 2"></td><td><input type="text" aria-label="Answer 2"></td></tr>
+    <tr><td><input type="text" aria-label="Question 3"></td><td><input type="text" aria-label="Answer 3"></td></tr>
+    <tr><td><input type="text" aria-label="Question 4"></td><td><input type="text" aria-label="Answer 4"></td></tr>
+    <tr><td><input type="text" aria-label="Question 5"></td><td><input type="text" aria-label="Answer 5"></td></tr>
+    <tr><td><input type="text" aria-label="Question 6"></td><td><input type="text" aria-label="Answer 6"></td></tr>
+  </tbody></table>
+</section>
+
+<section class="tnotes screenonly" id="trainer" hidden><h2>Trainer notes <span class="badge">Tutor only</span></h2><div id="tnBody"></div></section>
+<footer class="sources">
+  <h2>Sources</h2>
+  <p><b>Email, conversation and tasks:</b> written for this lesson. <b>Voices:</b> Connect Lite. <b>Photo:</b> Vitaly Gariev on Unsplash.</p>
+</footer>
+
+</td></tr></tbody><tfoot class="pwfoot"><tr><td><div class="footspace"></div></td></tr></tfoot></table>
+<div class="pagefoot"><span class="cmark"><span class="cmark-tile"><svg viewBox="8 28 104 64" width="12" height="7" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#a8803f" stroke-width="13" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#2b2218" stroke-width="13" stroke-linecap="round"/></svg></span><span class="cmark-c">Connect</span><span class="cmark-l">Lite</span></span>Written for Connect Lite (2026). Voices: Connect Lite. Photo: Vitaly Gariev on Unsplash.</div>
+
+</div>
+<script>
+(function(){
+  function mark(sec){
+    var sel = document.querySelectorAll('#' + sec + ' select[data-ans]'), n = 0;
+    sel.forEach(function(s){ var ok = s.value === s.dataset.ans; if (ok) n++; s.style.borderColor = s.value ? (ok ? 'var(--green)' : 'var(--red)') : ''; });
+    return n + ' of ' + sel.length + ' right';
+  }
+  function norm(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  document.querySelectorAll('[data-check]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var k = b.dataset.check, sec = document.getElementById(k), n = 0, all = 0;
+      sec.querySelectorAll('select[data-ans]').forEach(function(x){ all++; var ok = x.value === x.dataset.ans; if (ok) n++; x.style.borderColor = x.value ? (ok ? 'var(--green)' : 'var(--red)') : ''; });
+      sec.querySelectorAll('input[data-accept]').forEach(function(x){ all++; var ok = x.dataset.accept.split('|').indexOf(norm(x.value)) !== -1; if (ok) n++; x.style.borderColor = x.value ? (ok ? 'var(--green)' : 'var(--red)') : ''; });
+      sec.querySelectorAll('input[data-p]').forEach(function(x){ all++; var ok = x.checked === (x.dataset.p === 'y'); if (ok) n++; x.parentNode.style.color = ok ? 'var(--green)' : 'var(--red)'; });
+      sec.querySelectorAll('[data-tf]').forEach(function(row){ if (row.dataset.tf === '?') return; all++; var on = row.querySelector('.tf .on'); row.querySelectorAll('.tf button').forEach(function(x){ x.classList.remove('right','wrong'); });
+        if (on) { var ok = on.textContent === row.dataset.tf; if (ok) n++; on.classList.add(ok ? 'right' : 'wrong'); } });
+      document.querySelector('[data-res="' + k + '"]').textContent = n + ' of ' + all + ' right';
+    });
+  });
+  document.querySelectorAll('.tf').forEach(function(g){
+    g.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ g.querySelectorAll('button').forEach(function(x){ x.classList.remove('on','right','wrong'); }); b.classList.add('on'); }); });
+  });
+  document.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){ c.dataset.s = String(((+c.dataset.s || 0) + 1) % 4); });
+  });
+  document.querySelectorAll('audio').forEach(function(a){
+    a.addEventListener('play', function(){ document.querySelectorAll('audio').forEach(function(o){ if (o !== a) o.pause(); }); });
+  });
+  document.querySelectorAll('.speed').forEach(function(g){
+    var a = g.parentNode.querySelector('audio');
+    g.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){
+      a.preservesPitch = true; a.webkitPreservesPitch = true; a.defaultPlaybackRate = +b.dataset.rate; a.playbackRate = +b.dataset.rate;
+      g.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    }); });
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var tw = [].slice.call(document.querySelectorAll('.tw')), b = document.getElementById('twToggle');
+  window.twShow = function(on){ tw.forEach(function(x){ x.hidden = !on; }); if (b) { b.textContent = on ? 'Hide the notes for trainees' : 'Show the notes for trainees'; b.dataset.on = on ? '1' : ''; } };
+  if (b) b.addEventListener('click', function(){ twShow(!b.dataset.on); });
+})();
+</script>
+<script src="../../hub-store.js"></script>
+<script>
+/* The two recordings come through Lite's store from the Connect Lite shared drive, not from this public page
+   (12 Nov 2026). They load when the page opens from a course link; the third listening reuses the second track. */
+(function(){
+  var aud = [].slice.call(document.querySelectorAll('audio[data-track]'));
+  function say(a, t){ var m = a.parentNode.querySelector('.trackmsg'); if (m) m.textContent = t; }
+  aud.forEach(function(a){ say(a, 'Loading the recording\u2026'); });
+  function load(a){
+    if (!window.HubStore || !HubStore.audio) return Promise.reject(new Error('no store'));
+    return HubStore.audio(a.dataset.track).then(function(r){
+      if (!r || !r.b64) throw new Error('empty');
+      var bin = atob(r.b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: r.mime || 'audio/mp4' }));
+      a.src = url; say(a, '');
+      if (a.id === 'a2') document.querySelectorAll('audio[data-same="a2"]').forEach(function(x){ x.src = url; });
+    });
+  }
+  /* Who sees what (Ramy, 12 Nov 2026): the notes for the trainees watching show on a trainee's or a tutor's link,
+     never a volunteer's and never on paper; a tutor can hide them to project the page. The trainer notes come from
+     the store, for a tutor's link only, like every input session's. */
+  var H = window.HubStore;
+  if (H && (H.isTrainee() || H.isTutor() || H.isAssessor())) twShow(true);
+  if (H && (H.isTutor() || H.isAssessor())) document.getElementById('twBar').hidden = false;
+  if (H && H.isTutor()) H.ping().then(function(r){
+    if (!r || !r.tutor) return;
+    var sec = document.getElementById('trainer'), tb = document.getElementById('tnBody');
+    sec.hidden = false; document.getElementById('tnLink').hidden = false; tb.innerHTML = '<p>Loading the trainer notes…</p>';
+    H.call({ op: 'trainerNotes', slug: 'a-new-life' }).then(function(x){ tb.innerHTML = (x && x.html) || '<p>No trainer notes for this lesson yet.</p>'; },
+      function(){ tb.innerHTML = '<p>The trainer notes could not be loaded. Check the connection and open the page again.</p>'; });
+  }).catch(function(){});
+  [].slice.call(document.querySelectorAll('img[data-track]')).forEach(function(im){
+    var cap = im.parentNode.querySelector('.bookmsg');
+    if (!window.HubStore || !HubStore.audio) { if (cap) cap.textContent = 'Open Lite from your course link to see the book page.'; return; }
+    HubStore.audio(im.dataset.track).then(function(r){ if (!r || !r.b64) throw 0; im.src = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64; if (cap) cap.textContent = ''; },
+      function(){ if (cap) cap.textContent = 'Open Lite from your course link to see the book page.'; });
+  });
+  aud.reduce(function(p, a){ return p.then(function(){ return load(a).catch(function(){ say(a, 'Open Lite from your course link to hear the recordings.'); }); }); }, Promise.resolve());
+})();
+</script>
+</body>
+</html>
