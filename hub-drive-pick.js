@@ -90,8 +90,23 @@
   }
   /* opts.upload: open on "Upload" (a file from this device goes into the person's own Drive), else on their Drive, where a
      folder can be chosen too (23 Nov 2026: From this device / From my Google Drive) */
+  /* A WHITE SCREEN IS NEVER THE END (Ramy, 28 Nov 2026: a trainee wrote that her screen turns white when she attaches).
+     Google's chooser is a page from Google's own site laid over this one; a browser that blocks other sites' cookies
+     (Safari by default, a private window, Brave) leaves it blank white, with no way out. Google says "loaded" when it
+     has drawn. Until it does, a Close button sits above it; if it has not said so in fifteen seconds, Lite closes it
+     and says why, and points to A link, which never needs Google's window. */
+  var WAIT_MS = 15000, BLOCKED = 'Google\u2019s window stayed blank, so Lite closed it. This browser is probably blocking Google. Use A link instead, or try in Chrome without a private window';
+  function escapeButton(onClose) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Close Google\u2019s window';
+    b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483000;font:700 14px/1 Karla,Arial,sans-serif;padding:12px 16px;border-radius:10px;border:1.5px solid #232220;background:#fff;color:#232220;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)';
+    b.addEventListener('click', onClose); document.body.appendChild(b); return b;
+  }
   function open(tok, opts) {
     return new Promise(function (res, rej) {
+      var picker = null, loaded = false, settled = false, btn = null, timer = null;
+      var tidy = function () { clearTimeout(timer); if (btn && btn.parentNode) btn.parentNode.removeChild(btn); btn = null; };
+      var shut = function () { try { if (picker) { picker.setVisible(false); picker.dispose(); } } catch (e) {} };
+      var settle = function (fn, v) { if (settled) return; settled = true; tidy(); fn(v); };
       try {
         var P = root.google.picker;
         var mine = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(true).setOwnedByMe(true).setMode(P.DocsViewMode.LIST);
@@ -101,13 +116,16 @@
           .setOAuthToken(tok).setDeveloperKey(cfg.apiKey).setAppId(cfg.appId).setTitle('Choose your material')
           .setCallback(function (d) {
             var act = d && d[P.Response.ACTION];
+            if (act === P.Action.LOADED || act === 'loaded') { loaded = true; tidy(); return; }
             if (act === P.Action.PICKED) {
-              var doc = (d[P.Response.DOCUMENTS] || [])[0]; if (!doc) { res(null); return; }
-              res({ id: doc[P.Document.ID], name: doc[P.Document.NAME] || 'Your file', url: doc[P.Document.URL] || ('https://drive.google.com/file/d/' + doc[P.Document.ID] + '/view'), mime: doc[P.Document.MIME_TYPE] || '' });
-            } else if (act === P.Action.CANCEL) res(null);
+              var doc = (d[P.Response.DOCUMENTS] || [])[0]; if (!doc) { settle(res, null); return; }
+              settle(res, { id: doc[P.Document.ID], name: doc[P.Document.NAME] || 'Your file', url: doc[P.Document.URL] || ('https://drive.google.com/file/d/' + doc[P.Document.ID] + '/view'), mime: doc[P.Document.MIME_TYPE] || '' });
+            } else if (act === P.Action.CANCEL) settle(res, null);
           });
-        b.build().setVisible(true);
-      } catch (e) { rej(new Error('Google’s file chooser could not be opened')); }
+        picker = b.build(); picker.setVisible(true);
+        btn = escapeButton(function () { shut(); settle(res, null); });
+        timer = setTimeout(function () { if (!loaded) { shut(); settle(rej, new Error(BLOCKED)); } }, WAIT_MS);
+      } catch (e) { shut(); settle(rej, new Error('Google’s file chooser could not be opened')); }
     });
   }
   /* pick(): everything Google needs is already here when prepare() ran first, so the sign-in window opens straight from
