@@ -198,7 +198,7 @@
   document.addEventListener('mousedown', function(){ last = null; }, true);
 
   /* WORD COMPLETION (Ramy, 19 Nov 2026: "predict the word and the text ... like Google"). While a tutor types a word of three
-     letters or more in a writing box, the rest of the likeliest word shows after the cursor in light grey; Enter or Tab takes it,
+     letters or more in a writing box, the rest of the likeliest word shows after the cursor in light grey; the right arrow or Tab takes it,
      anything else carries on as normal. The likeliest word is one of the tutor's own first (the words they have typed
      most on this device, learnt as they write, kept in this browser only), then the commonest English word. On with
      Autocorrect, off with it. Not on a phone or tablet: their keyboards already suggest words. Text boxes only. */
@@ -299,7 +299,10 @@
      word will complete", and "there should be a space between it and the next word"). Enter or Tab takes the grey word and
      puts a space after it, so the next word never runs into it. A full stop, comma, question mark, exclamation mark, colon
      or semicolon typed straight after takes that space back, so a sentence still ends "word." With no grey word showing,
-     Enter is Enter. */
+     Enter is Enter.
+     THE RIGHT ARROW, NOT ENTER (Ramy, 29 Nov 2026: Enter "doesn't feel natural"; then "make the right arrow take the word"). As
+     in Google Docs and Gmail, the right arrow (or Tab) takes the grey word, with its space after it; Enter only ever starts a
+     new line. */
   var taken = null;   // { field, at }: where the space after a taken word sits
   var put = function(f, text, from, to){
     f.setSelectionRange(from, to);
@@ -313,7 +316,7 @@
       }
     }
     if (!sugg) return;
-    if ((e.key === 'Tab' || e.key === 'Enter') && !e.isComposing && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && editable(e.target) === sugg.field && sugg.field.selectionStart === sugg.at) {
+    if ((e.key === 'Tab' || e.key === 'ArrowRight') && !e.isComposing && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && editable(e.target) === sugg.field && sugg.field.selectionStart === sugg.at) {
       e.preventDefault(); var s = sugg; hideGhost(); last = null;
       var nextCh = (s.field.value || '').charAt(s.at);
       var add = (nextCh === '' || nextCh === '\n') ? s.rest + ' ' : s.rest;
@@ -381,7 +384,7 @@
       el.classList.toggle('off', !isOnNow); el.setAttribute('aria-pressed', isOnNow ? 'true' : 'false');
       el.innerHTML = '<span>' + name + '<small>' + what + '</small></span><span class="sw" aria-hidden="true"></span>'; return el; };
     row('acPill', on, 'Autocorrect', 'Fixes a misspelled word as you finish it');
-    var c = row('wcPill', on && cOn, 'Word completion', on ? 'The rest of a word in grey. Enter takes it' : 'Works when Autocorrect is on');
+    var c = row('wcPill', on && cOn, 'Word completion', on ? 'The rest of a word in grey. The right arrow takes it' : 'Works when Autocorrect is on');
     if (c) c.hidden = touch;                                     // a phone's own keyboard suggests words
     row('tsPill', big, 'Larger text', 'In the boxes you write in');
   }
