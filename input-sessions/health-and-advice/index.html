@@ -152,6 +152,15 @@
     .ihlogo{height:42px;}
     .sources{font-size:9pt; break-inside:avoid;}
   }
+  /* The Dear Liz letter for the wall (Ramy, 29 Nov 2026): a tutor prints it from Task 8. The text comes from the trainer notes, so it never sits on a student's page. */
+  .letterrow{margin:4px 0 12px;} .letterbtn{display:inline-flex; align-items:center; font:700 0.95rem Karla, sans-serif; border-radius:999px; min-height:44px; padding:0 20px; border:1.5px solid var(--teal); background:var(--card); color:var(--teal); cursor:pointer;}
+  .lettermsg{display:block; margin-top:6px; font-size:.9rem; color:var(--grey);}
+  #letterSheet{display:none;}
+  @media print{
+    html.letter-print body > *:not(#letterSheet){display:none !important;}
+    html.letter-print #letterSheet{display:block !important; font:400 24pt/1.5 Georgia, 'Times New Roman', serif; color:#000;}
+    html.letter-print #letterSheet p{margin:0 0 7mm;}
+  }
 </style>
 </head>
 <body>
@@ -246,6 +255,7 @@
   <div class="th"><span class="tag">Task 8</span>
   <p class="do"><b>In pairs:</b> one of you runs to the letter on the wall, remembers a line, comes back and says it. Your partner writes. Change after each line.</p>
   </div>
+  <p class="letterrow screenonly" id="letterRow" hidden><button type="button" class="letterbtn" id="letterBtn">Print the letter for the wall</button><span class="lettermsg" id="letterMsg"></span></p>
   <aside class="tw" hidden><b>For the trainees watching</b> A running dictation: reading, speaking, listening and writing in one activity, and it wakes the room up.</aside>
   <div class="lines"><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln"></div></div>
 </section>
@@ -339,6 +349,28 @@
   var H = window.HubStore;
   if (H && (H.isTrainee() || H.isTutor() || H.isAssessor())) twShow(true);
   if (H && (H.isTutor() || H.isAssessor())) document.getElementById('twBar').hidden = false;
+  /* The letter for the wall: a tutor's link only. It prints one A4 page, one sentence to a line, from the
+     trainer notes' copy of the letter, and nothing else of the lesson. */
+  if (H && H.isTutor()) (function(){
+    var row = document.getElementById('letterRow'), btn = document.getElementById('letterBtn'), msg = document.getElementById('letterMsg');
+    row.hidden = false;
+    btn.addEventListener('click', function(){
+      var src = document.querySelector('#tnBody .letter');
+      if (!src) { msg.textContent = 'The letter comes with the trainer notes. Wait for them to load, then try again.'; return; }
+      msg.textContent = '';
+      var t = src.textContent.replace(/\s+/g, ' ').trim(), lines = [], m = t.match(/^(Dear [^,]+,)\s*/);
+      if (m) { lines.push(m[1]); t = t.slice(m[0].length); }
+      var parts = t.match(/[^.?!]+[.?!]+/g) || [], used = parts.join('').length, sign = t.slice(used).trim();
+      parts.forEach(function(x){ lines.push(x.trim()); }); if (sign) lines.push(sign);
+      var sh = document.getElementById('letterSheet');
+      if (!sh) { sh = document.createElement('div'); sh.id = 'letterSheet'; document.body.appendChild(sh); }
+      sh.innerHTML = ''; lines.forEach(function(l){ var p = document.createElement('p'); p.textContent = l; sh.appendChild(p); });
+      var root = document.documentElement;
+      function done(){ root.classList.remove('letter-print'); window.removeEventListener('afterprint', done); }
+      root.classList.add('letter-print'); window.addEventListener('afterprint', done);
+      window.print();
+    });
+  })();
   if (H && H.isTutor()) H.ping().then(function(r){
     if (!r || !r.tutor) return;
     var sec = document.getElementById('trainer'), tb = document.getElementById('tnBody');
