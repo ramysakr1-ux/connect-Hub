@@ -606,6 +606,7 @@ try {
           var rest = [].filter.call(s.options, function(x){ return x.text.trim(); }).sort(function(a, b){ return cmp(a.text.trim(), b.text.trim()); });
           var v = s.value; blank.concat(rest).forEach(function(x){ s.appendChild(x); }); s.value = v;
         });
+        if (o.length >= 4 && o.every(function(t){ return t.length <= 2; })) return;   /* letters or numbers only: the page already lists what they stand for */
         if (o.length >= 4 && g.length >= 3) {
           var box = document.createElement('div'); box.className = 'hub-optbox';
           o.forEach(function(t){ var sp = document.createElement('span'); sp.textContent = t; box.appendChild(sp); });
