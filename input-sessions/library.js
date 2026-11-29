@@ -607,6 +607,9 @@ try {
           var v = s.value; blank.concat(rest).forEach(function(x){ s.appendChild(x); }); s.value = v;
         });
         if (o.length >= 4 && o.every(function(t){ return t.length <= 2; })) return;   /* letters or numbers only: the page already lists what they stand for */
+        /* the task already prints its own word bank (Flea market Task 2): no second box */
+        var own = (function(){ var c = sec.cloneNode(true); [].forEach.call(c.querySelectorAll('select, .hub-optbox, .hub-optin'), function(x){ x.remove(); }); return c.textContent.toLowerCase(); })();
+        if (o.length >= 4 && o.every(function(t){ return own.indexOf(t.toLowerCase()) !== -1; })) return;
         if (o.length >= 4 && g.length >= 3) {
           var box = document.createElement('div'); box.className = 'hub-optbox';
           o.forEach(function(t){ var sp = document.createElement('span'); sp.textContent = t; box.appendChild(sp); });
