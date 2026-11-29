@@ -574,3 +574,49 @@ try {
   var load = function(src, then){ var s = document.createElement('script'); s.src = src; if (then) s.onload = then; document.head.appendChild(s); };
   load('../answers.js?v=' + v, function(){ load('../answers/' + m[1] + '.js?v=' + v); });
 })();
+
+/* A DEMO LESSON'S CHOICES GO ON THE PAPER (29 Nov 2026). A demo lesson is for language students, and on paper a dropdown
+   was a blank line with its choices gone: "Choose the meaning of each word" printed six words and no meanings. On a demo
+   lesson page only, the choices now print. A long list shared by several dropdowns prints once, in a box above them, in
+   alphabetical order (so the box never lists them in the order of the answers); a short list prints after each line, in
+   brackets, in its own order. Long lists are put in the same alphabetical order on screen too, for the same reason. Input sessions keep
+   their blank lines. */
+(function(){
+  if (window.INPUTLIB_ONLY) return;
+  function run(){
+    if (!document.querySelector('a.back[href="../demo-lessons/"]')) return;
+    var st = document.createElement('style');
+    st.textContent = '.hub-optbox,.hub-optin{display:none;} @media print{ .hub-optin{display:inline !important; font-size:.92em; color:#222; margin-left:4px;} .hub-optin.long{display:block !important; margin:3px 0 0;}'
+      + ' .hub-optbox{display:block !important; border:1px solid #999; border-radius:6px; padding:6px 10px; margin:6px 0 8px; font-size:.95em; line-height:1.7; break-inside:avoid;}'
+      + ' .hub-optbox span{display:inline-block; margin-right:14px; white-space:nowrap;} textarea{resize:none !important;} }';
+    (document.head || document.documentElement).appendChild(st);
+    var cmp = function(a, b){ return a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }); };
+    document.querySelectorAll('section').forEach(function(sec){
+      if (sec.closest('#trainer, .tnotes')) return;
+      var sels = [].filter.call(sec.querySelectorAll('select'), function(s){ return !s.closest('.ans, .screenonly, .tw, #trainer'); });
+      var groups = {}, order = [];
+      sels.forEach(function(s){
+        var o = [].map.call(s.options, function(x){ return x.text.trim(); }).filter(Boolean); if (!o.length) return;
+        var k = o.slice().sort(cmp).join('\u0001'); if (!groups[k]) { groups[k] = []; groups[k].first = o; order.push(k); } groups[k].push(s);
+      });
+      order.forEach(function(k){
+        var g = groups[k], o = k.split('\u0001');
+        if (o.length >= 4) g.forEach(function(s){
+          var blank = [].filter.call(s.options, function(x){ return !x.text.trim(); });
+          var rest = [].filter.call(s.options, function(x){ return x.text.trim(); }).sort(function(a, b){ return cmp(a.text.trim(), b.text.trim()); });
+          var v = s.value; blank.concat(rest).forEach(function(x){ s.appendChild(x); }); s.value = v;
+        });
+        if (o.length >= 4 && g.length >= 3) {
+          var box = document.createElement('div'); box.className = 'hub-optbox';
+          o.forEach(function(t){ var sp = document.createElement('span'); sp.textContent = t; box.appendChild(sp); });
+          var at = g[0]; while (at.parentElement && at.parentElement !== sec) at = at.parentElement;
+          sec.insertBefore(box, at);
+        } else g.forEach(function(s){
+          var sp = document.createElement('span'); sp.className = 'hub-optin'; sp.textContent = '(' + g.first.join(' / ') + ')'; if (sp.textContent.length > 34) sp.className += ' long';
+          s.parentNode.insertBefore(sp, s.nextSibling);
+        });
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
