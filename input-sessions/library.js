@@ -586,7 +586,7 @@ try {
   function run(){
     if (!document.querySelector('a.back[href="../demo-lessons/"]')) return;
     var st = document.createElement('style');
-    st.textContent = '.hub-optbox,.hub-optin{display:none;} @media print{ .hub-optin{display:inline !important; font-size:.92em; color:#222; margin-left:4px;} .hub-optin.long{display:block !important; margin:3px 0 0;}'
+    st.textContent = '.hub-optbox,.hub-optin{display:none;} @media print{ .hub-optin{display:inline !important; font-size:.92em; color:#222; margin-left:4px; white-space:nowrap;} .hub-optin.long{white-space:normal;} .hub-optin.long{display:block !important; margin:3px 0 0;}'
       + ' .hub-optbox{display:block !important; border:1px solid #999; border-radius:6px; padding:6px 10px; margin:6px 0 8px; font-size:.95em; line-height:1.7; break-inside:avoid;}'
       + ' .hub-optbox span{display:inline-block; margin-right:14px; white-space:nowrap;} textarea{resize:none !important;} }';
     (document.head || document.documentElement).appendChild(st);
