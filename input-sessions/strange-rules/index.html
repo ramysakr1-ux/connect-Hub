@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strange rules — Connect Lite</title>
+<script src="../library.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+  .post{border-left:4px solid var(--teal); background:#fff; border-radius:10px; padding:8px 14px; margin:8px 0; max-width:700px;} .post b{display:block; font-size:.85rem; color:var(--teal);} .post p{margin:4px 0; line-height:1.6;}
+  .cards li{margin:6px 0;}
+  .mail{background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 18px; margin:0 0 12px; max-width:680px;} .mail p{margin:6px 0; line-height:1.6;}
+  input.gap{min-height:32px; padding:2px 6px; margin:2px 0;} .phr li{margin:6px 0;} select.wide{min-width:250px;}
+  .adj tbody{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:24px;} .adj tr{display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line);} .adj td{padding:4px 6px; border:0;}
+  .lang3{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:12px 0;} .lang3 div{background:var(--gold-wash); border-radius:12px; padding:10px 14px;} .lang3 h3{font:700 .8rem Karla,sans-serif; text-transform:uppercase; letter-spacing:.06em; color:#8a5f14; margin:0 0 6px;} .lang3 p{margin:0; line-height:1.6;}
+  .tip{background:var(--gold-wash); border-radius:12px; padding:10px 14px; margin:8px 0 12px;}
+  .notes2 td:first-child{width:35%;} .notes2 input{width:100%;}
+  @media (max-width:640px){ .qa td{display:block; width:100%; border:0; padding:4px 0 !important;} .qa tr{display:block; border-bottom:1px solid var(--line); padding:6px 0;} .qa select{width:100%; min-width:0;} .adj tbody{grid-template-columns:1fr;} .adj tr{display:flex;} .adj td{width:auto !important;} .lang3{grid-template-columns:1fr;} input.gap{max-width:100%;} }
+  @media print{ td{padding:3px 8px !important;} .notes2 td{height:24px;} }
+  @media print{ #s1.pair1{min-height:0;} }
+
+  :root{
+    --paper:#fbf8f2; --card:#ffffff; --ink:#232220; --grey:#6b665e; --line:#e3dccd;
+    --teal:#1f6f6b; --teal-wash:#e6f1ef; --gold:#b8862e; --gold-wash:#f7eedb; --red:#a3402f; --green:#2f6b3a;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--paper); color:var(--ink); font:400 17px/1.55 Karla, system-ui, sans-serif;}
+  .page{max-width:1080px; margin:0 auto; padding:32px 16px 80px;}
+  h1{font:600 2.4rem/1.1 Newsreader, Georgia, serif; margin:0 0 6px;}
+  h2{font:600 1.45rem/1.2 Newsreader, Georgia, serif; margin:0 0 4px;}
+  .sub{color:var(--grey); margin:0;}
+  .ihbar{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px;}
+  .ihbar .back{color:var(--teal); font-weight:700; text-decoration:none; min-height:44px; display:inline-flex; align-items:center;}
+  .lockup{display:flex; align-items:center; gap:9px; text-decoration:none;}
+  .lockup .tile{width:30px; height:30px; border-radius:7px; background:#f8f6f1; box-shadow:inset 0 0 0 1px oklch(85% 0.02 80); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .lockup .word{font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-size:21px; line-height:0.85; letter-spacing:-0.012em; color:oklch(63% 0.096 72);}
+  .hub-pair{display:inline-flex; align-items:baseline; gap:4px;}
+  .hub-word{font-family:'Instrument Sans','Karla',sans-serif; font-weight:600; font-size:8px; letter-spacing:0.24em; text-transform:uppercase; color:var(--ink); line-height:1;}
+  .cmark{float:right; display:inline-flex; align-items:center; gap:4px; margin-left:12px; opacity:.8;}
+  .cmark-tile{width:16px; height:16px; border-radius:4px; background:#f8f6f1; box-shadow:inset 0 0 0 1px #d8d0bf; display:inline-flex; align-items:center; justify-content:center;}
+  .cmark-c{font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-size:11pt; color:#a8803f; line-height:1;}
+  .cmark-l{font-family:'Instrument Sans','Karla',sans-serif; font-weight:600; font-size:5pt; letter-spacing:.24em; text-transform:uppercase; color:#2b2218;}
+  @media print{ .logospace{display:block !important; width:60mm; height:20mm;} }
+  .trackmsg{margin:0 0 8px; font-size:.9rem; color:var(--grey);}
+  .ihlogo{height:52px; width:auto;}
+  .sources{font-size:.85rem; color:var(--grey); border-top:1px solid var(--line); padding-top:14px; margin-top:8px;}
+  .sources h2{font:700 .75rem Karla, sans-serif; text-transform:uppercase; letter-spacing:.08em; color:var(--grey); margin:0 0 6px;}
+  .sources p{margin:4px 0;}
+  header{margin-bottom:22px;}
+  header h1{margin:0 0 14px;}
+  header .hero{display:block; width:100%; max-height:360px; object-fit:cover; border-radius:14px;}
+  table.pw, table.pw > tbody, table.pw > tbody > tr, table.pw > tbody > tr > td{display:block; padding:0; border:0;}
+  .pwfoot, .pagefoot{display:none;}
+  .name{margin-top:14px; display:flex; gap:10px; align-items:center; font-weight:600;}
+  .name input{flex:1; max-width:280px;}
+  section{background:var(--card); border:1px solid var(--line); border-top:3px solid var(--teal); border-radius:14px; padding:22px 22px 20px; margin:0 0 20px;}
+  section.go{border-top-color:var(--gold);}
+  .tag{display:inline-block; font:700 0.72rem Karla, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--teal); margin-bottom:6px;}
+  section.go .tag{color:var(--gold);}
+  .do{margin:6px 0 14px; color:var(--ink);}
+  .do b{font-weight:700;}
+  ol,ul{padding-left:22px; margin:8px 0;}
+  li{margin:6px 0;}
+  input[type=text], textarea, select{font:inherit; color:var(--ink); background:var(--paper); border:1.5px solid var(--line); border-radius:8px; padding:8px 10px; min-height:44px;}
+  textarea{width:100%; min-height:64px; resize:vertical;}
+  select{min-width:76px; cursor:pointer;}
+  button{font:700 0.95rem Karla, sans-serif; cursor:pointer; border-radius:999px; min-height:44px; padding:0 18px; border:1.5px solid var(--teal); background:var(--card); color:var(--teal); transition:transform .12s, box-shadow .12s;}
+  button:hover{transform:translateY(-2px); box-shadow:0 0 0 1.5px var(--teal), 0 10px 20px -12px rgba(0,0,0,.35);}
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .check{margin-top:14px;}
+  .res{font-weight:700; margin-left:6px;}
+  .ok{color:var(--green);} .no{color:var(--red);}
+  audio{width:100%; margin:6px 0 12px;}
+  .audio{background:var(--teal-wash); border-radius:12px; padding:12px 14px; margin:8px 0 14px;}
+  .audio b{display:block; font-size:.9rem; color:var(--teal);}
+  table{width:100%; border-collapse:collapse; margin:6px 0;}
+  td,th{padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle;}
+  th{font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--grey);}
+  .rank td:first-child{width:90px;}
+  .tf{display:flex; gap:8px; flex:none;}
+  .tf button{min-width:56px; padding:0 12px;}
+  .tf button.on{background:var(--teal); color:#fff;}
+  .tf button.right{background:var(--green); border-color:var(--green); color:#fff;}
+  .tf button.wrong{background:var(--red); border-color:var(--red); color:#fff;}
+  .tfrow{display:flex; gap:14px; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line);}
+  .tfrow .fix{display:block; margin-top:6px; width:100%;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0;}
+  .chip{border:1.5px solid var(--line); background:var(--paper); color:var(--ink); font-weight:600;}
+  .chip[data-s="1"]{background:#e3f0e4; border-color:var(--green); color:var(--green);}
+  .chip[data-s="2"]{background:var(--gold-wash); border-color:var(--gold); color:#8a5f14;}
+  .chip[data-s="3"]{background:#f6e2dd; border-color:var(--red); color:var(--red);}
+  .key{display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; color:var(--grey);}
+  .key span::before{content:""; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; border:1.5px solid;}
+  .key .k1::before{background:#e3f0e4; border-color:var(--green);} .key .k2::before{background:var(--gold-wash); border-color:var(--gold);} .key .k3::before{background:#f6e2dd; border-color:var(--red);}
+  .lang{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:12px 0;}
+  .lang div{background:var(--gold-wash); border-radius:12px; padding:12px 14px;}
+  .lang h3{font:700 .8rem Karla, sans-serif; text-transform:uppercase; letter-spacing:.06em; margin:0 0 6px; color:#8a5f14;}
+  .lang ul{margin:0; padding-left:18px;} .lang li{margin:4px 0;}
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .card{border:1.5px dashed var(--grey); border-radius:12px; padding:14px;}
+  .card h3{font:600 1.1rem Newsreader, Georgia, serif; margin:0 0 4px;}
+  .card .badge{font-size:.85rem; color:var(--grey); margin:0 0 8px;}
+  .card label{display:block; font-size:.82rem; font-weight:700; margin-top:8px;}
+  .card .ln{border-bottom:1px solid var(--line); height:28px;}
+  .card input{width:100%;}
+  .score td input{width:100%;}
+  .speed{gap:8px; font-weight:700; font-size:.9rem; color:var(--teal);}
+  .speed button{min-width:72px; padding:0 12px;}
+  .speed button.on{background:var(--teal); color:#fff;}
+  .ans{display:none; margin-top:10px; background:var(--gold-wash); border-left:4px solid var(--gold); border-radius:6px; padding:10px 14px; font-size:.95rem;}
+  body.showans .ans{display:block;}
+  .tnotes{background:#fff; border:1px solid var(--line); border-top:3px solid var(--gold); border-radius:14px; padding:18px 22px; margin:0 0 20px;}
+  .tnotes h2{display:flex; gap:10px; align-items:center;} .tnotes .badge{font:700 .7rem Karla,sans-serif; letter-spacing:.06em; text-transform:uppercase; background:var(--gold-wash); color:#8a5f14; border-radius:999px; padding:3px 10px;}
+  .tnotes h4{font:700 .8rem Karla,sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--teal); margin:18px 0 6px;}
+  .tnotes p, .tnotes li{font-size:.95rem;} .tn-time{width:100%; border-collapse:collapse; font-size:.92rem;} .tn-time th, .tn-time td{border-bottom:1px solid var(--line); padding:7px 6px; vertical-align:top;} .tn-time td:first-child{width:44px; font-weight:700;}
+  .tw{display:block; margin:4px 0 14px; padding:10px 14px; background:var(--teal-wash); border-left:4px solid var(--teal); border-radius:8px; font-size:.92rem; line-height:1.5;}
+  .tw[hidden]{display:none;} .tw b{display:block; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--teal); margin-bottom:2px;}
+  .notebar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 18px;} .notebar[hidden]{display:none;}
+  .lines .ln{border-bottom:1px solid var(--line); height:30px;}
+  .printonly{display:none;}
+  @media (max-width:640px){
+    .lang,.cards{grid-template-columns:1fr;}
+    .tfrow{flex-direction:column; align-items:flex-start;}
+    h1{font-size:2rem;}
+  }
+  @media print{
+    @page{margin:14mm;}
+    body{background:#fff; font-size:11.5pt;}
+    .page{padding:0; max-width:none;}
+    section{border:1px solid #bbb; border-top:2px solid #444; break-inside:auto; padding:12px 14px; margin-bottom:10px; border-radius:6px;}
+    .th{break-inside:avoid; break-after:avoid;} .th .tag{display:block;}
+    /* ONE TASK OR TWO TO A PAGE (Ramy, 12 Nov 2026): a page holds one task, or two split at the fold, so the teacher can fold it and show half. */
+    section{break-before:page; break-inside:avoid;} #s1{break-before:auto;} section.pair2{break-before:avoid;} section.pair1{min-height:118mm;}
+    section.pair2{position:relative; margin-top:6mm;} section.pair2::before{content:''; position:absolute; left:-14mm; right:-14mm; top:-4mm; border-top:1px dashed #999;}
+    td.sortcol{height:42mm !important;}
+    section.pair1, section.pair2{padding-top:8px; padding-bottom:8px;} #s8 .card label{margin-top:3px; font-size:8.5pt;} #s8 .card input{min-height:0; height:19px; padding:0;} #s8 .card{padding:8px 10px;} #s8 .card .badge{margin:0 0 2px;}
+    .score td{padding:2px 6px;} .score td input{min-height:0; height:20px; padding:0;} .score th{padding:3px 6px;} section.pair1{min-height:112mm;} tr, li, .tfrow, .card, .lang > div, .audio, .chips, table.sort, header{break-inside:avoid;}
+    audio,.check,.ans,.screenonly,.tw,.notebar,.tnotes{display:none !important;}
+    .audio{background:none; border:1px solid #bbb; padding:6px 10px;}
+    .printonly{display:block;}
+    input[type=text],textarea,select{border:0; border-bottom:1px solid #999; border-radius:0; background:none; min-height:0;}
+    select{appearance:none; -webkit-appearance:none; min-width:40px;}
+    textarea{min-height:44px;}
+    button{border-color:#999; color:#000; background:none !important; box-shadow:none !important; transform:none !important;}
+    .chip{background:none !important; color:#000 !important; border-color:#999 !important;}
+    .newpage{break-before:page;}
+    table.printonly.sort{display:table !important; width:100%; table-layout:fixed;} td.sortcol{height:62mm; border:1px solid #999; vertical-align:top;}
+    header .hero{max-height:72mm;}
+    table.pw{display:table !important; width:100%; border-collapse:collapse;} table.pw > tbody{display:table-row-group !important;} table.pw > tbody > tr{display:table-row !important;} table.pw > tbody > tr > td{display:table-cell !important;}
+    .pwfoot{display:table-footer-group !important;} .footspace{height:12mm;}
+    .pagefoot{display:block !important; position:fixed; left:0; right:0; bottom:0; font-size:7.5pt; line-height:1.35; color:#444; border-top:1px solid #bbb; padding-top:4px;}
+    .sources{display:none;}
+    .ihlogo{height:42px;}
+    .sources{font-size:9pt; break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<table class="pw"><tbody><tr><td>
+
+<div class="ihbar">
+  <a class="lockup screenonly" href="../index.html">
+    <span class="tile"><svg viewBox="8 28 104 64" width="20" height="12" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#a8803f" stroke-width="13" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#2b2218" stroke-width="13" stroke-linecap="round"/></svg></span>
+    <span class="hub-pair"><span class="word">Connect</span><span class="hub-word">Lite</span></span>
+  </a>
+  <a class="back screenonly" href="../demo-lessons/">Back to the demo lessons</a>
+  <span class="logospace printonly" aria-hidden="true"></span></div>
+<header>
+  <h1>Strange rules</h1>
+  <img class="hero" src="strange-rules.jpg" alt="A dog sitting at an office desk next to computer screens">
+</header>
+<div class="notebar screenonly" id="twBar" hidden><button id="twToggle">Hide the notes for trainees</button><a href="#trainer" id="tnLink" hidden style="color:var(--teal); font-weight:700">Trainer notes</a></div>
+
+<section id="s1" class="pair1">
+  <div class="th"><span class="tag">Task 1</span>
+  <h2>At work</h2>
+  <p class="do"><b>Look</b> at the photo. Is this a good place to work? Then <b>talk</b> with a partner.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> The lead-in: the photo and rules at their own work or school.</aside>
+  <ol>
+    <li>What do you wear for work or school?</li>
+    <li>Is there a rule at your work or school that you don&rsquo;t like?</li>
+  </ol>
+</section>
+
+<section id="s2" class="pair2">
+  <div class="th"><span class="tag">Task 2</span>
+  <h2>Words for work</h2>
+  <p class="do"><b>Choose</b> the meaning of each word.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Vocabulary for the reading.</aside>
+  <table class="qa"><tbody><tr><td><b>a uniform</b></td><td><select data-ans="special clothes for your job" aria-label="a uniform" class="wide"><option></option><option>special clothes for your job</option><option>rings, earrings and necklaces</option><option>keep sweet gum in your mouth</option><option>something you put on to smell nice</option><option>the hours you work, sometimes at night</option><option>a person who stays in a hotel or visits</option></select></td></tr><tr><td><b>jewelry</b></td><td><select data-ans="rings, earrings and necklaces" aria-label="jewelry" class="wide"><option></option><option>special clothes for your job</option><option>rings, earrings and necklaces</option><option>keep sweet gum in your mouth</option><option>something you put on to smell nice</option><option>the hours you work, sometimes at night</option><option>a person who stays in a hotel or visits</option></select></td></tr><tr><td><b>chew gum</b></td><td><select data-ans="keep sweet gum in your mouth" aria-label="chew gum" class="wide"><option></option><option>special clothes for your job</option><option>rings, earrings and necklaces</option><option>keep sweet gum in your mouth</option><option>something you put on to smell nice</option><option>the hours you work, sometimes at night</option><option>a person who stays in a hotel or visits</option></select></td></tr><tr><td><b>perfume</b></td><td><select data-ans="something you put on to smell nice" aria-label="perfume" class="wide"><option></option><option>special clothes for your job</option><option>rings, earrings and necklaces</option><option>keep sweet gum in your mouth</option><option>something you put on to smell nice</option><option>the hours you work, sometimes at night</option><option>a person who stays in a hotel or visits</option></select></td></tr><tr><td><b>a shift</b></td><td><select data-ans="the hours you work, sometimes at night" aria-label="a shift" class="wide"><option></option><option>special clothes for your job</option><option>rings, earrings and necklaces</option><option>keep sweet gum in your mouth</option><option>something you put on to smell nice</option><option>the hours you work, sometimes at night</option><option>a person who stays in a hotel or visits</option></select></td></tr><tr><td><b>a guest</b></td><td><select data-ans="a person who stays in a hotel or visits" aria-label="a guest" class="wide"><option></option><option>special clothes for your job</option><option>rings, earrings and necklaces</option><option>keep sweet gum in your mouth</option><option>something you put on to smell nice</option><option>the hours you work, sometimes at night</option><option>a person who stays in a hotel or visits</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s2">Check my answers</button><span class="res" data-res="s2"></span></div>
+</section>
+
+<section id="s3" class="pair1">
+  <div class="th"><span class="tag">Task 3</span>
+  <h2>Four jobs, four sets of rules</h2>
+  <p class="do">A magazine asked four people about the rules at work. <b>Read</b> quickly and <b>choose</b> the person.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> The first reading is for gist: who does which job, read quickly.</aside>
+  <div class="post"><b>Nadia, flight attendant</b><p>We have to smile all the time, even on a night flight at 3 a.m. We can&rsquo;t chew gum on the plane, and we have to wear our hair up. The best thing? We don&rsquo;t have to pay much for flights on our vacations.</p></div><div class="post"><b>Tom, chef</b><p>In our kitchen we can&rsquo;t wear any jewelry, not even a watch. We have to call the head chef &ldquo;Chef&rdquo;, never his name. Every plate has to be perfect, so we have to taste everything. We don&rsquo;t have to wear our uniform outside the kitchen, thank goodness.</p></div><div class="post"><b>Lena, software designer</b><p>My company is very relaxed. We don&rsquo;t have to come to the office: we can work from home or from a caf&eacute;. We don&rsquo;t have to wear a suit, and we can bring our dogs to work! But there&rsquo;s one strange rule: we have to answer every message in one hour.</p></div><div class="post"><b>Kofi, zookeeper</b><p>We have to wash our hands about twenty times a day. We can&rsquo;t give the animals food from home, and we can&rsquo;t wear perfume, because the animals don&rsquo;t like it. I have to work some night shifts, but I don&rsquo;t mind. Night at the zoo is magic.</p></div>
+  <table class="qa"><tbody><tr><td>1. Who has the most relaxed job?</td><td><select data-ans="Lena" aria-label="Who has the most relaxed job?"><option></option><option>Nadia</option><option>Tom</option><option>Lena</option><option>Kofi</option></select></td></tr><tr><td>2. Who works with animals?</td><td><select data-ans="Kofi" aria-label="Who works with animals?"><option></option><option>Nadia</option><option>Tom</option><option>Lena</option><option>Kofi</option></select></td></tr><tr><td>3. Who travels for work?</td><td><select data-ans="Nadia" aria-label="Who travels for work?"><option></option><option>Nadia</option><option>Tom</option><option>Lena</option><option>Kofi</option></select></td></tr><tr><td>4. Who works with food?</td><td><select data-ans="Tom" aria-label="Who works with food?"><option></option><option>Nadia</option><option>Tom</option><option>Lena</option><option>Kofi</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s3">Check my answers</button><span class="res" data-res="s3"></span></div>
+</section>
+
+<section id="s4" class="pair2">
+  <div class="th"><span class="tag">Task 4</span>
+  <h2>Read again</h2>
+  <p class="do"><b>Read</b> again. True or false? Then <b>tell</b> a partner: which job has the strangest rule?</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> The second reading is for detail, then a personal response. They meet the new language many times before we look at it.</aside>
+  <table class="qa"><tbody><tr><td>1. Nadia can chew gum on the plane.</td><td><select data-ans="false" aria-label="True or false 1"><option></option><option>true</option><option>false</option></select></td></tr><tr><td>2. Tom can wear a watch in the kitchen.</td><td><select data-ans="false" aria-label="True or false 2"><option></option><option>true</option><option>false</option></select></td></tr><tr><td>3. Tom has to wear his uniform outside the kitchen.</td><td><select data-ans="false" aria-label="True or false 3"><option></option><option>true</option><option>false</option></select></td></tr><tr><td>4. Lena works in the office every day.</td><td><select data-ans="false" aria-label="True or false 4"><option></option><option>true</option><option>false</option></select></td></tr><tr><td>5. Lena can take her dog to work.</td><td><select data-ans="true" aria-label="True or false 5"><option></option><option>true</option><option>false</option></select></td></tr><tr><td>6. Kofi can&rsquo;t wear perfume at work.</td><td><select data-ans="true" aria-label="True or false 6"><option></option><option>true</option><option>false</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s4">Check my answers</button><span class="res" data-res="s4"></span></div>
+</section>
+
+<section id="s5">
+  <div class="th"><span class="tag">Task 5</span>
+  <h2>Look at the language</h2>
+  <p class="do"><b>A.</b> Complete the sentences from the texts. Then <b>read</b> again and <b>check</b>.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Guided discovery: they find the sentences, work out the meaning of each in B, then the form in C. The contrast between <i>don&rsquo;t have to</i> and <i>can&rsquo;t</i> is the key point. I board what they tell me; I never give it first.</aside>
+  <ol class="phr"><li>We <input type="text" class="gap" style="width:100px" data-accept="have" aria-label="Missing word 1"> to smile all the time.</li><li>We <input type="text" class="gap" style="width:100px" data-accept="can t|cannot|cant|can not" aria-label="Missing word 2"> chew gum on the plane.</li><li>We don&rsquo;t <input type="text" class="gap" style="width:100px" data-accept="have" aria-label="Missing word 3"> to come to the office.</li><li>We <input type="text" class="gap" style="width:100px" data-accept="can" aria-label="Missing word 4"> bring our dogs to work!</li><li>Every plate <input type="text" class="gap" style="width:100px" data-accept="has" aria-label="Missing word 5"> to be perfect.</li></ol>
+  <p class="do"><b>B.</b> What does each sentence mean? <b>Choose</b>.</p>
+  <table class="qa"><tbody><tr><td>1. <i>We have to smile.</i></td><td><select data-ans="it&rsquo;s necessary" aria-label="Meaning 1" class="wide"><option></option><option>it&rsquo;s necessary</option><option>it&rsquo;s not necessary</option><option>it&rsquo;s not allowed</option><option>it&rsquo;s allowed</option></select></td></tr><tr><td>2. <i>We don&rsquo;t have to come to the office.</i></td><td><select data-ans="it&rsquo;s not necessary" aria-label="Meaning 2" class="wide"><option></option><option>it&rsquo;s necessary</option><option>it&rsquo;s not necessary</option><option>it&rsquo;s not allowed</option><option>it&rsquo;s allowed</option></select></td></tr><tr><td>3. <i>We can&rsquo;t chew gum.</i></td><td><select data-ans="it&rsquo;s not allowed" aria-label="Meaning 3" class="wide"><option></option><option>it&rsquo;s necessary</option><option>it&rsquo;s not necessary</option><option>it&rsquo;s not allowed</option><option>it&rsquo;s allowed</option></select></td></tr><tr><td>4. <i>We can bring our dogs.</i></td><td><select data-ans="it&rsquo;s allowed" aria-label="Meaning 4" class="wide"><option></option><option>it&rsquo;s necessary</option><option>it&rsquo;s not necessary</option><option>it&rsquo;s not allowed</option><option>it&rsquo;s allowed</option></select></td></tr></tbody></table>
+  <p class="do"><b>C.</b> Look at the sentences in A again. <b>Answer</b> the questions.</p>
+  <table class="qa"><tbody><tr><td>1. What comes after <i>have to</i>, <i>can</i> and <i>can&rsquo;t</i>?</td><td><select data-ans="the base verb: smile, chew" aria-label="What comes after <i>have to</i>, <i>can</i> and <i>can&rsquo;t</i>?" class="wide"><option></option><option>the base verb: smile, chew</option><option>to + verb: to smile</option><option>-ing: smiling</option></select></td></tr><tr><td>2. <i>Every plate has to be perfect.</i> Why <i>has</i>?</td><td><select data-ans="after he, she, it and one thing" aria-label="<i>Every plate has to be perfect.</i> Why <i>has</i>?" class="wide"><option></option><option>after he, she, it and one thing</option><option>because it&rsquo;s in the past</option></select></td></tr><tr><td>3. How do you say it isn&rsquo;t necessary for Lena?</td><td><select data-ans="She doesn&rsquo;t have to come." aria-label="How do you say it isn&rsquo;t necessary for Lena?" class="wide"><option></option><option>She doesn&rsquo;t have to come.</option><option>She hasn&rsquo;t to come.</option><option>She can&rsquo;t to come.</option></select></td></tr><tr><td>4. How do you make a question?</td><td><select data-ans="Do you have to wear a uniform?" aria-label="How do you make a question?" class="wide"><option></option><option>Do you have to wear a uniform?</option><option>Have you to wear a uniform?</option><option>Do you must wear a uniform?</option></select></td></tr><tr><td>5. <i>We don&rsquo;t have to come</i> and <i>We can&rsquo;t come</i>: the same meaning?</td><td><select data-ans="no" aria-label="<i>We don&rsquo;t have to come</i> and <i>We can&rsquo;t come</i>: the same meaning?" class="wide"><option></option><option>yes</option><option>no</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s5">Check my answers</button><span class="res" data-res="s5"></span></div>
+</section>
+
+<section id="s6" class="pair1">
+  <div class="th"><span class="tag">Task 6</span>
+  <h2>Choose the right words</h2>
+  <p class="do"><b>Choose</b>. Can you say why?</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Controlled practice of meaning and form together.</aside>
+  <table class="qa"><tbody><tr><td>1. At my school we ______ wear a uniform. Everyone wears one.</td><td><select data-ans="have to" aria-label="Gap 1" class="wide"><option></option><option>have to</option><option>has to</option><option>don&rsquo;t have to</option><option>doesn&rsquo;t have to</option><option>can</option><option>can&rsquo;t</option></select></td></tr><tr><td>2. You ______ use your phone in the cinema. It&rsquo;s not allowed.</td><td><select data-ans="can&rsquo;t" aria-label="Gap 2" class="wide"><option></option><option>have to</option><option>has to</option><option>don&rsquo;t have to</option><option>doesn&rsquo;t have to</option><option>can</option><option>can&rsquo;t</option></select></td></tr><tr><td>3. It&rsquo;s Sunday tomorrow, so I ______ get up early.</td><td><select data-ans="don&rsquo;t have to" aria-label="Gap 3" class="wide"><option></option><option>have to</option><option>has to</option><option>don&rsquo;t have to</option><option>doesn&rsquo;t have to</option><option>can</option><option>can&rsquo;t</option></select></td></tr><tr><td>4. A doctor ______ study for many years.</td><td><select data-ans="has to" aria-label="Gap 4" class="wide"><option></option><option>have to</option><option>has to</option><option>don&rsquo;t have to</option><option>doesn&rsquo;t have to</option><option>can</option><option>can&rsquo;t</option></select></td></tr><tr><td>5. You ______ park here. It&rsquo;s free after six.</td><td><select data-ans="can" aria-label="Gap 5" class="wide"><option></option><option>have to</option><option>has to</option><option>don&rsquo;t have to</option><option>doesn&rsquo;t have to</option><option>can</option><option>can&rsquo;t</option></select></td></tr><tr><td>6. My sister ______ work on Fridays. She has a four-day week.</td><td><select data-ans="doesn&rsquo;t have to" aria-label="Gap 6" class="wide"><option></option><option>have to</option><option>has to</option><option>don&rsquo;t have to</option><option>doesn&rsquo;t have to</option><option>can</option><option>can&rsquo;t</option></select></td></tr><tr><td>7. Students ______ eat in the library. Food stays outside.</td><td><select data-ans="can&rsquo;t" aria-label="Gap 7" class="wide"><option></option><option>have to</option><option>has to</option><option>don&rsquo;t have to</option><option>doesn&rsquo;t have to</option><option>can</option><option>can&rsquo;t</option></select></td></tr><tr><td>8. ______ you ______ wear a suit at work?</td><td><select data-ans="Do / have to" aria-label="Gap 8" class="wide"><option></option><option>Do / have to</option><option>Have / to</option><option>Can / have to</option></select></td></tr></tbody></table>
+  <div class="row check"><button data-check="s6">Check my answers</button><span class="res" data-res="s6"></span></div>
+</section>
+
+<section id="s7" class="pair2">
+  <div class="th"><span class="tag">Task 7</span>
+  <h2>Guess my job</h2>
+  <p class="do">Think of a job. Your partner <b>asks</b> yes or no questions to guess it: <i>Do you have to wear a uniform? Can you work from home? Do you have to work at night?</i> Then change.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> Freer practice of the questions in a guessing game.</aside>
+</section>
+
+<section id="s8" class="pair1 go">
+  <div class="th"><span class="tag">Task 8</span>
+  <h2>Our rules</h2>
+  <p class="do">In groups, choose a place. <b>Write</b> six rules for it: two things people have to do, two things they don&rsquo;t have to do, and two things they can&rsquo;t do.</p>
+  </div>
+  <aside class="tw" hidden><b>For the trainees watching</b> The freest stage: groups write and present rules for an imaginary place. I monitor and note good language and errors.</aside>
+  <ol class="cards"><li>a school for superheroes</li><li>the perfect office</li><li>a hotel on the Moon</li><li>a reality TV house</li><li>a restaurant for cats and their owners</li></ol>
+  <textarea rows="6" aria-label="Your rules" style="width:100%"></textarea>
+  <p class="do"><b>Read</b> your rules to the class. The class asks questions. Which place would you like to go to?</p>
+</section>
+
+<section class="tnotes screenonly" id="trainer" hidden><h2>Trainer notes <span class="badge">Tutor only</span></h2><div id="tnBody"></div></section>
+<footer class="sources">
+  <h2>Sources</h2>
+  <p><b>Texts and tasks:</b> written for this lesson. <b>Photo:</b> Pavel Herceg on Unsplash.</p>
+</footer>
+
+</td></tr></tbody><tfoot class="pwfoot"><tr><td><div class="footspace"></div></td></tr></tfoot></table>
+<div class="pagefoot"><span class="cmark"><span class="cmark-tile"><svg viewBox="8 28 104 64" width="12" height="7" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#a8803f" stroke-width="13" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#2b2218" stroke-width="13" stroke-linecap="round"/></svg></span><span class="cmark-c">Connect</span><span class="cmark-l">Lite</span></span>Written for Connect Lite (2026). Photo: Pavel Herceg on Unsplash.</div>
+
+</div>
+<script>
+(function(){
+  function mark(sec){
+    var sel = document.querySelectorAll('#' + sec + ' select[data-ans]'), n = 0;
+    sel.forEach(function(s){ var ok = s.value === s.dataset.ans; if (ok) n++; s.style.borderColor = s.value ? (ok ? 'var(--green)' : 'var(--red)') : ''; });
+    return n + ' of ' + sel.length + ' right';
+  }
+  function norm(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  document.querySelectorAll('[data-check]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var k = b.dataset.check, sec = document.getElementById(k), n = 0, all = 0;
+      sec.querySelectorAll('select[data-ans]').forEach(function(x){ all++; var ok = x.value === x.dataset.ans; if (ok) n++; x.style.borderColor = x.value ? (ok ? 'var(--green)' : 'var(--red)') : ''; });
+      sec.querySelectorAll('input[data-accept]').forEach(function(x){ all++; var ok = x.dataset.accept.split('|').indexOf(norm(x.value)) !== -1; if (ok) n++; x.style.borderColor = x.value ? (ok ? 'var(--green)' : 'var(--red)') : ''; });
+      sec.querySelectorAll('input[data-p]').forEach(function(x){ all++; var ok = x.checked === (x.dataset.p === 'y'); if (ok) n++; x.parentNode.style.color = ok ? 'var(--green)' : 'var(--red)'; });
+      sec.querySelectorAll('[data-tf]').forEach(function(row){ if (row.dataset.tf === '?') return; all++; var on = row.querySelector('.tf .on'); row.querySelectorAll('.tf button').forEach(function(x){ x.classList.remove('right','wrong'); });
+        if (on) { var ok = on.textContent === row.dataset.tf; if (ok) n++; on.classList.add(ok ? 'right' : 'wrong'); } });
+      document.querySelector('[data-res="' + k + '"]').textContent = n + ' of ' + all + ' right';
+    });
+  });
+  document.querySelectorAll('.tf').forEach(function(g){
+    g.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ g.querySelectorAll('button').forEach(function(x){ x.classList.remove('on','right','wrong'); }); b.classList.add('on'); }); });
+  });
+  document.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){ c.dataset.s = String(((+c.dataset.s || 0) + 1) % 4); });
+  });
+  document.querySelectorAll('audio').forEach(function(a){
+    a.addEventListener('play', function(){ document.querySelectorAll('audio').forEach(function(o){ if (o !== a) o.pause(); }); });
+  });
+  document.querySelectorAll('.speed').forEach(function(g){
+    var a = g.parentNode.querySelector('audio');
+    g.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){
+      a.preservesPitch = true; a.webkitPreservesPitch = true; a.defaultPlaybackRate = +b.dataset.rate; a.playbackRate = +b.dataset.rate;
+      g.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    }); });
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var tw = [].slice.call(document.querySelectorAll('.tw')), b = document.getElementById('twToggle');
+  window.twShow = function(on){ tw.forEach(function(x){ x.hidden = !on; }); if (b) { b.textContent = on ? 'Hide the notes for trainees' : 'Show the notes for trainees'; b.dataset.on = on ? '1' : ''; } };
+  if (b) b.addEventListener('click', function(){ twShow(!b.dataset.on); });
+})();
+</script>
+<script src="../../hub-store.js"></script>
+<script>
+/* The two recordings come through Lite's store from the Connect Lite shared drive, not from this public page
+   (12 Nov 2026). They load when the page opens from a course link; the third listening reuses the second track. */
+(function(){
+  var aud = [].slice.call(document.querySelectorAll('audio[data-track]'));
+  function say(a, t){ var m = a.parentNode.querySelector('.trackmsg'); if (m) m.textContent = t; }
+  aud.forEach(function(a){ say(a, 'Loading the recording\u2026'); });
+  function load(a){
+    if (!window.HubStore || !HubStore.audio) return Promise.reject(new Error('no store'));
+    return HubStore.audio(a.dataset.track).then(function(r){
+      if (!r || !r.b64) throw new Error('empty');
+      var bin = atob(r.b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: r.mime || 'audio/mp4' }));
+      a.src = url; say(a, '');
+      if (a.id === 'a2') document.querySelectorAll('audio[data-same="a2"]').forEach(function(x){ x.src = url; });
+    });
+  }
+  /* Who sees what (Ramy, 12 Nov 2026): the notes for the trainees watching show on a trainee's or a tutor's link,
+     never a volunteer's and never on paper; a tutor can hide them to project the page. The trainer notes come from
+     the store, for a tutor's link only, like every input session's. */
+  var H = window.HubStore;
+  if (H && (H.isTrainee() || H.isTutor() || H.isAssessor())) twShow(true);
+  if (H && (H.isTutor() || H.isAssessor())) document.getElementById('twBar').hidden = false;
+  if (H && H.isTutor()) H.ping().then(function(r){
+    if (!r || !r.tutor) return;
+    var sec = document.getElementById('trainer'), tb = document.getElementById('tnBody');
+    sec.hidden = false; document.getElementById('tnLink').hidden = false; tb.innerHTML = '<p>Loading the trainer notes…</p>';
+    H.call({ op: 'trainerNotes', slug: 'strange-rules' }).then(function(x){ tb.innerHTML = (x && x.html) || '<p>No trainer notes for this lesson yet.</p>'; },
+      function(){ tb.innerHTML = '<p>The trainer notes could not be loaded. Check the connection and open the page again.</p>'; });
+  }).catch(function(){});
+  [].slice.call(document.querySelectorAll('img[data-track]')).forEach(function(im){
+    var cap = im.parentNode.querySelector('.bookmsg');
+    if (!window.HubStore || !HubStore.audio) { if (cap) cap.textContent = 'Open Lite from your course link to see the book page.'; return; }
+    HubStore.audio(im.dataset.track).then(function(r){ if (!r || !r.b64) throw 0; im.src = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64; if (cap) cap.textContent = ''; },
+      function(){ if (cap) cap.textContent = 'Open Lite from your course link to see the book page.'; });
+  });
+  aud.reduce(function(p, a){ return p.then(function(){ return load(a).catch(function(){ say(a, 'Open Lite from your course link to hear the recordings.'); }); }); }, Promise.resolve());
+})();
+</script>
+</body>
+</html>
