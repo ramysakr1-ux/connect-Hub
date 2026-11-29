@@ -3515,18 +3515,23 @@ case 'inbox': {
     case 'volunteerStudyCounts': {
       requireTutor_(tutor);
       var vcR = courseRead_(course.id, 'volStudy') || {}, vcDays = {}, vcUsers = 0;
+      /* BY CLASS (Ramy, 29 Nov 2026: "add the split by class"): each student counted under their own level as well, read
+         from the register, so the register can show the class whose tab is open. */
+      var vcLvOf = {}, vcLv = {};
+      ((courseRead_(course.id, 'volunteers') || {}).students || []).forEach(function (s) { if (s && s.token) vcLvOf[s.token] = String(s.level || ''); });
       Object.keys(vcR).forEach(function (tok) {
-        var any = false;
+        var any = false, lv = vcLvOf[tok] || '', L = vcLv[lv] = vcLv[lv] || { days: {}, users: 0 };
         Object.keys(vcR[tok] || {}).forEach(function (day) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;   // _hw: the answers themselves, not a day
           var d = vcR[tok][day] || {}, o = vcDays[day] = vcDays[day] || { tried: 0, checked: 0, allRight: 0, vocab: 0 };
-          if (d.tried) { o.tried++; any = true; }
-          if (d.checked) { o.checked++; if (d.checked.of && d.checked.n === d.checked.of) o.allRight++; }
-          if (d.vocab) o.vocab++;
+          var q = L.days[day] = L.days[day] || { tried: 0, checked: 0, allRight: 0, vocab: 0 };
+          if (d.tried) { o.tried++; q.tried++; any = true; }
+          if (d.checked) { o.checked++; q.checked++; if (d.checked.of && d.checked.n === d.checked.of) { o.allRight++; q.allRight++; } }
+          if (d.vocab) { o.vocab++; q.vocab++; }
         });
-        if (any) vcUsers++;
+        if (any) { vcUsers++; L.users++; }
       });
-      return { days: vcDays, users: vcUsers };
+      return { days: vcDays, users: vcUsers, levels: vcLv };
     }
     case 'volunteerNotify': {
       if (!vol) throw new Error('Only a volunteer student can say this for themselves');

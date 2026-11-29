@@ -569,9 +569,13 @@ let STUDY = null, STUDY_ASKED = false;
 function paintStudy(){
   const box = document.getElementById('vstudy'); if (!box) return;
   if (!STUDY) { box.innerHTML = '<p class="vs-h">Self-study</p><p class="vs-none">Loading…</p>'; return; }
-  const days = Object.keys(STUDY.days || {}).sort().reverse().slice(0, 10);
-  box.innerHTML = '<p class="vs-h">Self-study <small>' + (STUDY.users ? STUDY.users + ' student' + (STUDY.users === 1 ? '' : 's') + ' have used it' : 'nobody has used it yet') + ' · counted from 22 November</small></p>'
-    + (days.length ? '<div class="vs-rows">' + days.map(d => { const o = STUDY.days[d];
+  /* BY CLASS (Ramy, 29 Nov 2026): with a level tab open, the count is that class's, and both classes' total sits beside it */
+  const byLv = STUDY.levels && typeof LVTAB === 'string' && levelTabs().levels.length > 1 ? (STUDY.levels[LVTAB] || { days: {}, users: 0 }) : null;
+  const S = byLv || STUDY, n = S.users || 0;
+  const days = Object.keys(S.days || {}).sort().reverse().slice(0, 10);
+  box.innerHTML = '<p class="vs-h">Self-study <small>' + (byLv ? 'this class: ' : '') + (n ? n + ' student' + (n === 1 ? '' : 's') + ' have used it' : 'nobody has used it yet')
+    + (byLv ? ' · both classes: ' + (STUDY.users || 0) : '') + ' · counted from 22 November</small></p>'
+    + (days.length ? '<div class="vs-rows">' + days.map(d => { const o = S.days[d];
       return '<div class="vs-row"><b>' + esc(dm(d)) + '</b><span>' + o.tried + ' started</span><span>' + o.checked + ' checked' + (o.checked ? ' (' + o.allRight + ' all right)' : '') + '</span><span>' + o.vocab + ' played the vocab game</span></div>'; }).join('') + '</div>' : '');
 }
 async function loadStudy(){
