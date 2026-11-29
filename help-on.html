@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!--
+  Connect Lite — switching Help on in one browser
+  © 2026 Ramy Sakr. All rights reserved.
+
+  Help, the voice guide (hub-help.js, 29 Nov 2026), is on only in a browser
+  that holds a Help pass. Command Center opens this page with a pass after the
+  # in the address; this page keeps it in this browser, takes it out of the
+  address, and says so. Nothing is sent anywhere from here, and nothing on this
+  page touches a course. The pass opens Help and nothing else; Connect checks
+  it again on every question.
+
+  The pass is kept under 'hub:o:help': a name Lite's clean-ups leave alone and
+  the store never sees.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Help · Connect Lite</title>
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="brand/favicon.ico" sizes="32x32">
+<link rel="stylesheet" href="hub-tokens.css?v=202611292332">
+<style>
+  body{margin:0; padding:40px 16px 64px; background:var(--sand); color:var(--ink); font:16px/1.5 Karla, Helvetica, Arial, sans-serif;}
+  .wrap{max-width:520px; margin:0 auto;}
+  .card{background:var(--paper); border:1px solid var(--sand-line); border-top:3px solid var(--a-forest); border-radius:12px; padding:22px 22px 20px;}
+  h1{font:600 26px/1.2 Newsreader, Georgia, serif; margin:0 0 10px;}
+  p{margin:0 0 10px;}
+  ol{margin:0 0 14px; padding-left:22px;}
+  li{margin:0 0 4px;}
+  .quiet{color:var(--grey); font-size:14px;}
+  button{font:600 15px Karla, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--paper); border:1px solid var(--sand-line); border-radius:6px; padding:8px 14px; cursor:pointer;}
+  button:hover{border-color:var(--a-forest);}
+</style>
+<link rel="stylesheet" href="hub-house.css?v=202611292332">
+</head>
+<body>
+<div class="wrap"><div class="card">
+  <h1 id="title">Help</h1>
+  <div id="body"></div>
+</div></div>
+<script>
+(function(){
+  var KEY = 'hub:o:help';
+  var ok = function(p){ return /^\d{8}\.[0-9a-f]{64}$/.test(p || '') && p.slice(0, 8) >= new Date().toISOString().slice(0, 10).replace(/-/g, ''); };
+  var held = function(){ try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
+  var m = /[#&]p=([^&]+)/.exec(location.hash || '');
+  var came = m ? decodeURIComponent(m[1]) : '';
+  var kept = false;
+  if (came) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (ok(came)) { try { localStorage.setItem(KEY, came); kept = held() === came; } catch (e) { kept = false; } }
+  }
+  var title = document.getElementById('title'), body = document.getElementById('body');
+  var lastDay = function(p){ var d = new Date(Date.UTC(+p.slice(0, 4), +p.slice(4, 6) - 1, +p.slice(6, 8))); return d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+  function draw(){
+    var p = held();
+    if (ok(p)) {
+      title.textContent = 'Help is on in this browser';
+      body.innerHTML = '<ol><li>Open a trainee’s TP feedback.</li><li>Press Help, at the bottom right.</li><li>Ask out loud how to do something on the page.</li></ol>'
+        + '<p class="quiet">It works in Chrome and Edge on a computer. It is on until ' + lastDay(p) + ', in this browser only. Nobody else on the course sees it.</p>'
+        + '<p><button type="button" id="off">Turn Help off in this browser</button></p>';
+      document.getElementById('off').addEventListener('click', function(){ try { localStorage.removeItem(KEY); } catch (e) {} draw(); });
+    } else {
+      title.textContent = 'Help is not on in this browser';
+      body.innerHTML = '<p>' + (came && !kept ? 'That link has run out, or this browser would not keep it. ' : '') + 'Help is switched on from Command Center, in Connect.</p>';
+    }
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
