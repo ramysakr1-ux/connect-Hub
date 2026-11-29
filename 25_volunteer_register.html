@@ -101,6 +101,7 @@
      tick says the link has not been opened, or the note was not agreed. */
   .agreed{display:block; font-size:0.72rem; color:var(--grey); margin-top:3px;}
   .agreed.yes{color:var(--teal);} .agreed.no{color:var(--faint);}
+  .ordbar{font-size:0.78rem; color:var(--grey); margin:6px 0 10px;} .ordbar button{background:none; border:0; padding:0; color:var(--teal); font-weight:700; text-decoration:underline; cursor:pointer; font:inherit;}
   .acc{display:flex; align-items:center; gap:6px; justify-content:flex-end; margin:4px 0;} .acc select{font-size:0.75rem; padding:2px 4px;}
   .acc-s{font-size:0.72rem; font-weight:700; color:var(--teal);} .acc-s.paused{color:#a8803f;} .acc-s.off{color:#a3332b;}
   .carried input{width:62px; font-size:0.78rem; padding:2px 6px; border:1px solid var(--sand-line); border-radius:6px;
@@ -231,6 +232,7 @@ function teachingDays(){
 const students = () => (REG && Array.isArray(REG.students)) ? REG.students : [];
 let LVTAB = null;   /* the level tab showing (16 Nov 2026) */
 let JOINED = null;   /* who had joined when the page or the tab opened */
+let ATT = null, ORDER = null;   /* attendance and state when the page or the tab opened; the order chosen for this visit (29 Nov 2026) */
 /* the level tabs, in the course's class order, then any other level on the register, then "No level yet" */
 function levelTabs(){
   const list = students();
@@ -443,11 +445,26 @@ function render(){
   if (!JOINED) { JOINED = {}; list.forEach(st => { JOINED[st.token || st.name] = joinedNow(st); }); }
   const joined = st => { const k = st.token || st.name; return k in JOINED ? JOINED[k] : joinedNow(st); };
   const byName = (a, b) => String(a.st.name || '').localeCompare(String(b.st.name || ''));
-  const rowsHTML = !IS_TUTOR ? shown.map(x => rowOf(x.st, x.i)).join('') : (() => {
+  /* BY ATTENDANCE ONCE THE COURSE HAS STARTED (Ramy, 29 Nov 2026: "the ones who attend are on top ... from the most to the
+     least ... and another arrangement for the ones who receive the links versus the ones who open them ... as the course
+     starts, it should be arranged this way"). Before the first class day: Joined, then Not joined yet, by name. From the
+     first class day on: the students coming, most class days in the room first (part of a class counts half), then
+     Paused, then Off; ties by name. Settled when the page or a tab opens, like the groups above, so a row never jumps while
+     the register is taken. A tutor can switch between the two for this visit. */
+  const started = A.daysFor(cd, null, null).some(d => d < TODAY);
+  const order = ORDER || (started ? 'att' : 'join');
+  const scoreNow = st => Object.keys(st.marks || {}).reduce((n, d) => n + (st.marks[d] === 'present' ? 1 : st.marks[d] === 'partial' ? 0.5 : 0), 0);
+  if (!ATT) { ATT = {}; list.forEach(st => { ATT[st.token || st.name] = { score: scoreNow(st), state: accessOf(st).state }; }); }
+  const att = st => ATT[st.token || st.name] || { score: scoreNow(st), state: accessOf(st).state };
+  const byAtt = (a, b) => att(b.st).score - att(a.st).score || byName(a, b);
+  const ordBar = !IS_TUTOR ? '' : `<p class="ordbar">${order === 'att' ? 'In order of attendance, most first' : 'In order of who has joined'} · <button type="button" data-order="${order === 'att' ? 'join' : 'att'}">${order === 'att' ? 'Show who has joined' : 'Show by attendance'}</button></p>`;
+  const group = (label, rows) => rows.length ? `<div class="grp">${label}<small>${rows.length}</small></div>` + rows.map(x => rowOf(x.st, x.i)).join('') : '';
+  const rowsHTML = !IS_TUTOR ? shown.map(x => rowOf(x.st, x.i)).join('') : order === 'att' ? (() => {
+    const open = shown.filter(x => att(x.st).state === 'open').sort(byAtt), paused = shown.filter(x => att(x.st).state === 'paused').sort(byAtt), off = shown.filter(x => att(x.st).state === 'off').sort(byName);
+    return group('Coming', open) + group('Paused', paused) + group('Off', off); })() : (() => {
     const inn = shown.filter(x => joined(x.st)).sort(byName), out = shown.filter(x => !joined(x.st)).sort(byName);
-    return (inn.length ? `<div class="grp">Joined<small>${inn.length}</small></div>` + inn.map(x => rowOf(x.st, x.i)).join('') : '')
-      + (out.length ? `<div class="grp">Not joined yet<small>${out.length}</small></div>` + out.map(x => rowOf(x.st, x.i)).join('') : ''); })();
-  app.innerHTML = head + bar + consent + tabs + `<div class="reg">${rowsHTML}</div>
+    return group('Joined', inn) + group('Not joined yet', out); })();
+  app.innerHTML = head + bar + consent + tabs + ordBar + `<div class="reg">${rowsHTML}</div>
   ${COMING ? `<div class="vr9-coming"><div class="lead"><span class="k">Next class</span><b>${esc(dm(COMING.day))}</b><small>${COMING.tp ? 'TP ' + esc(COMING.tp) : esc(COMING.label || 'Class')} at ${esc(hubClock(COMING.from))}</small></div><div class="num"><b>${COMING.yes + COMING.noAnswer}</b><small>likely</small></div><div class="split"><span class="bar" aria-hidden="true"><i class="y" style="flex:${COMING.yes}"></i><i class="q" style="flex:${COMING.noAnswer}"></i><i class="n" style="flex:${COMING.no}"></i></span><span class="keys"><span><i class="y"></i>${COMING.yes} said yes</span><span><i class="q"></i>${COMING.noAnswer} no reply yet</span><span><i class="n"></i>${COMING.no} said no</span></span></div></div>` : ''}
   ${IS_TUTOR ? '<div class="vstudy" id="vstudy"></div>' : ''}
   <p class="legend">
@@ -769,6 +786,7 @@ function wire(){
      hours before it, and anything carried in, stayed with the old level and
      go into the student's history. Setting a level for the first time is
      not a move. */
+  document.querySelectorAll('[data-order]').forEach(el => el.addEventListener('click', () => { ORDER = el.dataset.order; render(); }));
   document.querySelectorAll('[data-acc]').forEach(el => el.addEventListener('change', () => {
     const st = students()[+el.dataset.acc]; if (!st) return;
     if (el.value) st.access = el.value; else delete st.access;
@@ -799,7 +817,7 @@ render();
   const app = document.getElementById('app'); if (!app) return;
   let last = null;
   app.addEventListener('click', e => { const b = e.target.closest('.seg[data-i][data-d]'); if (b) last = b.dataset.i + '|' + b.dataset.d; }, true);
-  app.addEventListener('click', e => { const t = e.target.closest('[data-lvtab]'); if (!t) return; LVTAB = t.dataset.lvtab; JOINED = null; try { localStorage.setItem('chub:regLevel', LVTAB); } catch (err) {} render(); });
+  app.addEventListener('click', e => { const t = e.target.closest('[data-lvtab]'); if (!t) return; LVTAB = t.dataset.lvtab; JOINED = null; ATT = null; try { localStorage.setItem('chub:regLevel', LVTAB); } catch (err) {} render(); });
   function apply(){
     if (typeof TODAY === 'undefined') return;
     const today = [...app.querySelectorAll('.seg[data-d="' + TODAY + '"], .seg[title^="' + (typeof dm === 'function' ? dm(TODAY) : '\u0000') + ' \u2014"]')];
