@@ -377,6 +377,8 @@ window.InputLib = (function(){
   if (window.INPUTLIB_ONLY) return;
   var SAY = [
     /* the lines the paper swap missed (29 Nov 2026 check of every session's handout) */
+    [/Click each card for an example of how that stage can look (in [^.]*)\./g, 'How could each stage look $1?'],
+    [/\s*Click each one to check\./g, ''],
     [/Click a layout for what it is actually good for, and where it breaks down\./g, "What is each layout good for, and where does it break down?"],
     [/ Click each for both\./g, " Note both for each."],
     [/\s*Click each for a discussion prompt\./g, ""],
@@ -457,9 +459,9 @@ window.InputLib = (function(){
     [/Click in a box, then use the symbol keys to type/g, 'Write the symbols in the boxes'],
     [/On screen, click one from each column to join them/g, 'Join one from each column'],
     [/Click to build it, and say each chunk as it appears/g, 'Say it chunk by chunk'],
-    [/Read both, then click to reveal who is eliciting and who is telling/g, 'Read both: who is eliciting, and who is telling?'],
+    [/Read both, then click to reveal who is eliciting and who is telling\.?/g, 'Read both: who is eliciting, and who is telling?'],
     [/Say the examples on each card out loud first, then click the card to reveal what[^.]*\./g, 'Say the examples on each card out loud.'],
-    [/Decide what.s structurally wrong before you tap .Reveal the fix.?/g, 'Decide what is structurally wrong'],
+    [/Decide what.s structurally wrong before you tap .Reveal the fix\.?.?/g, 'Decide what is structurally wrong.'],
     [/Spin, then discuss:/g, 'Discuss each area:'],
     [/\s*·?\s*Quick quiz: tap a card to turn it/g, ' · Quick quiz'],
     /* sentences that only make sense on screen go altogether */
@@ -475,7 +477,7 @@ window.InputLib = (function(){
     [/\s*Tap each one to see a clearer version\.?/g, ''],
     [/\s*Click the one that comes first\.?/g, ''],
     [/\s*Click each one\./g, ''],
-    [/^Spin the wheel\s*$/, 'Thirteen areas'],
+    [/^Spin the wheel\s*$/, 'Thirteen areas. '],
     [/^\s*(click|tap)( each)?( one| word| the words)?( to (reveal|hear|fix|turn)[^.]*)?\.?\s*$/i, ''],
     [/\s*Click to reveal which word is stressed, and why\.?/g, ''],
     [/\s*click to reveal( the phrase and fact)?\.?/gi, '']

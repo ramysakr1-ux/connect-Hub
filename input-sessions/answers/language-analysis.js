@@ -18,8 +18,8 @@
  *                           patterns, behind "Show the patterns"
  *   Vocabulary              the row for commute, behind "Compare with one version"
  *   Source                  under each of the four sources: Accept it or Not enough, in bold, and the note (4)
- *   Before you submit       under each of the seven boxes of the spot task: the page's own feedback for it, the five
- *                           problems in bold, the two that are fine after a bold "Fine:", as the page says it (7)
+ *   Before you submit       under each of the seven boxes of the spot task: the page's own feedback for it, the six
+ *                           problems in bold, the one that is fine after a bold "Fine:", as the page says it (7)
  * The last check (the fourteen ticks) is the trainee's own check: there is no answer, so nothing is printed.
  *
  * WHERE EACH ANSWER COMES FROM
@@ -68,7 +68,7 @@ SessionAnswers.register(function(A){
     pronTask: {
       "I’ve BEEN to Italy.": "Sentence stress",
       "I have becomes I’ve /aɪv/": "Contraction",
-      "been_to, lived_in: one word running into the next": "Linking",
+      "lived_in, stayed_at: one word running into the next": "Linking",
       "to becomes /tə/, not /tuː/": "Weak form"
     },
     probTask: {

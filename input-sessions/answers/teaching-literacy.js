@@ -9,7 +9,7 @@
  *   3  Spot the barrier         under each of the four moments, the right button's own words, in bold, then the
  *                               page's own note (4)
  *   4  Adapt the handout        both handouts, whichever one the screen is on: the original, its three versions, the
- *                               one to give in bold with the page's own note (2)
+ *                               one to give in bold, then named by its letter with the page's own note (2)
  *   5  Techniques               under each of the five techniques, week one or later, and the page's note, shown (5)
  *   6  Plan it                  one way to plan it, behind "Reveal answer"
  *   7  Adapt a TP handout       what most good redesigns change, behind "Reveal answer"
@@ -56,7 +56,9 @@ SessionAnswers.register(function(A){
     var html = adapt.map(function(a, i){
       var good = (a.options || []).filter(function(o){ return o.good; }); if (good.length !== 1) return '';
       return '<div style="margin-top:' + (i ? '10px' : '0') + '"><b>Handout ' + (i + 1) + ' of ' + adapt.length + '.</b> Original handout: <i>' + esc(A.txt(a.original)) + '</i></div>'
-        + a.options.map(function(o){ return o.good ? '<div><b>' + esc(A.txt(o.text)) + '</b> ' + esc(A.txt(o.note)) + '</div>' : '<div>' + esc(A.txt(o.text)) + '</div>'; }).join('');
+        + a.options.map(function(o, k){ return '<div>' + 'ABC'.charAt(k) + '. ' + (o.good ? '<b>' + esc(A.txt(o.text)) + '</b>' : esc(A.txt(o.text))) + '</div>'; }).join('')
+        /* 29 Nov 2026: the version to give is also named by its letter, with the page's note on a line of its own; the note glued to the option read as part of it */
+        + '<div><b>The one to give: ' + 'ABC'.charAt(a.options.indexOf(good[0])) + '.</b> ' + esc(A.txt(good[0].note)) + '</div>';
     });
     if (html.every(Boolean)) {
       A.after(box, html.join(''));

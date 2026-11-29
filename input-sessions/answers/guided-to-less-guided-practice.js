@@ -9,7 +9,7 @@
  *   1  Why drill?          the three points behind Reveal (#whyDrillReveal, shown) (1)
  *   2  Drilling techniques under each technique, the example it matches, in bold (9)
  *                          (the mixed column of examples on the right is put aside for this print: each is under its technique)
- *   Now you try            under each technique, the page's own "Answer:" (.tryit-answer, shown) (9)
+ *   Now you try            under each technique, the page's own "Answer:", a model example (.tryit-answer, shown) (9)
  *   3  Types of drill      under each drill type, its definition in bold, in the words of its own dropdown, then the
  *                          page's example of it (13)
  *   4  Meaningful drills   what each of the four cards says when it is opened (.flash .detail, shown) (4), and

@@ -21,7 +21,7 @@
  *   The seven keys are the page's own boxes (.reveal-block). The stylesheet shows those for this print without being
  *   asked, open or shut on the screen, so nothing is done for them here.
  *   The gap in part 9: the page keeps its answer inside checkGap(), which says "Yes: respond." and also counts "reply"
- *   and "answer" as right. Those three words are COPIED below from that function, in its order. IF THE WORDS IT
+ *   as right. Those two words are COPIED below from that function, in its order. IF THE WORDS IT
  *   ACCEPTS CHANGE ON THE PAGE, CHANGE THEM HERE TOO, and run the check again. The line is written only while
  *   checkGap() still holds exactly that list and still says "Yes: respond."; otherwise nothing is written: nothing is
  *   ever guessed.
@@ -32,7 +32,7 @@
 SessionAnswers.register(function(A){
   /* COPIED from checkGap() in functional-language/index.html: the words it counts as right, the first being the one
      its own feedback gives ("Yes: respond."). */
-  var GAP = ['respond', 'reply', 'answer'];
+  var GAP = ['respond', 'reply'];
 
   /* 9 · The other side of the conversation: the gap. */
   var gap = document.getElementById('gap1');

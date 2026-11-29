@@ -11,8 +11,10 @@
  *   4  Sort by aspect         under each of the two columns: the three sentences the page counts as right there
  *   6  The staging example    the page's own example ("See staging example"), shown as it stands on the page, open or
  *                             shut on the screen
- * Part 1 (Lead-in) and part 5 (Discuss: these pairs) are questions for the room: the page holds no answer to either,
- * so none is printed.
+ *   5  Discuss: these pairs   under the two pairs that ask "Which is which?": which sentence is which, in short
+ * Part 1 (Lead-in) and the other three pairs of part 5 are questions for the room: the page holds no answer to them,
+ * so none is printed. The two short answers of part 5 (29 Nov 2026) are the one thing copied into this file: the page
+ * asks the question but does not hold its answer.
  *
  * THE PAGE'S OWN ANSWER KEY ("Reveal answer key: save or print to keep") holds one thing and no more: the six terms
  * with their meanings (part 2). They are printed under their own task here, so the key is left out of this print, open
@@ -75,6 +77,19 @@ SessionAnswers.register(function(A){
       var mine = sorted.filter(function(it){ return it.key === key; });
       if (mine.length) A.line(col, mine.map(function(it){ return '<b>' + esc(it.s) + '</b>'; }).join('<br>'));
     });
+
+  /* 5 · Discuss: these pairs. Only the two that ask "Which is which?" have one answer; the line goes under the pair
+     whose own first sentence is the one named here, and only if its prompt ends with that question. */
+  var WHICH = [
+    ['Priya was exhausted because she had chased the goat across three fields.', 'The first (had chased) tells you how much was completed; the second (had been chasing) tells you how long it went on.'],
+    ["I'll be seeing Rosa at band practice tomorrow anyway, so I'll tell her then.", "The first (I'll be seeing) treats the meeting as already arranged and in motion; the second (I'll tell) is a decision made right now."]
+  ];
+  A.each('#pairs .box', function(box){
+    var lines = list('.pairline', box), prompt = norm((box.querySelector('.prompt') || {}).textContent);
+    if (!lines.length || !/Which is which\?$/.test(prompt)) return;
+    var hit = WHICH.filter(function(w){ return norm(w[0]) === norm(lines[0].textContent); });
+    if (hit.length === 1) A.line(box, '<b>' + esc(hit[0][1]) + '</b>');
+  });
 
   /* 6 · the staging example, shown as it stands on the page, whether it is open or shut on the screen */
   A.show('#stg');

@@ -104,7 +104,11 @@ SessionAnswers.register(function(A){
       if (it.length !== 1) return;
       var hit = list('.opt', scen).filter(function(b){ return b.textContent === it[0][1]; });
       if (hit.length !== 1) return;
-      var label = hit[0].textContent, why = it[0][2], rest = why.slice(label.length);
+      var label = hit[0].textContent, why = it[0][2];
+      /* 29 Nov 2026: "Builds it" is the page's short form of "Builds rapport"; it printed as "Builds rapport. Builds it." The
+         explanation now opens with the option's own words, so the rule below says it once. */
+      if (label === 'Builds rapport' && why.indexOf('Builds it') === 0) why = label + why.slice('Builds it'.length);
+      var rest = why.slice(label.length);
       /* 22 Nov 2026: a scenario with a second right option (the fourth entry, the page's "also") prints both in bold, then
          the explanation. Each must be on exactly one of the scenario's own buttons, or the scenario gets no line. */
       var more = it[0][3] || [], found = more.filter(function(m){ return list('.opt', scen).filter(function(b){ return b.textContent === m; }).length === 1; });

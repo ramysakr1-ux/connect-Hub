@@ -55,9 +55,9 @@ SessionAnswers.register(function(A){
       ['He suggested that she see a doctor', 'see', 'The bare infinitive “see” (not “sees” or “to see”) after “suggested that” is the subjunctive, an irregular pattern students misform constantly.']
     ],
     stress: [
-      ['I don’t want the red one', 'want', 'Neutral answer to “which one?”: the new information is stressed.'],
-      ['I don’t want the red one', 'red', 'Contrast: implies someone else does, or a different color was offered.'],
-      ['She’s coming on Friday not Monday', 'Monday', 'Correcting a wrong assumption: the corrected word takes the stress.']
+      ['I don’t want the red one', 'red', 'Answer to “which one?”: the new information, the color, takes the stress.'],
+      ['I don’t want the red one', 'I', 'Contrast with other people: stressing “I” implies someone else does.'],
+      ['She’s coming on Friday not Monday', 'Friday', 'Correcting a wrong assumption: the corrected word, Friday, takes the stress.']
     ]
   };
   /* COPIED from choiceTask($('weak'), [...]) (the right option of every row is its second, answer: 1) and from

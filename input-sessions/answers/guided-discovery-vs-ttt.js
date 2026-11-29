@@ -17,9 +17,11 @@
  *   7  The stages of each       under each of the six stages, the words for its gaps, in the order of the gaps
  *                               (13, on 6 lines); then the word of the box that no gap takes (1)
  *   8  Take out what does not fit   under each of the four groups, the stage the page takes out (4)
- * 1 (the trailer), 6 (What just happened?) and 9 (Which approach said it?) have no answer on the page: 1 and 6 are for
- * the trainee's own words, and the page does not mark the ten quotes of 9 or say which approach each is about. 10 is
- * to read. So nothing is printed for them.
+ *   9  Which approach said it?  under each of the ten quotes, the approach in the trainer notes' reading (10)
+ * 1 (the trailer) and 6 (What just happened?) have no answer on the page: they are for the trainee's own words. 10 is
+ * to read. So nothing is printed for them. The page does not mark the ten quotes of 9; their answers (29 Nov 2026) are
+ * the reading the trainer notes give, guided discovery for 1, 3, 5, 7 and 9 and TTT for 2, 4, 6, 8 and 10, and are the
+ * one thing copied into this file.
  *
  * WHERE EACH ANSWER COMES FROM. All of it from the page itself; nothing is copied into this file.
  *   The ten questions: each question's own answer in the markup (.ans). The page's print rule keeps that off the paper
@@ -149,5 +151,16 @@ SessionAnswers.register(function(A){
       if (s[1] === 1) said.push('<b>' + esc(norm(b.textContent)) + '</b>');
     });
     if (ok && said.length) A.line(set, said.join(DOT));
+  });
+
+  /* 9 · Which approach said it? Under each quote, the approach in the trainer notes' reading (odd: guided discovery,
+     even: TTT), said in the words of one of its own two buttons. Written only if there are ten quotes and the page's
+     list QUOTES has them in the same order. */
+  var QUOTES_ = data(function(){ return QUOTES; }), qrows = list('#quotes .quote');
+  if (QUOTES_ && QUOTES_.length === 10 && qrows.length === 10) qrows.forEach(function(row, i){
+    var p = row.querySelector('p'); if (!p || norm(p.textContent).replace(/^\d+\.\s*/, '') !== norm(QUOTES_[i])) return;
+    var want = i % 2 === 0 ? 'Guided discovery' : 'TTT';
+    var hit = list('button', row).filter(function(b){ return norm(b.textContent) === want; });
+    if (hit.length === 1) wide(A.line(row, '<b>' + esc(want) + '</b>'));
   });
 });

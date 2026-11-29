@@ -51,7 +51,7 @@ SessionAnswers.register(function(A){
     ['Half the class said "I am agree" instead of "I agree."', 1, 'Language feedback: a common form error, worth a quick delayed correction slot with the whole class.'],
     ['A student went completely silent when it was their turn; their partner did all the talking.', 0, 'Task achievement / participation: worth noting for feedback, but it isn’t a language point.'],
     ['A complaint email is polite and accurate but never says what the writer wants done about it.', 0, 'Task achievement: the text didn’t do its job, whatever its accuracy.'],
-    ['Four learners opened their formal letters with "Hey" before the greeting.', 1, 'Language feedback: register, and worth naming as register rather than as a mistake.'],
+    ['Four learners opened their formal letters with "Hey" instead of "Dear …".', 1, 'Language feedback: register, and worth naming as register rather than as a mistake.'],
     ['One pair used "I would be grateful if you could" entirely naturally in their first draft.', 1, 'Language feedback: the positive kind. Good language noticed while monitoring is fed back too, not only errors.']
   ];
   /* COPIED from orderStages('order', [...], [...]): its first list, the order the page marks against. */

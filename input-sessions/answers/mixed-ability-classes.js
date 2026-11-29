@@ -63,7 +63,7 @@ SessionAnswers.register(function(A){
     /* 4 · One text, three levels */
     textTask: [
       ['Teacher A. “They’re at a party and overhear the story. The next day they tell it to a friend. They listened once, retold it in pairs, listened again for what they had forgotten, then discussed what in the way it was told made some parts easier to remember than others.”', 'Advanced'],
-      ['Teacher B. “I put up pictures of the events: a party, two people meeting, a snowy airport, a wedding. They predicted the order, listened and checked. I played it two or three times with pair talk between, then gave out the transcript for one last listening.”', 'Elementary'],
+      ['Teacher B. “I put up pictures of the events: a party, two people meeting, a stormy airport, a wedding. They predicted the order, listened and checked. I played it two or three times with pair talk between, then gave out the transcript for one last listening.”', 'Elementary'],
       ['Teacher C. “I dictated four questions: where did they meet, where is Hana from, why couldn’t she fly, when did they marry. Played it, checked, replayed the hard bits. Then they listened for the phrases that helped the storytelling, and talked in pairs about a memorable moment of their own.”', 'Intermediate']
     ],
     /* 5 · What you can vary */

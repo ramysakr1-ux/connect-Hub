@@ -68,9 +68,14 @@ SessionAnswers.register(function(A){
     }, paper);
     var with_ = checks(true), without = checks(false);
     /* the four that do not depend on the task, and only if they really are the same either way */
-    if (with_ && without) [3, 2, 1, 0].forEach(function(i){
-      if (with_[i][1] === without[i][1] && with_[i][2] === without[i][2]) A.after(paper, said(with_[i]));
-    });
+    if (with_ && without) {
+      var same = 0;
+      [3, 2, 1, 0].forEach(function(i){
+        if (with_[i][1] === without[i][1] && with_[i][2] === without[i][2]) { A.after(paper, said(with_[i])); same++; }
+      });
+      /* 29 Nov 2026: these printed straight after task 4 and read as its answer. A label now says they are for every task. */
+      if (same) A.after(paper, '<b>For all four tasks:</b>');
+    }
   }
   /* a line for the screen, there only until something is typed */
   A.hide('#ihint');
