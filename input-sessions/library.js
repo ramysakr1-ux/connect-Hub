@@ -396,7 +396,7 @@ window.InputLib = (function(){
     [/Click each in order, most formal first\./g, "Number them in order, most formal first."],
     [/ Click each task for the fastest, clearest way to close the loop\./g, " What is the fastest, clearest way to close the loop for each task?"],
     [/ Click a card to take it\./g, " Take a card."],
-    [/ Tap a stage to take it out\./g, " Cross out the stages you would take out."],
+    [/ Tap a stage to take it out\./g, " Cross them out."],
     [/Click the parts in order for/g, "Number the parts in order for"],
     [/Click anything (you think is|that will cause) a problem/g, "Circle anything $1 a problem"],
     [/ Click each stage to see it worked, then try it yourselves\./g, " Try each stage yourselves."],
