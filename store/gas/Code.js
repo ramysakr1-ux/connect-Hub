@@ -311,6 +311,31 @@ function notifyFeedback_() {
    the store; a PRESENTATION course (settings.presentToday, Ramy: "open a new course in front of everyone ... fill in")
    moves its day the same way but saves for real, so the tutor's tab and the trainee's tab talk to each other. Either
    one is the course's clock; only the demo is read-only. */
+/* PAUSED AND OFF (Ramy, 29 Nov 2026: "the ones who have not shown at all ... should not have access"; "the ones who do not
+   show up for more than 3 lessons ... everything pauses for them until they come back"). Ground rules, agreed the same day:
+   - their class days are the days somebody of their level was marked in the room (so a day the register was not taken
+     never counts), from the day they joined, before today;
+   - OFF: never in the room after 5 of those days (or a tutor chose Off). Their link opens one resting line, nothing else;
+   - PAUSED: 4 of those days missed in a row. Their page keeps the next class, their hours and their certificate; the
+     shared materials, Self-study and the vocab game rest until a tutor marks them in the room again;
+   - a tutor's Keep open on the row overrides both, and Off overrides everything. Nothing is deleted either way. */
+function volHere_(st, d) { var m = (st.marks || {})[d]; return m === 'present' || m === 'partial' || (!st.marks && (st.here || []).indexOf(d) > -1); }
+function volAccess_(reg, st, today) {
+  var man = String(st.access || '');
+  if (man === 'off') return { state: 'off', why: 'tutor' };
+  if (man === 'open') return { state: 'open' };
+  var lv = String(st.level || ''), from = String(st.added || st.invited || '').slice(0, 10), days = {};
+  (reg.students || []).forEach(function (s) {
+    if (!s || String(s.level || '') !== lv) return;
+    Object.keys(s.marks || {}).forEach(function (d) { if (volHere_(s, d)) days[d] = 1; });
+  });
+  var list = Object.keys(days).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today && (!from || d >= from); }).sort();
+  var ever = Object.keys(st.marks || {}).some(function (d) { return volHere_(st, d); }) || (st.here || []).length > 0;
+  if (!ever) return list.length >= 5 ? { state: 'off', why: 'never', days: list.length } : { state: 'open' };
+  var miss = 0;
+  for (var i = list.length - 1; i >= 0; i--) { if (volHere_(st, list[i])) break; miss++; }
+  return miss >= 4 ? { state: 'paused', why: 'missed', days: miss } : { state: 'open' };
+}
 function courseDay_(set) { var d = String((set && (set.demoToday || set.presentToday)) || ''); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; }
 /* Nothing is ever sent to a made-up address: the presentation course's trainees (and any example) live at
    example.com, .test, .example or .invalid, which no mail should reach. */
@@ -575,6 +600,11 @@ function handle_(req) {
     var found = (reg.students || []).filter(function (s) { return s && s.token === vs; })[0];
     if (!found) throw new Error('This link no longer opens the course');
     course = vc; vol = found;
+    var vAcSet = courseRead_(vc.id, 'settings') || {};
+    vol = Object.assign({}, found, { _access: volAccess_(reg, found, courseDay_(vAcSet) || Utilities.formatDate(new Date(), vAcSet.timeZone || 'Europe/London', 'yyyy-MM-dd')) });
+    /* switched off: the link opens the resting line and nothing else; paused: no materials, no Self-study, no vocab */
+    if (vol._access.state === 'off' && op !== 'boot' && op !== 'version' && op !== 'ping') throw new Error('This link is resting');
+    if (vol._access.state === 'paused' && (op === 'volunteerCards' || op === 'volunteerStudy')) return { paused: true, classes: [] };
   }
   /* volunteerAgree (30 Sep 2026, version 46) is the ONE write a volunteer may
      make: it stamps their own register row with the moment they agreed to
@@ -1806,6 +1836,11 @@ case 'inbox': {
          stream, or another volunteer's attendance. */
       if (vol) {
         var vset = courseRead_(course.id, 'settings') || {};
+        /* OFF (29 Nov 2026): the resting line, the centre's name and the volunteer contact, and nothing of the course */
+        if (vol._access && vol._access.state === 'off') return { volunteer: { name: vol.name, access: 'off' },
+          course: { settings: { centreName: vset.centreName, courseName: vset.courseName, logo: vset.logo, timeZone: vset.timeZone,
+                                volunteerContact: (vset.volunteerContact && vset.volunteerContact.email) ? { name: vset.volunteerContact.name || '', email: vset.volunteerContact.email } : null } } };
+        var vPaused = !!(vol._access && vol._access.state === 'paused');
         /* marks + level (30 Sep 2026): the register now records three tiers
            per day (present / partial / nothing) in `marks`, and a level per
            student; both go on the certificate. `here` stays for a record
@@ -1823,7 +1858,9 @@ case 'inbox': {
                               /* v235: the level, the class's tutor, the trainees teaching and the times, day by day (volunteerClasses_) */
                               classes: volunteerClasses_(course.id, vset, vol),
                               /* v96 (21 Oct 2026): when they joined, so days before it are not shown as missed */
-                              added: vol.added || '', invited: vol.invited || '' },
+                              added: vol.added || '', invited: vol.invited || '',
+                              /* PAUSED (29 Nov 2026): the page rests its materials until they are marked in the room again */
+                              access: vPaused ? 'paused' : 'open' },
                  course: { settings: { centreName: vset.centreName, courseName: vset.courseName,
                                        start: vset.start, end: vset.end, logo: vset.logo,
                                        timeZone: vset.timeZone, onlineRooms: vset.onlineRooms || [],
@@ -1850,7 +1887,7 @@ case 'inbox': {
                                           charge of them -- never a tutor. Name and address only. */
                                        volunteerContact: (vset.volunteerContact && vset.volunteerContact.email) ? { name: vset.volunteerContact.name || '', email: vset.volunteerContact.email } : null },
                            timetable: timetableFor_(courseRead_(course.id, 'timetable'), false),
-                           shared: (courseRead_(course.id, 'shared') || []).filter(function (x) { return x && x.to !== 'trainees'; }) } };   /* v243: what is for the trainees only is not sent */
+                           shared: (courseRead_(course.id, 'shared') || []).filter(function (x) { return x && x.to !== 'trainees' && (!vPaused || x.kind === 'note'); }) } };   /* paused: a tutor's note to the class still reaches them, the materials do not */   /* v243: what is for the trainees only is not sent */
       }
       /* The course's own id rides along for a tutor: the register mints a
          volunteer's link as "<courseId>-<random>", and the browser has no

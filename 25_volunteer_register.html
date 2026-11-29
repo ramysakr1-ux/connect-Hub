@@ -101,6 +101,8 @@
      tick says the link has not been opened, or the note was not agreed. */
   .agreed{display:block; font-size:0.72rem; color:var(--grey); margin-top:3px;}
   .agreed.yes{color:var(--teal);} .agreed.no{color:var(--faint);}
+  .acc{display:flex; align-items:center; gap:6px; justify-content:flex-end; margin:4px 0;} .acc select{font-size:0.75rem; padding:2px 4px;}
+  .acc-s{font-size:0.72rem; font-weight:700; color:var(--teal);} .acc-s.paused{color:#a8803f;} .acc-s.off{color:#a3332b;}
   .carried input{width:62px; font-size:0.78rem; padding:2px 6px; border:1px solid var(--sand-line); border-radius:6px;
     background:var(--paper); color:var(--ink); text-align:right; font-variant-numeric:tabular-nums;}
   .carried small{color:var(--grey); font-size:0.7rem; margin-left:4px;}
@@ -318,6 +320,21 @@ function persist(word){
 /* The day someone joined the register: set when they are added; for a row
    added before that was kept, the day their invitation went, if no day
    before it was ever marked. */
+/* PAUSED AND OFF (Ramy, 29 Nov 2026), the same rules as the store's volAccess_ (store/gas/Code.js): their class days are
+   the days somebody of their level was marked in the room, from the day they joined, before today. Off: never in the room
+   after 5 of them, or a tutor chose Off. Paused: 4 of them missed in a row. A tutor's Keep open overrides both. */
+const hereOn = (st, d) => { const m = (st.marks || {})[d]; return m === 'present' || m === 'partial'; };
+function accessOf(st){
+  if (st.access === 'off') return { state: 'off', why: 'switched off' };
+  if (st.access === 'open') return { state: 'open', kept: true };
+  const lv = st.level || '', from = String(st.added || st.invited || '').slice(0, 10), set = {};
+  students().forEach(s => { if (s && (s.level || '') === lv) Object.keys(s.marks || {}).forEach(d => { if (hereOn(s, d)) set[d] = 1; }); });
+  const list = Object.keys(set).filter(d => d < TODAY && (!from || d >= from)).sort();
+  const ever = Object.keys(st.marks || {}).some(d => hereOn(st, d));
+  if (!ever) return list.length >= 5 ? { state: 'off', why: 'never came in ' + list.length + ' class days' } : { state: 'open' };
+  let miss = 0; for (let i = list.length - 1; i >= 0; i--) { if (hereOn(st, list[i])) break; miss++; }
+  return miss >= 4 ? { state: 'paused', why: 'missed ' + miss + ' in a row' } : { state: 'open' };
+}
 function joinedOn(st){
   if (st.added) return String(st.added).slice(0, 10);
   const inv = st.invited ? String(st.invited).slice(0, 10) : '';
@@ -399,6 +416,9 @@ function render(){
         const own = days.filter(d => mine.has(d)); // their class's days only (18 Nov 2026)
         const n = own.filter(d => (!j || d >= j) && (d < TODAY || marks[d])).length;
         return r.present + ' of ' + n + (n === 1 ? ' day' : ' days') + (j && j > own[0] ? ' since joining' : n < own.length ? ' so far' : ''); })()}${r.partial ? ' · ' + r.partial + ' part' : ''}</small>
+        ${IS_TUTOR && st.token ? (() => { const ac = accessOf(st);
+          return `<div class="acc"><span class="acc-s ${ac.state}">${ac.state === 'off' ? 'Off' : ac.state === 'paused' ? 'Paused' : ac.kept ? 'Kept open' : 'Open'}${ac.why ? ' · ' + esc(ac.why) : ''}</span>`
+            + `<select data-acc="${i}" title="Automatic follows the rules: paused after 4 missed in a row, off if never in the room after 5 class days"><option value=""${!st.access ? ' selected' : ''}>Automatic</option><option value="open"${st.access === 'open' ? ' selected' : ''}>Keep open</option><option value="off"${st.access === 'off' ? ' selected' : ''}>Off</option></select></div>`; })() : ''}
         ${IS_TUTOR ? `<div class="acts">${st.token
             ? `<button type="button" class="btn sm" data-copy="${i}">Copy their link</button><a class="btn quiet sm" href="27_volunteer_certificate.html?who=${encodeURIComponent(st.token)}">Certificate</a>`
             : `<span class="nolink" title="The course id has not arrived from the store yet">No link yet</span>`}<button type="button" class="btn quiet sm" data-rm="${i}">Remove</button></div>` : ''}</div>
@@ -749,6 +769,11 @@ function wire(){
      hours before it, and anything carried in, stayed with the old level and
      go into the student's history. Setting a level for the first time is
      not a move. */
+  document.querySelectorAll('[data-acc]').forEach(el => el.addEventListener('change', () => {
+    const st = students()[+el.dataset.acc]; if (!st) return;
+    if (el.value) st.access = el.value; else delete st.access;
+    persist(el.value === 'off' ? st.name + ': Off' : el.value === 'open' ? st.name + ': kept open' : st.name + ': automatic');
+  }));
   document.querySelectorAll('[data-lvl]').forEach(el => el.addEventListener('change', async () => {
     const st = students()[+el.dataset.lvl]; if (!st) return;
     const was = st.level || '', now = el.value;

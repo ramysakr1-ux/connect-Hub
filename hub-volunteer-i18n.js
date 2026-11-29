@@ -68,7 +68,7 @@
         'When your hours reach the center’s number, your certificate appears on your page, already signed by the center. Print it, or save it as a PDF.',
         'Add the page to your phone: Add to Home Screen in Safari, or Install in Chrome. Then it opens like an app.',
         'If you cannot come to a class, press No under “Are you coming?” at the top of your page.',
-        'The self-study card and Build up your vocab are for you, in your own time. They are not homework: nobody checks them and nobody marks them.'
+        'The self-study card and Build up your vocab are for you, in your own time. They are not homework: you do not send them to anyone, not to your teachers and not to the center. Check them yourself on your page; your answers are kept there.'
       ],
       howLink: 'How your page works',
       backLink: 'Back to your page'

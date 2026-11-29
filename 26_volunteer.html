@@ -341,7 +341,7 @@ function mailBlock(){
      center", whatever the reason. */
   host.innerHTML = `<span class="ml-lbl">Email the center</span>`
     + `<a class="ml-who" href="mailto:${esc(c.email)}?subject=${subject}&body=${body}">${esc(c.name || c.email)}<small>looks after the volunteer students</small></a>`
-    + `<span class="ml-time">For anything about your classes. Whether you are coming is the Yes or No above.</span>`;
+    + `<span class="ml-time">For practical questions about your classes. Please don't email your Self-study or vocab: they stay on your page, and nobody marks them. Whether you are coming is the Yes or No above.</span>`;
   host.hidden = false;
 }
 
@@ -522,7 +522,7 @@ function cardsBlock(){
         ${ask}${fb}${answered ? '<div class="hw-bar"><button type="button" class="hw-b" id="vbNext">Next</button></div>' : ''}</div>`;
   }
   return `<div class="card" id="vb" data-tone="mint"><h3>${esc(head)}</h3>
-      <p class="note">${n} words from ${cls.date === TODAY ? 'today’s' : 'that day’s'} lessons, for you in your own time; it is not homework and nobody checks it. Read what it means, then choose the word. A word you miss comes back at the end.</p>
+      <p class="note">${n} words from ${cls.date === TODAY ? 'today’s' : 'that day’s'} lessons, for you in your own time. It is not homework: you don't send it to anyone, and nobody checks it. Read what it means, then choose the word. A word you miss comes back at the end.</p>
       ${body}
       ${days.length > 1 ? `<div class="fc-days">${days.map(x => `<button type="button" data-vbday="${esc(x.date)}" class="${x === cls ? 'on' : ''}">${esc(shortDay(x.date))}</button>`).join('')}</div>` : ''}
     </div>`;
@@ -639,7 +639,7 @@ function hwBlock(){
   const flip = !!st.flipped;
   const mark = window.hubLockup ? hubLockup(16) : '';
   return `<div class="card" id="hw" data-tone="mustard"><h3>${esc(head)}</h3>
-      <p class="note">${cls === days[0] && cls.date !== TODAY ? esc(longDay(cls.date)) + '. ' : ''}For you, in your own time: it is not homework, and nobody checks it or marks it. Try it, check it yourself, then turn the card over for the answers.</p>
+      <p class="note">${cls === days[0] && cls.date !== TODAY ? esc(longDay(cls.date)) + '. ' : ''}For you, in your own time. It is not homework: you don't send it to anyone, and nobody checks it or marks it. Try it, press Check my answers, then turn the card over. Your answers stay here on your page.</p>
       ${cls.homework.length > 1 ? `<div class="fc-days">${cls.homework.map((x, i) => `<button type="button" data-hwi="${i}" class="${i === hwIdx ? 'on' : ''}">${esc(x.aim || ('Lesson ' + (i + 1)))}${x.by ? ' \u00b7 ' + esc(x.by) : ''}</button>`).join('')}</div>` : ''}
       <div class="hw-card${flip ? ' on' : ''}" id="hwCard"><div class="hw-in">
         <div class="hw-face hw-front"${flip ? ' inert aria-hidden="true"' : ''}><div class="hw-top"><small>${esc(from)}</small>${mark}</div><p class="hw-do">${esc(h.do || '')}</p>${h.text ? `<div class="hw-text">${(Array.isArray(h.text) ? h.text : [h.text]).map(t => '<p>' + esc(t) + '</p>').join('')}</div>` : ''}${play}
@@ -748,6 +748,17 @@ function loadCards(){
 
 function render(){
   const app = $('app');
+  /* OFF (29 Nov 2026, Ramy: "they should not have access"): a student who never came after five class days, or whom a tutor
+     switched off, gets one resting line and the centre's contact, and nothing of the course. The register keeps their row. */
+  if (ME.access === 'off') {
+    const c = SETTINGS.volunteerContact;
+    app.innerHTML = `${window.hubLockup ? '<div class="vol-brand">' + hubLockup(22) + '</div>' : ''}
+      <p class="eyebrow eb-top">${esc(SETTINGS.centreName || SETTINGS.courseName || '')}</p>
+      <div class="card" data-tone="slate"><h3>This link is resting</h3>
+        <p class="note">We have not seen you in class for a while, so your page is resting. If you would like to come back, ask the center${c && c.email ? `: <a href="mailto:${esc(c.email)}">${esc(c.name || c.email)}</a>` : ''}.</p></div>`;
+    return;
+  }
+  const PAUSED = ME.access === 'paused';
   const first = String(ME.name || '').trim().split(/\s+/)[0] || '';
   const tutors = String(SETTINGS.tutorNames || '').split(/[,\n;]+/).map(x => x.trim()).filter(Boolean);
   const r = room();
@@ -801,11 +812,12 @@ function render(){
          or the material of the day, and the previous stuff lives in the
          background?"). The newest share is what they came for; the rest is
          still here, behind a line. -->
-    <div class="card" data-tone="forest"><h3>From your teachers</h3>
+    ${PAUSED ? `<div class="card" data-tone="mustard"><h3>We have missed you</h3>
+      <p class="note">You have missed your last few classes, so your materials, Self-study and vocab are resting. Come to your next class and everything opens again. Your hours and your certificate are below, as always.</p></div>` : `<div class="card" data-tone="forest"><h3>From your teachers</h3>
       <p class="note">What your teachers share, the newest first, with the day they shared it. Have a look if you like — you do not have to.</p>
       ${SHARED.length ? SHARED.slice(0, 3).map(mat).join('') : '<p class="empty">Nothing shared yet.</p>'}
       ${SHARED.length > 3 ? `<details class="earlier"><summary>Shared earlier — ${SHARED.length - 3} more</summary>${SHARED.slice(3).map(mat).join('')}</details>` : ''}</div>
-    ${hwBlock()}${cardsBlock()}${notesBlock()}
+    ${hwBlock()}${cardsBlock()}${notesBlock()}`}
     <div class="card" data-tone="navy"><h3>Your attendance</h3>
       <div class="segs">${REC.days.map(x => `<span class="seg ${x.tier === 'present' ? 'here' : x.tier === 'partial' ? 'part' : x.date < JOINED ? 'before' : x.date < TODAY ? 'miss' : ''}" title="${esc(shortDay(x.date))}"></span>`).join('')}</div>
       <div class="hrs"><b>${fmtH(hours)} h</b><span>${attended} ${attended === 1 ? 'class' : 'classes'}${REC.partial ? ' · ' + REC.partial + ' part of a class' : ''}${upcoming.length ? ' · ' + upcoming.length + ' still to come' : ''}</span></div>
@@ -828,7 +840,7 @@ function render(){
          students... there is an email your tutor tab for the trainees"). -->
     <div class="mailtutor" id="mailTutor" hidden></div>
     <p class="mailpref" id="mailpref">${ME.email ? (ME.notify === false ? 'You asked us not to email you about classes. <button type="button" data-notify="on">Start again</button>' : 'We email you the day before a class, and an hour before if you said yes. <button type="button" data-notify="off">Stop these emails</button>') : ''}</p>
-    <p class="foot">This link is yours. It stops working when the course ends.</p>
+    <p class="foot">This link is yours. It stops working when the course ends. If you miss 4 classes in a row, your materials rest until you come back.</p>
     ${agreedAt() ? `<p class="agreed" lang="${esc(LANG())}" dir="${I18N.isRtl(LANG()) ? 'rtl' : 'ltr'}"><button type="button" id="readAgain">${esc(T().agreedOn.replace('{date}', longDay(agreedAt().slice(0, 10))))}</button></p>` : ''}`;
   if (window.hubInstallHint) hubInstallHint($('installHint'), 'volunteer');
   if ($('readAgain')) $('readAgain').addEventListener('click', () => consent(true));
