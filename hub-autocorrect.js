@@ -3,7 +3,8 @@
    so a tutor writing feedback fast leaves "teh" and "recieve" in a document the trainee keeps. This fixes a word the moment
    it ends (a space, a full stop, a comma), the way a phone does:
    - spelling only (Ramy: "no suggestions, auto ... only spelling though"): real misspellings from the list below, fixed
-     with no list to choose from. No grammar, no capitals, no style, and never British to American spelling or the other
+     with no list to choose from. No grammar and no style (capitals came later: the first word of a sentence or a line, and I,
+     29 Nov 2026), and never British to American spelling or the other
      way: the tutor's English is theirs.
    - Backspace straight after puts the word back, and that word is left alone on this page from then on.
    - no note when a word changes (Ramy: "distracting").
@@ -175,7 +176,16 @@
     var lead = before.slice(0, before.length - m[2].length - m[3].length);
     var start = /(^|[.!?]\s+|\n\s*|[•\-*–]\s+)$/.test(lead) && (lead.length < 40 - m[2].length - m[3].length - 1 || /[.!?\n•\-*–]\s*$/.test(lead));
     var word = m[2].replace(/’/g, "'"), fix = fixFor(word, start), endCh = m[3];
-    if (!fix) { last = null; return; }
+    /* CAPITALS (Ramy, 29 Nov 2026: "first word of a sentence or a line should be capital letter automatically ... Same thing
+       with I"). The word that starts a sentence or a line gets its capital, and i, i'm, i've, i'd and i'll become I. Not
+       after an abbreviation that ends in a full stop (e.g., i.e., etc., vs., Mr., Dr.), and not a word Backspace put back. */
+    if (!kept[word.toLowerCase()]) {
+      var w2 = fix || word;
+      if (/^i(['’](m|ve|d|ll))?$/.test(w2) && !(w2 === 'i' && endCh === '.')) w2 = 'I' + w2.slice(1);   /* not the i of i.e. */
+      else if (start && /^[a-z]/.test(w2) && !/(\b(e\.g|i\.e|etc|vs|cf|approx|Mr|Mrs|Ms|Dr|St|p|pp|no)\.\s+)$/i.test(lead)) w2 = w2.charAt(0).toUpperCase() + w2.slice(1);
+      if (w2 !== word) fix = w2;
+    }
+    if (!fix || fix === word) { last = null; return; }
     replaceBefore(field, m[2].length + endCh.length, fix + endCh);
     last = { field: field, was: m[2], fix: fix, end: endCh };
   }, true);
