@@ -1,6 +1,6 @@
 /* Help, the voice guide (Ramy, 29 Nov 2026).
  *
- * A tutor presses Help, asks out loud how to do something on this screen, and hears the answer: one step at a time,
+ * A tutor presses Help (in the bottom bar, beside Dictate), asks out loud how to do something on this screen, and hears the answer: one step at a time,
  * with the thing to press lit up. Help waits until the page shows the step was done, then gives the next one. It
  * stays on until Help is pressed again, and turns itself off after a quiet minute.
  *
@@ -215,46 +215,66 @@
       /* ---- the button and the one line ------------------------------------------------------------------------ */
       var css = document.createElement('style');
       css.textContent = ''
-        + '#hubHelp{position:fixed;right:20px;z-index:881;display:flex;flex-direction:row-reverse;align-items:flex-end;gap:10px;pointer-events:none;font-family:Karla,Helvetica,sans-serif;transition:transform .16s ease,opacity .16s ease;}'
-        + '#hubHelp.hh-tuck{transform:translateX(66%);opacity:.72;}'
-        + '#hubHelpBtn{pointer-events:auto;position:relative;flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--a-mustard);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 4px rgba(35,34,32,.1),0 14px 30px -12px rgba(35,34,32,.45);transition:transform .16s ease,background-color .16s ease;-webkit-tap-highlight-color:transparent;}'
-        + '#hubHelpBtn:hover{transform:translateY(-3px);}'
+        /* In the bottom bar, just left of Dictate (Ramy, 29 Nov 2026: not floating on top of the notebook pen). The two
+           are the page's "talk to it" controls, so they sit together: Dictate is the outlined one, Help the gold one. */
+        + '#hubHelpBtn{position:relative;flex:none;display:inline-flex;gap:7px;align-items:center;white-space:nowrap;background:var(--a-mustard);color:var(--ink);border:2px solid var(--a-mustard);padding:9px 16px;border-radius:20px;font-family:Karla,sans-serif;font-size:0.86rem;font-weight:700;line-height:1.15;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .16s ease,border-color .16s ease,color .16s ease;}'
+        + '#hubHelpBtn:hover{background:var(--a-mustard) !important;color:var(--ink);box-shadow:0 0 0 2px var(--a-forest);}'
         + '#hubHelpBtn:focus-visible{outline:3px solid var(--a-forest);outline-offset:2px;}'
-        + '#hubHelpBtn svg{width:26px;height:26px;display:block;}'
-        + '#hubHelpBtn::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;}'
-        + '#hubHelpBtn[data-state="listening"]::after{border-color:var(--a-mustard);animation:hubHelpRing 1.4s ease-out infinite;}'
-        + '#hubHelpBtn[data-state="thinking"]{background:var(--a-stone);}'
-        + '#hubHelpBtn[data-state="speaking"]{background:var(--a-forest);color:var(--paper);}'
-        + '@keyframes hubHelpRing{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}'
-        + '#hubHelpSay{pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--sand-line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.4;box-shadow:0 6px 18px rgba(35,34,32,.14);max-width:340px;min-width:0;}'
+        + '#hubHelpBtn svg{width:17px;height:17px;display:block;flex:none;}'
+        + '#hubHelpBtn .dot{display:none;width:9px;height:9px;border-radius:50%;background:var(--ink);flex:none;}'
+        + '#hubHelpBtn[data-state="listening"] svg{display:none;}'
+        + '#hubHelpBtn[data-state="listening"] .dot{display:inline-block;animation:hubHelpDot 1s infinite;}'
+        + '#hubHelpBtn[data-state="thinking"],#hubHelpBtn[data-state="thinking"]:hover{background:var(--a-stone) !important;border-color:var(--a-stone);}'
+        + '#hubHelpBtn[data-state="speaking"],#hubHelpBtn[data-state="speaking"]:hover{background:var(--a-forest) !important;border-color:var(--a-forest);color:var(--paper);}'
+        + '@keyframes hubHelpDot{0%,100%{opacity:1}50%{opacity:.3}}'
+        + '#hubHelp{position:fixed;right:18px;z-index:881;display:flex;justify-content:flex-end;pointer-events:none;font-family:Karla,Helvetica,sans-serif;}'
+        + '#hubHelpSay{pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--sand-line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.4;box-shadow:0 6px 18px rgba(35,34,32,.14);max-width:360px;min-width:0;}'
         + '#hubHelpSay small{display:block;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--grey);}'
         + '#hubHelpSay button{pointer-events:auto;float:right;border:0;background:none;color:var(--grey);font:inherit;font-size:12.5px;margin-left:8px;padding:0;cursor:pointer;text-decoration:underline;}'
         + '.hub-help-aim{outline:3px solid var(--a-mustard) !important;outline-offset:3px !important;border-radius:6px;}'
         + '.hub-help-aim.hub-help-pulse{animation:hubHelpAim 1s ease-in-out 3;}'
         + '@keyframes hubHelpAim{50%{outline-offset:8px}}'
-        + '@media (max-width:600px){#hubHelpSay{max-width:calc(100vw - 100px);font-size:13px;}}'
-        + '@media (prefers-reduced-motion:reduce){#hubHelpBtn[data-state="listening"]::after,.hub-help-aim.hub-help-pulse{animation:none;}}'
-        + '@media print{#hubHelp{display:none !important;}}';
+        + '@media (max-width:600px){#hubHelp{left:14px;right:14px;}#hubHelpSay{max-width:none;font-size:13px;}#hubHelpBtn{padding:8px 13px;order:1;}}'
+        + '@media (prefers-reduced-motion:reduce){#hubHelpBtn .dot,.hub-help-aim.hub-help-pulse{animation:none !important;}}'
+        + '@media print{#hubHelp,#hubHelpBtn{display:none !important;}}';
       document.head.appendChild(css);
+      var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'hubHelpBtn'; btn.dataset.state = 'idle'; btn.title = 'Ask out loud how to do something on this page';
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5h-8.5L7 20v-4H4z"/><path d="M9.8 9.3a2.3 2.3 0 1 1 3.4 2c-.7.4-1.1.8-1.1 1.5"/><path d="M12.1 14.6v.01"/></svg><span class="dot" aria-hidden="true"></span><span id="hubHelpLabel">Help</span>';
+      /* Into the bar, ahead of the writing aids (Typing, then the language and Dictate) so they stay together, and before
+         Print where there are none. On a phone the bar wraps to two rows; Help goes to the second, at the right, beside
+         Print, so the first row (Return, Typing, Dictate) is as it was. Looked at again as the page
+         settles, because the form docks Dictate into the bar itself. */
+      var dock = function(){
+        var r = q('.actionbar .rhs') || q('.actionbar'); if (!r) return;
+        var tp = q('#typePill', r), d = q('.dictbar', r), pr = q('#pdfBtn', r);
+        var before = tp && tp.parentNode === r ? tp : d && d.parentNode === r ? d : pr && pr.parentNode === r ? pr : null;
+        if (btn.parentNode === r && btn.nextElementSibling === before) return;
+        r.insertBefore(btn, before);
+        try { if (window.hubReserveForBar) window.hubReserveForBar(); } catch (e) {}
+      };
+      dock();
       var box = document.createElement('div'); box.id = 'hubHelp';
-      box.innerHTML = '<button type="button" id="hubHelpBtn" aria-label="Help: ask out loud how to do something on this page" title="Help" data-state="idle">'
-        + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5h-8.5L7 20v-4H4z"/><path d="M9.8 9.3a2.3 2.3 0 1 1 3.4 2c-.7.4-1.1.8-1.1 1.5"/><path d="M12.1 14.6v.01"/></svg></button>'
-        + '<div id="hubHelpSay" role="status" hidden><button type="button" id="hubHelpEnd">End</button><small id="hubHelpWord">Help</small><span id="hubHelpText"></span></div>';
+      box.innerHTML = '<div id="hubHelpSay" role="status" hidden><button type="button" id="hubHelpEnd">End</button><small id="hubHelpWord">Help</small><span id="hubHelpText"></span></div>';
       document.body.appendChild(box);
-      var btn = q('#hubHelpBtn'), sayBox = q('#hubHelpSay'), sayText = q('#hubHelpText'), sayWord = q('#hubHelpWord');
-      /* Above the notebook pen, which rides above the bottom bar. Measured, as the pen measures. */
+      var sayBox = q('#hubHelpSay'), sayText = q('#hubHelpText'), sayWord = q('#hubHelpWord'), label = q('#hubHelpLabel');
+      /* What Help says sits just above the bar, clear of the notebook pen beside it. */
       var place = function(){
-        var vh = window.innerHeight, bottom = 16, arc = q('.nbk-arc');
+        dock();
+        var vh = window.innerHeight, bottom = 16, right = 18, arc = q('.nbk-arc');
         try {
-          var sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sync-bottom')) || 0; if (sb) bottom = Math.max(bottom, sb);
-          var bar = q('.actionbar'); if (bar && getComputedStyle(bar).position === 'fixed') { var br = bar.getBoundingClientRect(); if (br.height) bottom = Math.max(bottom, vh - br.top + 12); }
-          if (arc && getComputedStyle(arc).display !== 'none') { var ab = parseFloat(getComputedStyle(arc).bottom) || 0, ar = parseFloat(getComputedStyle(arc).right) || 18; bottom = Math.max(bottom, ab + arc.offsetHeight + 12); box.style.right = Math.round(ar + (arc.offsetWidth - 48) / 2) + 'px'; }
-          box.classList.toggle('hh-tuck', !!(arc && arc.classList.contains('nbk-tuck')) && btn.dataset.state === 'idle' && sayBox.hidden);
+          var bar = q('.actionbar'); if (bar && getComputedStyle(bar).position === 'fixed') { var br = bar.getBoundingClientRect(); if (br.height) bottom = Math.max(bottom, vh - br.top + 10); }
+          if (arc && getComputedStyle(arc).display !== 'none' && window.innerWidth > 600) { var ar = arc.getBoundingClientRect(); if (ar.width && ar.left < window.innerWidth) right = Math.max(right, window.innerWidth - ar.left + 10); }
+          else if (arc && getComputedStyle(arc).display !== 'none') { var ab = arc.getBoundingClientRect(); if (ab.height && ab.left < window.innerWidth - 20) bottom = Math.max(bottom, vh - ab.top + 10); }
         } catch (e) {}
         box.style.bottom = Math.ceil(bottom) + 'px';
+        if (window.innerWidth > 600) box.style.right = Math.ceil(right) + 'px'; else box.style.right = '';
       };
       place(); window.addEventListener('resize', place); setTimeout(place, 700); setTimeout(place, 2600);
-      var show = function(state){ btn.dataset.state = state; sayWord.textContent = state === 'listening' ? 'Listening' : state === 'thinking' ? 'One moment' : 'Help'; };
+      var show = function(state){
+        btn.dataset.state = state; sayWord.textContent = state === 'listening' ? 'Listening' : state === 'thinking' ? 'One moment' : 'Help';
+        label.textContent = state === 'listening' ? 'Listening' : 'Help';
+        btn.setAttribute('aria-pressed', voice ? 'true' : 'false');
+      };
       var caption = function(text){ if (text) { sayText.textContent = text; sayBox.hidden = false; } else if (!task) { sayBox.hidden = true; } place(); };
       var clearAim = function(){ qa('.hub-help-aim').forEach(function(e){ e.classList.remove('hub-help-aim', 'hub-help-pulse'); }); };
       var aim = function(el, pulse){
@@ -420,7 +440,7 @@
       };
       var checkSoon = null;
       ['input', 'click', 'change', 'focusin', 'keyup'].forEach(function(type){
-        document.addEventListener(type, function(e){ if (e.target && e.target.closest && e.target.closest('#hubHelp')) return; clearTimeout(checkSoon); checkSoon = setTimeout(function(){ check(true); }, 120); }, true);
+        document.addEventListener(type, function(e){ if (e.target && e.target.closest && e.target.closest('#hubHelp, #hubHelpBtn')) return; clearTimeout(checkSoon); checkSoon = setTimeout(function(){ check(true); }, 120); }, true);
       });
       setInterval(function(){
         check(false); place();
