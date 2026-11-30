@@ -126,10 +126,16 @@
   function list(round) { var s = CTX.sub; s.margin = s.margin || {}; return (s.margin[round] = s.margin[round] || []); }
   function canWrite(round) {
     if (secondMode()) return round === secondRound();
+    /* THE SECOND MARKER COMMENTS ON THE TEXT (Ramy, 30 Nov 2026: "you highlight the part that needs comment, and then
+       you make a comment like we do on the right"). On the second marker's page of the new layout, the page says so in
+       ctx.second: words can be highlighted and commented on, ticked or marked as a typo, as the 1st marker does. Each
+       is the second marker's (role 'second'). The cards, the outcome and Return stay the 1st marker's. */
+    if (MKN() && CTX && CTX.second) return round === CTX.round;
     return CTX.marking && round === CTX.round;
   }
   function writeRound() { return secondMode() ? secondRound() : CTX.round; }
-  function mine(c) { return !c.by || c.by === CTX.me; }
+  /* on the second marker's page only the second marker's own comments, ticks and typos are theirs to change */
+  function mine(c) { if (MKN() && CTX && CTX.second) return c.role === 'second' && !!c.by && c.by === CTX.me; return !c.by || c.by === CTX.me; }
   function critShort(i) { var c = (CTX.a.criteria || [])[i]; var t = c ? (c.text || c) : ''; return (+i + 1) + '. ' + (t.length > 60 ? t.slice(0, 58) + '…' : t); }
   function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function evidenceFor(i, round) { return list(round || CTX.round).filter(function (c) { return c.crit != null && c.crit !== '' && String(c.crit) === String(i); }); }
@@ -171,7 +177,7 @@
         }
         placed.sort(function (x, y) { return (x.at < 0 ? 1e9 : x.at) - (y.at < 0 ? 1e9 : y.at); });
         gut.innerHTML = placed.map(function (w) {
-          var c = w.c, head = [w.first ? 'First round' : '', c.crit != null && c.crit !== '' ? 'Criterion ' + (+c.crit + 1) : '', c.tone === 'good' ? 'Good' : c.tone === 'fix' ? 'To work on' : ''].filter(Boolean).join(' \u00b7 ') || 'Comment';
+          var c = w.c, head = [w.first ? 'First round' : '', c.crit != null && c.crit !== '' ? 'Criterion ' + (+c.crit + 1) : '', c.tone === 'good' ? 'Good' : c.tone === 'fix' ? 'To work on' : '', c.role === 'second' && c.by && window.hubInitials ? hubInitials(c.by) : ''].filter(Boolean).join(' \u00b7 ') || 'Comment';
           return '<div class="mcard' + (c.tone ? ' tone-' + c.tone : '') + (c.role === 'second' ? ' by-second' : '') + (w.first ? ' is-first' : '') + '" data-mcard="' + c.id + '">' +
             '<span class="mc-crit">' + head + '</span><p>' + esc(c.text) + '</p>' +
             (c.by && c.by !== CTX.me ? '<span class="mc-by">' + esc(c.by) + '</span>' : '') +
@@ -298,9 +304,9 @@
     SEL = { loc: info.loc, quote: info.quote, occ: info.occ, crit: null, tickId: null, typoId: null };
     /* the same words already ticked: Good adds another tick to them (the same place, not the same words elsewhere) */
     var here = info.loc.getAttribute('data-loc');
-    var ex = list(writeRound()).filter(function (c) { return c.tick && c.loc === here && c.quote === info.quote && (+c.occ || 0) === (+info.occ || 0); })[0];
+    var ex = list(writeRound()).filter(function (c) { return mine(c) && c.tick && c.loc === here && c.quote === info.quote && (+c.occ || 0) === (+info.occ || 0); })[0];
     if (ex) { SEL.tickId = ex.id; SEL.crit = ex.crit == null || ex.crit === '' ? null : +ex.crit; }
-    var ty = list(writeRound()).filter(function (c) { return c.typo && c.loc === here && c.quote === info.quote && (+c.occ || 0) === (+info.occ || 0); })[0];
+    var ty = list(writeRound()).filter(function (c) { return mine(c) && c.typo && c.loc === here && c.quote === info.quote && (+c.occ || 0) === (+info.occ || 0); })[0];
     if (ty) SEL.typoId = ty.id;
     showBar(r);
   }
@@ -396,7 +402,7 @@
       if (!text) { if (opts.id) remove(opts.id); return; }   /* an empty comment is no comment */
       var l = list(writeRound());
       if (opts.id) { var c = l.filter(function (x) { return x.id === opts.id; })[0]; if (c) { c.text = text; c.crit = cv === '' ? null : +cv; c.tone = tone; } }
-      else l.push({ id: newId('m'), loc: opts.loc, quote: opts.quote, occ: +opts.occ || 0, text: text, crit: cv === '' ? null : +cv, tone: tone, by: CTX.me, role: secondMode() ? 'second' : 'first', at: new Date().toISOString() });
+      else l.push({ id: newId('m'), loc: opts.loc, quote: opts.quote, occ: +opts.occ || 0, text: text, crit: cv === '' ? null : +cv, tone: tone, by: CTX.me, role: asSecond() ? 'second' : 'first', at: new Date().toISOString() });
       CTX.save(); CTX.rerender();
     };
   }
@@ -412,13 +418,13 @@
     if (tk && SEL) {
       var wl = list(writeRound()), rec = tickRec();
       if (rec) rec.n = Math.min(9, (rec.n || 1) + 1);
-      else { rec = { id: newId('t'), loc: SEL.loc.getAttribute('data-loc'), quote: SEL.quote, occ: +SEL.occ || 0, text: '', tick: true, n: 1, crit: SEL.crit == null ? null : SEL.crit, by: CTX.me, role: secondMode() ? 'second' : 'first', at: new Date().toISOString() }; wl.push(rec); }
+      else { rec = { id: newId('t'), loc: SEL.loc.getAttribute('data-loc'), quote: SEL.quote, occ: +SEL.occ || 0, text: '', tick: true, n: 1, crit: SEL.crit == null ? null : SEL.crit, by: CTX.me, role: asSecond() ? 'second' : 'first', at: new Date().toISOString() }; wl.push(rec); }
       JUST_TICKED = rec.id; RESEL = rec.id; CTX.save(); CTX.rerender(); return;
     }
     var tyb = t.closest('[data-typo]');
     if (tyb && SEL) {
       if (SEL.typoId) { bar().hidden = true; remove(SEL.typoId); }
-      else { list(writeRound()).push({ id: newId('y'), loc: SEL.loc.getAttribute('data-loc'), quote: SEL.quote, occ: +SEL.occ || 0, text: '', typo: true, crit: null, by: CTX.me, role: secondMode() ? 'second' : 'first', at: new Date().toISOString() });
+      else { list(writeRound()).push({ id: newId('y'), loc: SEL.loc.getAttribute('data-loc'), quote: SEL.quote, occ: +SEL.occ || 0, text: '', typo: true, crit: null, by: CTX.me, role: asSecond() ? 'second' : 'first', at: new Date().toISOString() });
         bar().hidden = true; window.getSelection().removeAllRanges(); CTX.save(); CTX.rerender(); }
       return;
     }
@@ -537,6 +543,8 @@
      says so in ctx.marking; a flag left in this tab by the old layout must not turn a comment into the second
      marker's or let a key through. MKN() is the one test every new behaviour in this file is guarded by. */
   function MKN() { return !!(document.body && document.body.classList.contains('mkn')); }
+  /* who a new comment, tick or typo belongs to: the second marker's on either layout's second-marking page */
+  function asSecond() { return secondMode() || !!(MKN() && CTX && CTX.second); }
   function secondMode() { if (MKN()) return false; try { return sessionStorage.getItem(modeKey()) === '1'; } catch (e) { return false; } }
   function setSecondMode(on) { try { on ? sessionStorage.setItem(modeKey(), '1') : sessionStorage.removeItem(modeKey()); } catch (e) {} }
   function secRec(r) { var s = CTX.sub; s.second = s.second || {}; return (s.second[r] = s.second[r] || { by: '', at: '', crit: {}, done: false }); }
@@ -876,8 +884,8 @@
       if (!hit && it.anchor) { var first = String(it.anchor).split(/(?<=[.!?])\s/)[0]; if (first && first !== it.anchor) hit = findWords(first); }
       if (!hit) { unplaced.push(text); return; }
       var rec = tick
-        ? { id: newId('t'), loc: hit.loc, quote: hit.quote, text: '', tick: true, n: tn, crit: null, by: CTX.me, role: secondMode() ? 'second' : 'first', at: new Date().toISOString() }
-        : { id: newId('m'), loc: hit.loc, quote: hit.quote, text: text, crit: null, tone: tone, by: CTX.me, role: secondMode() ? 'second' : 'first', at: new Date().toISOString() };
+        ? { id: newId('t'), loc: hit.loc, quote: hit.quote, text: '', tick: true, n: tn, crit: null, by: CTX.me, role: asSecond() ? 'second' : 'first', at: new Date().toISOString() }
+        : { id: newId('m'), loc: hit.loc, quote: hit.quote, text: text, crit: null, tone: tone, by: CTX.me, role: asSecond() ? 'second' : 'first', at: new Date().toISOString() };
       l.push(rec); ids.push(rec.id); placed++;
     });
     if (placed) { CTX.save(); CTX.rerender(); }

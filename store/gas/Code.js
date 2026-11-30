@@ -5215,7 +5215,7 @@ function privateFolderOnce_(course, key, name) {
        A second marker's signature already stored is never dropped by such a write (keepSigned_).
    An assignment the store does not have yet (Assignment 5 being set, a first save) is taken as sent. One missing from
    what is sent is kept, except Assignment 5 withdrawn by a tutor before anything was submitted for it. Read, merge and write under the lock, so two saves cannot cross. */
-var ASG_TUTOR_PARTS_ = ['markers', 'criteriaMarks', 'criteriaComments', 'feedback', 'margin', 'flags', 'second', 'marked1At', 'marked2At', 'assigned', 'assignedAt', 'assignedAfter'];
+var ASG_TUTOR_PARTS_ = ['markers', 'criteriaMarks', 'criteriaComments', 'feedback', 'margin', 'margin2Gone', 'flags', 'second', 'marked1At', 'marked2At', 'assigned', 'assignedAt', 'assignedAfter'];
 var ASG_OPEN_ = { draft: 1, resubmission_needed: 1, returned_unmarked: 1 };
 function mergeAssignments_(was, now, who) {
   if (!now || typeof now !== 'object') return now;
@@ -5283,13 +5283,39 @@ function mergeAssignments_(was, now, who) {
    so its copy has none, and taking that copy whole would wipe the signature, the 2nd marker's comment and the name the
    tracker reads. A stored signed round (signed, or done in the older shape) is kept when the copy sent has no signed
    record for that round, and so is the 2nd marker's name. A tutor's copy that carries its own signed record replaces it. */
+/* AND THE SECOND MARKER'S COMMENTS ON THE TEXT (v326, 30 Nov 2026). The second marker now highlights words and comments
+   on them as the 1st marker does (role 'second' in margin). A 1st marker's tab opened before those comments sends a copy
+   without them; a stored second marker's comment, tick or typo that the copy sent lacks is kept. One the second marker
+   deleted is named in margin2Gone (kept as the union of both copies), so it is not brought back. */
+function keepSecondMargin_(S, I) {
+  var sm = S.margin, gone = {}, r, add = {}, any = false;
+  if (!sm || typeof sm !== 'object') return null;
+  [S.margin2Gone, I.margin2Gone].forEach(function(l){ if (Array.isArray(l)) l.forEach(function(id){ gone[String(id)] = 1; }); });
+  var im = I.margin && typeof I.margin === 'object' ? I.margin : {};
+  for (r in sm) {
+    if (!Array.isArray(sm[r])) continue;
+    var have = {}; (Array.isArray(im[r]) ? im[r] : []).forEach(function(c){ if (c && c.id) have[String(c.id)] = 1; });
+    var miss = sm[r].filter(function(c){ return c && c.role === 'second' && c.id && !have[String(c.id)] && !gone[String(c.id)]; });
+    if (miss.length) { add[r] = miss; any = true; }
+  }
+  /* and one named as deleted is dropped from a copy that still has it (a tab that took it in before it was deleted) */
+  var stale = false;
+  for (r in im) if (Array.isArray(im[r]) && im[r].some(function(c){ return c && c.role === 'second' && c.id && gone[String(c.id)]; })) stale = true;
+  var g = Object.keys(gone), ig = Array.isArray(I.margin2Gone) ? I.margin2Gone.length : 0;
+  if (!any && !stale && g.length === ig) return null;
+  var m = {}; for (r in im) m[r] = Array.isArray(im[r]) ? im[r].filter(function(c){ return !(c && c.role === 'second' && c.id && gone[String(c.id)]); }) : im[r];
+  for (r in add) m[r] = (Array.isArray(m[r]) ? m[r] : []).concat(add[r]);
+  return { margin: m, margin2Gone: g.slice(-500) };
+}
 function keepSigned_(S, I) {
   var sgn = function(x){ return !!(x && (x.signed || x.done)); };
   var ss = S.second, need = false, r;
   if (ss && typeof ss === 'object') for (r in ss) if (sgn(ss[r]) && !sgn((I.second || {})[r])) need = true;
   var nameLost = S.markers && S.markers.second && !(I.markers && I.markers.second);
-  if (!need && !nameLost) return I;
+  var keepM = keepSecondMargin_(S, I);
+  if (!need && !nameLost && !keepM) return I;
   var out = {}, f; for (f in I) out[f] = I[f];
+  if (keepM) { out.margin = keepM.margin; out.margin2Gone = keepM.margin2Gone; }
   if (need) { var sec = {}; for (r in (I.second || {})) sec[r] = I.second[r]; for (r in ss) if (sgn(ss[r]) && !sgn(sec[r])) sec[r] = ss[r]; out.second = sec; }
   if (nameLost) { var m = {}; for (f in (I.markers || {})) m[f] = I.markers[f]; m.second = S.markers.second; m.doubleMarked = true; out.markers = m; }
   return out;

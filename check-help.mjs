@@ -27,6 +27,13 @@ const seedFile = join(tmpdir(), 'lite-help-seed-' + process.pid + '.json');
 execFileSync(process.execPath, [join(HERE, 'walk-with-data.mjs')], { env: { ...process.env, EXPORT_SEED: seedFile }, stdio: 'inherit' });
 const { SEED, PARAMS, ROOMS, SCREENS, course, roster } = JSON.parse(readFileSync(seedFile, 'utf8'));
 rmSync(seedFile, { force: true });
+/* the marking page in its two other states (30 Nov 2026): one script waiting to be marked (t-ali) and one fully marked by
+   another tutor, which opens as second marking (t-gul). The seeded course has only returned ones. */
+for (const R of [roster, SEED.tutor && SEED.tutor.connect_roster_v1].filter(Boolean)) {
+  const T = R.trainees || {};
+  if (T['t-ali'] && T['t-ali'].assignments && T['t-ali'].assignments.lsrt) Object.assign(T['t-ali'].assignments.lsrt, { stage: 'submitted', markers: { first: '', second: '', doubleMarked: false }, criteriaMarks: { sub1: [], sub2: [] }, feedback: { outcome: '', generalComment1: '', generalComment2: '' }, margin: { sub1: [] } });
+  if (T['t-gul'] && T['t-gul'].assignments && T['t-gul'].assignments.lsrt) Object.assign(T['t-gul'].assignments.lsrt, { stage: 'submitted', markers: { first: 'Olivia Hart', second: '', doubleMarked: false }, criteriaMarks: { sub1: [true, true, true, true], sub2: [] }, feedback: { outcome: '', generalComment1: 'Clear work.', generalComment2: '' } });
+}
 
 /* the copy: copy, THEN cut the store off */
 const DIR = mkdtempSync(join(tmpdir(), 'lite-help-'));
@@ -76,7 +83,7 @@ function initScript([seed, pass]){
 }
 
 /* A second way into a screen, where the first stands it in one state only (the seeded TP feedback is returned). */
-const VARIANTS = { '3_tutor_feedback.html': ['?trainee=t-selin'], '4_feedback_returned.html': [], '10_tutor_assignment_marking.html': [] };
+const VARIANTS = { '3_tutor_feedback.html': ['?trainee=t-selin'], '4_feedback_returned.html': [], '10_tutor_assignment_marking.html': ['?trainee=t-ali&a=lsrt', '?trainee=t-gul&a=lsrt'] };
 async function openPage(role, screen, query){
   const ctx = await browser.newContext({ viewport: { width: WIDTH, height: 900 } });
   await ctx.route('http://127.0.0.1:9/dead', route => {
@@ -124,7 +131,13 @@ async function doStep(page, step){
       await el.click({ timeout: 2500 }).catch(() => el.evaluate(e => e.focus()));
       await page.keyboard.type(info.type === 'number' ? '45' : 'Testing the help walk on this page.', { delay: 4 });
     } else {
-      await el.click({ timeout: 2500 }).catch(() => el.evaluate(e => e.click()));
+      /* a box of the trainee's words takes a click on a word, not on the space in the middle of it */
+      const word = await el.evaluate(e => { if (!e.classList || !e.classList.contains('readonly')) return null;
+        const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !/\w{3}/.test(n.nodeValue)) {}
+        if (!n) return null; const i = n.nodeValue.search(/\w{3}/), r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 2);
+        n.parentElement.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }).catch(() => null);
+      if (word) { await page.mouse.click(word.x, word.y); await page.waitForTimeout(400); }
+      else await el.click({ timeout: 2500 }).catch(() => el.evaluate(e => e.click()));
     }
   } catch (e) { return 'could not do it: ' + String(e).slice(0, 80); }
   return 'done';
@@ -152,14 +165,19 @@ async function walk(role, screen, id, query){
         }
       }
       const url0 = page.url();
-      const did = await doStep(page, step);
-      let moved = false;
-      for (let k = 0; k < 30; k++) {
-        await page.waitForTimeout(200);
-        if (page.url() !== url0) { moved = 'navigated'; break; }
-        const s2 = await st(page);
-        if (!s2 && step.reload) { moved = 'reloaded'; break; }
-        if (!s2 || !s2.task || s2.task.i !== s.task.i) { moved = true; break; }
+      let did = '', moved = false;
+      /* a step can take more than one press (mark each criterion): the person keeps going, up to twelve times */
+      for (let tries = 0; tries < 12 && !moved; tries++) {
+        did = await doStep(page, step);
+        if (process.env.DEBUG) console.log('   try', tries, did, await page.evaluate(() => ({ cards: document.querySelectorAll('#mkPanel .mkn-card').length, on: document.querySelectorAll('#mkPanel .mkn-met.on, #mkPanel .mkn-not.on').length, lit: (document.querySelector('.hub-help-aim') || {}).className || null, panel: (document.querySelector('#mkPanel') || {}).className })).catch(() => null));
+        for (let k = 0; k < 30; k++) {
+          await page.waitForTimeout(200);
+          if (page.url() !== url0) { moved = 'navigated'; break; }
+          const s2 = await st(page);
+          if (!s2 && step.reload) { moved = 'reloaded'; break; }
+          if (!s2 || !s2.task || s2.task.i !== s.task.i) { moved = true; break; }
+        }
+        if (did === 'nothing lit') break;
       }
       out.steps.push({ i: s.task.i, text: step.text, kind: step.kind, did, moved, reloads: !!step.reload });
       if (moved === 'navigated') { out.result = 'navigated'; break; }

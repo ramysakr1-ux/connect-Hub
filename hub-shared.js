@@ -2779,10 +2779,10 @@ window.hubPaintMargin = function (root, margin, opts) {
       if (c.tick) return;
       if (beside) {
         loc.classList.add('tm-has');
-        gut.insertAdjacentHTML('beforeend', '<div class="tmcard' + (c.tone ? ' tone-' + c.tone : '') + '" data-tmc="' + esc(id).replace(/"/g, '&quot;') + '"><span>Your tutor' + (c.tone === 'good' ? ' \u00b7 good' : c.tone === 'fix' ? ' \u00b7 to work on' : '') + '</span>' + (c.quote ? '<i class="tmq">\u201C' + esc(c.quote.length > 60 ? c.quote.slice(0, 58) + '\u2026' : c.quote) + '\u201D</i>' : '') + '<p>' + esc(c.text) + '</p></div>');
+        gut.insertAdjacentHTML('beforeend', '<div class="tmcard' + (c.tone ? ' tone-' + c.tone : '') + '" data-tmc="' + esc(id).replace(/"/g, '&quot;') + '"><span>Your tutor' + (c.role === 'second' && c.by ? ' \u00b7 ' + esc(window.hubInitials(c.by)) : '') + (c.tone === 'good' ? ' \u00b7 good' : c.tone === 'fix' ? ' \u00b7 to work on' : '') + '</span>' + (c.quote ? '<i class="tmq">\u201C' + esc(c.quote.length > 60 ? c.quote.slice(0, 58) + '\u2026' : c.quote) + '\u201D</i>' : '') + '<p>' + esc(c.text) + '</p></div>');
         return;
       }
-      gut.insertAdjacentHTML('beforeend', '<div class="tmcard' + (c.tone ? ' tone-' + c.tone : '') + '"><span>Your tutor' + (c.quote ? ', on “' + esc(c.quote.length > 60 ? c.quote.slice(0, 58) + '…' : c.quote) + '”' : '') + '</span><p>' + esc(c.text) + '</p></div>');
+      gut.insertAdjacentHTML('beforeend', '<div class="tmcard' + (c.tone ? ' tone-' + c.tone : '') + '"><span>Your tutor' + (c.role === 'second' && c.by ? ' \u00b7 ' + esc(window.hubInitials(c.by)) : '') + (c.quote ? ', on “' + esc(c.quote.length > 60 ? c.quote.slice(0, 58) + '…' : c.quote) + '”' : '') + '</span><p>' + esc(c.text) + '</p></div>');
     });
   });
   if (!document.getElementById('hub-tmc-css')) {

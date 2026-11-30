@@ -13,7 +13,7 @@
 <title>Connect Lite — Mark assignment</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Sans:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202611300904">
+<link rel="stylesheet" href="hub-tokens.css?v=202611301137">
 <style>
   *{box-sizing:border-box;}
   a{color:var(--teal);} a:hover{color:oklch(30% 0.06 195);}
@@ -527,7 +527,7 @@
   @media (prefers-reduced-motion:reduce){ body.mkn .mkn-panel, body.mkn .mkn-panel.open{transition:none;} }
   @media print{ #mknFoot, #mknScrim, .mkn-phead{display:none !important;} body.mkn .mkn-panel{position:static !important; transform:none !important; visibility:visible !important; max-height:none !important; box-shadow:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202611300904">
+<link rel="stylesheet" href="hub-house.css?v=202611301137">
 </head>
 <body class="hub-assign hub-paper">
 <div class="board">
@@ -536,18 +536,18 @@
 <div class="picker" id="picker"></div>
   <div id="app"></div>
 </div>
-<script src="assignment-defaults.js?v=202611300904"></script>
-<script src="assignment-history.js?v=202611300904"></script>
-<script src="hub-exchange.js?v=202611300904"></script>
-<script src="hub-docx.js?v=202611300904"></script>
-<script src="hub-marking.js?v=202611300904"></script>
-<script src="hub-due.js?v=202611300904"></script>
-<script src="hub-shared.js?v=202611300904"></script>
-<script src="hub-store.js?v=202611300904"></script>
-<script src="hub-say.js?v=202611300904"></script>
-<script src="hub-sync.js?v=202611300904"></script>
-<script src="hub-notebook.js?v=202611300904"></script>
-<script src="fol-interview.js?v=202611300904"></script>
+<script src="assignment-defaults.js?v=202611301137"></script>
+<script src="assignment-history.js?v=202611301137"></script>
+<script src="hub-exchange.js?v=202611301137"></script>
+<script src="hub-docx.js?v=202611301137"></script>
+<script src="hub-marking.js?v=202611301137"></script>
+<script src="hub-due.js?v=202611301137"></script>
+<script src="hub-shared.js?v=202611301137"></script>
+<script src="hub-store.js?v=202611301137"></script>
+<script src="hub-say.js?v=202611301137"></script>
+<script src="hub-sync.js?v=202611301137"></script>
+<script src="hub-notebook.js?v=202611301137"></script>
+<script src="fol-interview.js?v=202611301137"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. A trainee or an
    assessor who reached this page got the whole editable feedback form, grade
@@ -1799,7 +1799,10 @@ function renderNew(){
   /* the same helper the old layout calls. Off a script that is waiting to be marked, marking is false: no key, no
      selection and no comment box can write. On the second marker's page it is false too (24 Nov 2026): M and N and a
      selection do nothing there. paintMore draws what own work found, after the comments on the text. */
-  if (window.hubMarking) hubMarking.afterRender({ key: CURRENT, trainee: TRAINEE_ID, a, sub, round: st.round, marking: st.marking && !st.s2.view, guide: window.hubGuidance ? hubGuidance(CURRENT) : null, save: saveSubs, rerender: render,
+  /* the second marker comments on the text while the script is with the tutors (Ramy, 30 Nov 2026); their comments
+     are written on the store's copy, never this tab's whole copy (mknSecondSave) */
+  const asSecond = !!(st.s2.view && /^(submitted|resubmitted)$/.test(String(sub.stage)));
+  if (window.hubMarking) hubMarking.afterRender({ key: CURRENT, trainee: TRAINEE_ID, a, sub, round: st.round, marking: st.marking && !st.s2.view, second: asSecond, guide: window.hubGuidance ? hubGuidance(CURRENT) : null, save: asSecond ? mknSecondSave : saveSubs, rerender: render,
     setNote: mkSetNote, setMark: mkSetMark, poss: st.pro.poss, paintMore: mknPaintOwn,
     outcome: () => { const now = mknState(); return now && now.marking && now.allMarked ? outcomeFor(now.round, now.allMet, now.sub) : ''; },
     me: (function(){ try { return localStorage.getItem('chub:tutorName') || ''; } catch (e) { return ''; } })() });
@@ -2290,6 +2293,22 @@ function mknCarrySecond(stored){
       Object.keys((y && y.drafts) || {}).forEach(n => { if (mknSame(n, me) || !(n in d)) d[n] = y.drafts[n]; });
       m.second[r] = Object.assign({}, x, y || {}, { drafts: d });
     });
+    /* the second marker's comments on the text come over from the stored copy too (30 Nov 2026), so a 1st marker's
+       save or Return from a tab opened before them keeps them. Only added, never taken away: the copy this is called
+       with can itself be older than this tab (saveSubs passes this browser's copy), and a comment wrongly dropped is
+       lost for good, where one wrongly kept can be deleted again. */
+    const sm = s.margin && typeof s.margin === 'object' ? s.margin : {};
+    const gone = new Set([].concat(Array.isArray(s.margin2Gone) ? s.margin2Gone : [], Array.isArray(m.margin2Gone) ? m.margin2Gone : []));
+    if (gone.size) m.margin2Gone = Array.from(gone).slice(-500);
+    if (gone.size && m.margin && typeof m.margin === 'object') Object.keys(m.margin).forEach(r => {
+      if (Array.isArray(m.margin[r])) m.margin[r] = m.margin[r].filter(c => !(c && c.role === 'second' && gone.has(c.id)));
+    });
+    Object.keys(sm).forEach(r => {
+      const mm = m.margin && typeof m.margin === 'object' ? m.margin : (m.margin = {});
+      const have = new Set((mm[r] || []).map(c => c && c.id).filter(Boolean));
+      const add = (sm[r] || []).filter(c => c && c.role === 'second' && c.id && !mknSame(c.by, me) && !have.has(c.id) && !gone.has(c.id));
+      if (add.length) mm[r] = (mm[r] || []).concat(add);
+    });
     const sn = String((s.markers || {}).second || '').trim();
     if (sn && !String((m.markers || {}).second || '').trim()) {
       m.markers = Object.assign({ first: '', second: '', doubleMarked: false }, m.markers || {});
@@ -2326,6 +2345,46 @@ function mknDraftGet(r, sub){ try { const d = JSON.parse(localStorage.getItem(mk
 function mknSecondType(text){
   const st = mknState(); if (!st || !st.s2.canSign) return;
   try { localStorage.setItem(mknDraftKey(st.s2.round, st.sub), JSON.stringify({ by: st.s2.me, text: String(text || ''), at: new Date().toISOString() })); } catch (e) {}
+}
+/* THE SECOND MARKER'S COMMENTS ON THE TEXT (30 Nov 2026). hub-marking has just changed this tab's list; only the
+   second marker's own comments, ticks and typos (role 'second', by this tutor) are taken from it. They are put on the
+   store's copy in place of the ones it had from this tutor, and everything else on it is left as the store has it: the
+   1st marker's comments, marks and outcome are never written from here. Then the store is read again. One write at a
+   time; a change made while one is going waits for it. */
+let MKN_C2_BUSY = null, MKN_C2_AGAIN = false;
+function mknMineSecond(list, me){ return (list || []).filter(c => c && c.role === 'second' && mknSame(c.by, me)); }
+function mknSecondSave(){
+  if (MKN_C2_BUSY) { MKN_C2_AGAIN = true; return MKN_C2_BUSY; }
+  MKN_C2_BUSY = (async () => {
+    let msg = '';
+    do {
+      MKN_C2_AGAIN = false;
+      const st = mknState(); if (!st) break;
+      const r = st.round, me = mknTutor(), shownAt = String(st.sub[r + 'At'] || '');
+      const want = JSON.parse(JSON.stringify(mknMineSecond(((st.sub.margin || {})[r]), me)));
+      if (!me) { msg = 'Not saved. Lite needs your name first.'; break; }
+      await mknFlush();
+      const all = await mknStored(), rec = all && all[CURRENT];
+      if (!all || !rec) { msg = 'Not saved. Lite could not reach the course. Your comment is still on this page: try again in a moment.'; break; }
+      if (!/^(submitted|resubmitted)$/.test(String(rec.stage)) || mknRoundOf(rec) !== r || String(rec[r + 'At'] || '') !== shownAt) { msg = 'Not saved. The script has moved on since this page opened. It is shown again as the course has it.'; mknAdopt(all); break; }
+      rec.margin = rec.margin && typeof rec.margin === 'object' ? rec.margin : {};
+      const others = (rec.margin[r] || []).filter(c => !(c && c.role === 'second' && mknSame(c.by, me)));
+      /* one this tutor deleted is named, so neither the store nor a 1st marker's older tab brings it back */
+      const kept = new Set(want.map(c => c.id)), gone = mknMineSecond(rec.margin[r], me).map(c => c.id).filter(id => id && !kept.has(id));
+      if (gone.length) rec.margin2Gone = Array.from(new Set((Array.isArray(rec.margin2Gone) ? rec.margin2Gone : []).concat(gone))).slice(-500);
+      rec.margin[r] = others.concat(want);
+      SUBS = all; saveSubs();
+      const sent = await mknFlush();
+      const back = mknLive() ? await mknStored() : mknLocalAll(), bl = back && back[CURRENT] && ((back[CURRENT].margin || {})[r]);
+      const got = mknMineSecond(bl, me).map(c => c.id + '|' + c.text + '|' + (c.n || 1)).sort().join('\n');
+      const asked = want.map(c => c.id + '|' + c.text + '|' + (c.n || 1)).sort().join('\n');
+      if (back && got === asked) { mknAdopt(back); msg = ''; }
+      else if (!back || !sent) msg = 'Not saved yet. Lite could not reach the course. Check this page again in a moment.';
+      else { msg = 'Not saved. The course did not keep your comment. The script is shown as the course has it.'; mknAdopt(back); }
+    } while (MKN_C2_AGAIN);
+    MKN_SEC_MSG = msg; MKN_C2_BUSY = null; render();
+  })();
+  return MKN_C2_BUSY;
 }
 /* the second marker's page takes a stored copy into this tab: in memory only, so nothing is sent back */
 function mknAdopt(all){ if (all && all[CURRENT]) SUBS = all; }

@@ -471,6 +471,9 @@
         /* A step can end its walk: a box closed without doing the thing, say. */
         if (s.abort) { var why = null; try { why = s.abort(); } catch (e) { why = null; } if (why) { turn++; hush(); end(); caption(String(why)); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); return; } }
         try { ok = !!s.ok(t.snap); } catch (e) { ok = false; }
+        /* the page drew itself again and the lit thing went with it (a marking panel redrawn after each mark): light the
+           step's thing again where it is now, without moving the page (30 Nov 2026) */
+        if (!ok && !q('.hub-help-aim')) { try { var el2 = aimOf(s.aim); if (el2 && el2.isConnected) el2.classList.add('hub-help-aim'); } catch (e) {} }
         if (!ok) { if (settleFor === k) { clearTimeout(settleTimer); settleFor = -1; } return; }      /* undone before it settled */
         var go = function(){
           settleFor = -1;
