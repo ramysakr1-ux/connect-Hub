@@ -43,7 +43,7 @@
 <title>Connect Lite — My classes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202611301527">
+<link rel="stylesheet" href="hub-tokens.css?v=202611301637">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:720px; margin:0 auto; padding:22px 20px 60px;}
@@ -275,17 +275,63 @@
   @keyframes v4-sheen{from{left:-50%;}to{left:120%;}}
   @media(prefers-reduced-motion:reduce){ .next.v4 *, .cert.earned::after, .track i{animation:none !important; transition:none !important;} .cert.earned::after{display:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202611301527">
+<link rel="stylesheet" href="hub-house.css?v=202611301637">
+<script>
+/* THE PAGE THAT STAYS BLANK MENDS ITSELF (Ramy, 30 Nov 2026). A student in the room could not open her page: blank in her
+   own browser, fine in a private tab, so something this phone had kept for Lite was breaking it, and nobody could say
+   what. This runs before everything else and needs none of it. If the page has still drawn nothing a while after it was
+   opened (20 seconds, or 4 seconds after a script error), it throws away what this phone keeps for the page and opens
+   the page again, once. The student loses nothing: attendance, hours and the agreement are on the course, not the phone.
+   Kept on purpose: the agreement and the language they chose, and any work a tutor or trainee on this device still has
+   to send (hub:pending, hub:unsaved); with such work waiting, nothing is cleared at all. If the second try is blank too,
+   a plain line says so, with a button to try again. Only on a student's own link (?v=), and never while offline. */
+(function () {
+  var FLAG = 'hub:volHealed', t0 = null, done = false;
+  function drawn() { var a = document.getElementById('app'); return !!(a && a.children && a.children.length); }
+  function healed() { try { return sessionStorage.getItem(FLAG) === '1'; } catch (e) { return true; } }
+  function keep(k) { return /^hub:(pending|unsaved)/.test(k) || /^chub:volunteer(Consent|Lang)/.test(k); }
+  function owed() {
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^hub:(pending|unsaved)/.test(k)) { var v = String(localStorage.getItem(k) || ''); if (v && v !== '{}' && v !== '[]' && v !== 'null') return true; } } } catch (e) {}
+    return false;
+  }
+  function say() {
+    if (document.getElementById('volHealLine') || !document.body) return;
+    var d = document.createElement('div'); d.id = 'volHealLine'; d.setAttribute('role', 'status');
+    d.style.cssText = 'max-width:30rem;margin:18vh auto 0;padding:20px;font:500 17px/1.5 Karla,Helvetica,Arial,sans-serif;color:#22201c;text-align:center';
+    d.appendChild(document.createTextNode('This page did not open on this phone. Please try again. If it is still empty, tell your teacher.'));
+    var b = document.createElement('button'); b.type = 'button'; b.appendChild(document.createTextNode('Try again'));
+    b.style.cssText = 'display:block;margin:16px auto 0;padding:12px 22px;border:0;border-radius:10px;background:#1f5f5b;color:#fff;font:700 16px Karla,Helvetica,Arial,sans-serif';
+    b.onclick = function () { try { sessionStorage.removeItem(FLAG); } catch (e) {} location.reload(); };
+    d.appendChild(b); document.body.insertBefore(d, document.body.firstChild);
+    var iv = setInterval(function () { if (drawn()) { clearInterval(iv); if (d.parentNode) d.parentNode.removeChild(d); } }, 1000);
+  }
+  function look() {
+    if (done) return;
+    if (drawn()) { done = true; return; }
+    if (!/[?&]v=/.test(location.search) || navigator.onLine === false) return;
+    done = true;
+    if (healed() || owed()) { say(); return; }
+    try { sessionStorage.setItem(FLAG, '1'); } catch (e) { say(); return; }
+    try { var gone = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!keep(k)) gone.push(k); } for (var j = 0; j < gone.length; j++) localStorage.removeItem(gone[j]); } catch (e) {}
+    var go = function () { location.reload(); }, left = 2, one = function () { if (--left <= 0) go(); };
+    setTimeout(go, 2500);   /* whatever the two below do, the page opens again */
+    try { if (window.caches && caches.keys) caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^lite-\d/.test(k); }).map(function (k) { return caches.delete(k); })); }).then(one, one); else one(); } catch (e) { one(); }
+    try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }).then(one, one); else one(); } catch (e) { one(); }
+  }
+  window.addEventListener('error', function (ev) { if (!done && !t0 && ev && !ev.target.tagName) t0 = setTimeout(look, 4000); });
+  setTimeout(look, 20000);
+})();
+</script>
 </head>
 <body class="hub-grid hub-paper" data-signout="float">
 <div class="board" id="app"></div>
 <div id="consent"></div>
-<script src="hub-shared.js?v=202611301527"></script>
-<script src="hub-attendance.js?v=202611301527"></script>
-<script src="hub-volunteer-i18n.js?v=202611301527"></script>
-<script src="hub-store.js?v=202611301527"></script>
-<script src="hub-say.js?v=202611301527"></script>
-<script src="hub-sync.js?v=202611301527"></script>
+<script src="hub-shared.js?v=202611301637"></script>
+<script src="hub-attendance.js?v=202611301637"></script>
+<script src="hub-volunteer-i18n.js?v=202611301637"></script>
+<script src="hub-store.js?v=202611301637"></script>
+<script src="hub-say.js?v=202611301637"></script>
+<script src="hub-sync.js?v=202611301637"></script>
 <script type="text/x-hub-app">
 const $ = id => document.getElementById(id);
 const esc = s => (s == null ? '' : String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

@@ -13,7 +13,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "ball_game",
   "name": "Ball Game",
   "level": "a1",
-  "meta": "Whole class · 20 min · a soft ball, or mime one",
+  "meta": "Whole class · 10 to 15 min · a soft ball, or mime one",
   "steps": [
    "Stand everyone in a circle and say your own name as you throw.",
    "Whoever catches says their name, then throws to someone else.",
@@ -26,7 +26,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "find_someone_who",
   "name": "Find Someone Who",
   "level": "elem",
-  "meta": "Mingle · 20 min · one grid each, printed",
+  "meta": "Mingle · 10 to 15 min · one grid each, printed",
   "steps": [
    "Give everyone the grid: find someone who has a cat, who drives, who likes coffee.",
    "They stand up and ask each other until every line has a name against it.",
@@ -39,7 +39,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "line_up_according_to",
   "name": "Line Up According To…",
   "level": "elem",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Ask them to stand in a line by birthday, January at one end, December at the other.",
    "They have to talk to each other to work out where they go.",
@@ -52,7 +52,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "find_your_other_half",
   "name": "Find Your Other Half",
   "level": "elem",
-  "meta": "Mingle · 20 min · word-pair cards",
+  "meta": "Mingle · 10 to 15 min · word-pair cards",
   "steps": [
    "Hand out cards, each with half a familiar pair — salt and pepper, happy and birthday.",
    "They mingle and find their partner, then sit down together.",
@@ -65,7 +65,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "draw_your_name",
   "name": "Draw Your Name",
   "level": "elem",
-  "meta": "Mingle · 20 min · paper and pens",
+  "meta": "Mingle · 10 to 15 min · paper and pens",
   "steps": [
    "On the board, draw a picture for each letter of your name — Claire becomes cat, lemon, apple, ice cream, rabbit, envelope.",
    "Elicit each picture, write the word, circle the first letters, and let them work out your name.",
@@ -78,7 +78,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "speaking_corners",
   "name": "Speaking Corners",
   "level": "elem",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Each corner of the room is a type of music — jazz, classical, pop, rock.",
    "Clap, and everyone moves to the corner that fits them, then explains why to someone else there.",
@@ -91,7 +91,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "star_facts",
   "name": "Star Facts",
   "level": "inter",
-  "meta": "Pairs or mingle · 20 min · paper",
+  "meta": "Pairs or mingle · 10 to 15 min · paper",
   "steps": [
    "Draw a six-pointed star on the board, your name in the middle, one word or number in each point — Mexico, 1978, 2, Emma.",
    "They ask yes/no questions to work out why each one matters. Were you born in Mexico? Did you live there?",
@@ -104,7 +104,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "a_minute_of_questions",
   "name": "A Minute of Questions",
   "level": "inter",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Tell them they have one minute to fire as many questions at you as they can — you will not answer yet.",
    "After the minute, answer the ones you remember or feel like answering.",
@@ -117,7 +117,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "hunt_the_teacher",
   "name": "Hunt the Teacher",
   "level": "inter",
-  "meta": "Whole class · 20 min · six paragraphs, printed",
+  "meta": "Whole class · 10 to 15 min · six paragraphs, printed",
   "steps": [
    "Before the lesson, get a paragraph about themselves from each of your colleagues, plus your own.",
    "Write true/false statements based on all six, and give them out as a handout.",
@@ -130,7 +130,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "mime_your_hobby",
   "name": "Mime Your Hobby",
   "level": "a1",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Mime something you do at the weekend until somebody names it. Cooking. Swimming.",
    "Each learner mimes theirs; the class calls out guesses in English.",
@@ -143,7 +143,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "what_is_in_my_bag",
   "name": "What Is in My Bag",
   "level": "a1",
-  "meta": "Whole class · 20 min · their own bag",
+  "meta": "Whole class · 10 to 15 min · their own bag",
   "steps": [
    "Take three things out of your bag one at a time and name each.",
    "Learners do the same — three objects, named, held up.",
@@ -156,7 +156,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_same_as_me",
   "name": "The Same as Me",
   "level": "a1",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Say a short sentence about yourself. I have a sister. I drink tea. I live near here.",
    "Anyone the same stands up, or raises a hand if you are online.",
@@ -169,7 +169,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "draw_and_guess",
   "name": "Draw and Guess",
   "level": "a1",
-  "meta": "Whole class · 20 min · paper, or a shared whiteboard",
+  "meta": "Whole class · 10 to 15 min · paper, or a shared whiteboard",
   "steps": [
    "Draw something you like on paper. Food, a place, an animal. No words.",
    "Hold it up; the class guesses what it is and why you like it.",
@@ -182,7 +182,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "my_name_starts_with",
   "name": "My Name Starts With",
   "level": "a1",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Say your name and one thing you like beginning with the same letter. Ali — apples.",
    "Go round the circle; each person adds theirs.",
@@ -195,7 +195,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "where_are_you_from",
   "name": "Where Are You From",
   "level": "a1",
-  "meta": "Whole class · 20 min · a map on screen or on the wall",
+  "meta": "Whole class · 10 to 15 min · a map on screen or on the wall",
   "steps": [
    "Point to where you are from on the map and say the city and country.",
    "Each learner does the same — pointing is allowed instead of speaking if they need it.",
@@ -208,7 +208,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "numbers_bingo_about_us",
   "name": "Numbers Bingo About Us",
   "level": "a1",
-  "meta": "Whole class · 20 min · a grid of numbers, printed or on screen",
+  "meta": "Whole class · 10 to 15 min · a grid of numbers, printed or on screen",
   "steps": [
    "Everyone gets a grid of nine numbers between one and thirty.",
    "Learners take turns saying a number that means something to them — my age, my floor, my bus.",
@@ -221,7 +221,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "picture_of_my_week",
   "name": "Picture of My Week",
   "level": "a1",
-  "meta": "Pairs · 20 min · phones",
+  "meta": "Pairs · 10 to 15 min · phones",
   "steps": [
    "Show one photo from your phone from the last week and say two words about it.",
    "Their partner asks one question. Where? Who?",
@@ -234,7 +234,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "stand_up_if_you_can",
   "name": "Stand Up If You Can",
   "level": "a1",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Say things people might be able to do. I can drive. I can cook. I can swim.",
    "Anyone who can, stands up or shows a hand.",
@@ -247,7 +247,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "show_me_one_thing",
   "name": "Show Me One Thing",
   "level": "a1",
-  "meta": "Whole class · 20 min · whatever is on their desk",
+  "meta": "Whole class · 10 to 15 min · whatever is on their desk",
   "steps": [
    "Hold up something near you and say two sentences. This is my cup. I drink tea every morning.",
    "Everyone finds one object and holds it to the camera in turn.",
@@ -260,7 +260,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "numbers_about_me",
   "name": "Numbers About Me",
   "level": "a1",
-  "meta": "Whole class · 20 min · the chat box",
+  "meta": "Whole class · 10 to 15 min · the chat box",
   "steps": [
    "Type four numbers about yourself in the chat. 3, 1998, 12, 2.",
    "Everyone copies the idea and posts their own four numbers.",
@@ -273,7 +273,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "where_i_am_right_now",
   "name": "Where I Am Right Now",
   "level": "a1",
-  "meta": "Whole class · 20 min · their own room",
+  "meta": "Whole class · 10 to 15 min · their own room",
   "steps": [
    "Show the class one corner of the room you are in and name three things in it.",
    "Each learner does the same — camera round the room, three things named.",
@@ -286,7 +286,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "three_emojis",
   "name": "Three Emojis",
   "level": "a1",
-  "meta": "Whole class · 20 min · the chat box",
+  "meta": "Whole class · 10 to 15 min · the chat box",
   "steps": [
    "Post three emojis in the chat that say something about you. Nothing else.",
    "Everyone posts theirs. Read them all out loud.",
@@ -299,7 +299,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "thumbs_up_thumbs_down",
   "name": "Thumbs Up, Thumbs Down",
   "level": "a1",
-  "meta": "Whole class · 20 min · reactions",
+  "meta": "Whole class · 10 to 15 min · reactions",
   "steps": [
    "Say a short sentence. I like coffee. I get up early. I have a cat.",
    "Everyone shows thumbs up or thumbs down — the reaction button or their actual hand.",
@@ -312,7 +312,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "true_or_false",
   "name": "True or False",
   "level": "inter",
-  "meta": "Mingle · 20 min · a slip of paper each",
+  "meta": "Mingle · 10 to 15 min · a slip of paper each",
   "steps": [
    "Everyone writes three sentences about themselves — two true, one false.",
    "They mingle, read their sentences out, and the other person guesses the lie.",
@@ -325,7 +325,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "onion_rings",
   "name": "Onion Rings",
   "level": "inter",
-  "meta": "Two circles · 20 min · nothing",
+  "meta": "Two circles · 10 to 15 min · nothing",
   "steps": [
    "Two circles, inner facing outer, everyone with a partner.",
    "Give a topic — what you did last night — and they talk for one minute.",
@@ -338,7 +338,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "3_things_in_common",
   "name": "3 Things in Common",
   "level": "inter",
-  "meta": "Mingle · 20 min · nothing",
+  "meta": "Mingle · 10 to 15 min · nothing",
   "steps": [
    "They must find two people with whom they share three things.",
    "Not age, nationality or hair color — hobbies, where they live, what they studied.",
@@ -351,7 +351,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "2_minute_topics",
   "name": "2-Minute Topics",
   "level": "inter",
-  "meta": "Small groups · 20 min · topic cards",
+  "meta": "Small groups · 10 to 15 min · topic cards",
   "steps": [
    "Four or five per table, cards face down in the middle — family, music, food, travel.",
    "One person turns a card and the group talks about it for two minutes.",
@@ -364,7 +364,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "call_my_bluff",
   "name": "Call My Bluff",
   "level": "upper",
-  "meta": "Teams · 20 min · three unusual words",
+  "meta": "Teams · 10 to 15 min · three unusual words",
   "steps": [
    "Each team gets an unusual word and writes three definitions — one true, two invented.",
    "They read all three out, straight-faced, and the other team votes.",
@@ -377,7 +377,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "just_a_minute",
   "name": "Just a Minute",
   "level": "upper",
-  "meta": "Whole class · 20 min · a timer",
+  "meta": "Whole class · 10 to 15 min · a timer",
   "steps": [
    "One person speaks on a topic for sixty seconds.",
    "No hesitation, no repetition, no going off the subject.",
@@ -390,7 +390,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "question_swap",
   "name": "Question Swap",
   "level": "upper",
-  "meta": "Mingle · 20 min · a card each",
+  "meta": "Mingle · 10 to 15 min · a card each",
   "steps": [
    "Everyone writes one interesting question on a card — not yes or no.",
    "Ask your question, answer theirs, then swap cards and find someone new.",
@@ -403,7 +403,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "five_points_about_me",
   "name": "Five Points About Me",
   "level": "upper",
-  "meta": "Pairs · 20 min · a sheet each",
+  "meta": "Pairs · 10 to 15 min · a sheet each",
   "steps": [
    "Write one word in each corner of the page and one in the middle — five things that matter to you.",
    "Swap with a partner, who has to guess why each one is there by asking questions.",
@@ -416,7 +416,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "colour_of_my_day",
   "name": "Color of My Day",
   "level": "a1",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Say a color and one word about why. Blue — sea.",
    "Each learner gives their color and their word.",
@@ -429,7 +429,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "point_and_name",
   "name": "Point and Name",
   "level": "a1",
-  "meta": "Whole class · 20 min · the room, or their room",
+  "meta": "Whole class · 10 to 15 min · the room, or their room",
   "steps": [
    "Point at five things and name them together as a class.",
    "Learners take turns pointing at something and naming it.",
@@ -442,7 +442,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "yes_no_maybe",
   "name": "Yes, No, Maybe",
   "level": "a1",
-  "meta": "Whole class · 20 min · three cards each",
+  "meta": "Whole class · 10 to 15 min · three cards each",
   "steps": [
    "Everyone holds three cards: yes, no, maybe.",
    "Ask simple questions. Do you like coffee? Do you drive?",
@@ -455,7 +455,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "two_lies_and_a_truth",
   "name": "Two Lies and a Truth",
   "level": "elem",
-  "meta": "Small groups · 20 min · paper",
+  "meta": "Small groups · 10 to 15 min · paper",
   "steps": [
    "Write three short sentences about yourself — two false, one true.",
    "Read them to your group; they ask questions and guess the true one.",
@@ -468,7 +468,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "my_weekend_in_three_pictures",
   "name": "My Weekend in Three Pictures",
   "level": "elem",
-  "meta": "Pairs · 20 min · phones or drawings",
+  "meta": "Pairs · 10 to 15 min · phones or drawings",
   "steps": [
    "Choose three photos, or draw three quick pictures, of your last weekend.",
    "Show your partner and say one sentence about each.",
@@ -481,7 +481,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "guess_my_job",
   "name": "Guess My Job",
   "level": "elem",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Mime or describe your job without naming it.",
    "The class asks yes/no questions until they get it.",
@@ -494,7 +494,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "food_i_love_food_i_hate",
   "name": "Food I Love, Food I Hate",
   "level": "elem",
-  "meta": "Mingle · 20 min · nothing",
+  "meta": "Mingle · 10 to 15 min · nothing",
   "steps": [
    "Say one food you love and one you cannot stand.",
    "Mingle and find someone who agrees with you about either.",
@@ -507,7 +507,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "classroom_survey",
   "name": "Classroom Survey",
   "level": "elem",
-  "meta": "Mingle · 20 min · a question each",
+  "meta": "Mingle · 10 to 15 min · a question each",
   "steps": [
    "Everyone writes one question they will ask the whole class.",
    "Mingle, ask everyone, keep a tally.",
@@ -520,7 +520,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "my_favourite_place",
   "name": "My Favorite Place",
   "level": "elem",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Describe a place you love without naming it. Where is it? What can you see?",
    "Your partner guesses the kind of place — beach, city, village.",
@@ -533,7 +533,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_day_in_order",
   "name": "The Day in Order",
   "level": "elem",
-  "meta": "Pairs · 20 min · slips of paper",
+  "meta": "Pairs · 10 to 15 min · slips of paper",
   "steps": [
    "Write five things you did yesterday on separate slips, out of order.",
    "Your partner puts them in order by asking questions.",
@@ -546,7 +546,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "who_is_it",
   "name": "Who Is It",
   "level": "elem",
-  "meta": "Whole class · 20 min · paper",
+  "meta": "Whole class · 10 to 15 min · paper",
   "steps": [
    "Everyone writes three sentences describing themselves — no names.",
    "Collect, shuffle, redistribute.",
@@ -559,7 +559,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "shopping_list_memory",
   "name": "Shopping List Memory",
   "level": "elem",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "I went to the market and I bought bread.",
    "Each person repeats everything before them and adds one item.",
@@ -572,7 +572,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "would_you_rather",
   "name": "Would You Rather",
   "level": "elem",
-  "meta": "Two sides of the room · 20 min · nothing",
+  "meta": "Two sides of the room · 10 to 15 min · nothing",
   "steps": [
    "Would you rather live in a city or the countryside? Move to one side.",
    "Talk to someone on your side about why.",
@@ -585,7 +585,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "find_the_fib",
   "name": "Find the Fib",
   "level": "elem",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Your group agrees three facts about one member — two true, one invented.",
    "Present them to the class as a group.",
@@ -598,7 +598,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "alphabet_race",
   "name": "Alphabet Race",
   "level": "elem",
-  "meta": "Teams · 20 min · board or shared doc",
+  "meta": "Teams · 10 to 15 min · board or shared doc",
   "steps": [
    "Give a category — food, jobs, places.",
    "Teams race to write one word for as many letters of the alphabet as they can.",
@@ -611,7 +611,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "family_in_five_words",
   "name": "Family in Five Words",
   "level": "elem",
-  "meta": "Pairs · 20 min · paper",
+  "meta": "Pairs · 10 to 15 min · paper",
   "steps": [
    "Write five words about your family. Names, jobs, places, numbers.",
    "Your partner asks questions to work out what each word means.",
@@ -624,7 +624,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "my_three_firsts",
   "name": "My Three Firsts",
   "level": "pre",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Tell your partner about your first job, your first trip abroad and your first English lesson.",
    "They ask two questions about whichever interests them most.",
@@ -637,7 +637,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "ranking_pyramid",
   "name": "Ranking Pyramid",
   "level": "pre",
-  "meta": "Pairs then fours · 20 min · a list of five",
+  "meta": "Pairs then fours · 10 to 15 min · a list of five",
   "steps": [
    "Rank five things that make a good teacher, best at the top.",
    "Compare with a partner and agree one ranking between you.",
@@ -650,7 +650,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "guess_the_photo",
   "name": "Guess the Photo",
   "level": "pre",
-  "meta": "Pairs · 20 min · phones",
+  "meta": "Pairs · 10 to 15 min · phones",
   "steps": [
    "Choose a photo on your phone but do not show it.",
    "Describe it until your partner can draw or describe it back.",
@@ -663,7 +663,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "weekend_plans_mingle",
   "name": "Weekend Plans Mingle",
   "level": "pre",
-  "meta": "Mingle · 20 min · nothing",
+  "meta": "Mingle · 10 to 15 min · nothing",
   "steps": [
    "Everyone thinks of two things they are doing this weekend.",
    "Mingle and find someone doing something similar.",
@@ -676,7 +676,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "question_dice",
   "name": "Question Dice",
   "level": "pre",
-  "meta": "Small groups · 20 min · one dice per group",
+  "meta": "Small groups · 10 to 15 min · one dice per group",
   "steps": [
    "Each number on the dice is a question type — where, when, who, why, what, how.",
    "Roll, then ask anyone in the group a question starting with that word.",
@@ -689,7 +689,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "what_happened_next",
   "name": "What Happened Next",
   "level": "pre",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Start a story about your journey to class today. Stop after one sentence.",
    "The next person adds a sentence, and so on round the room.",
@@ -702,7 +702,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "my_perfect_day",
   "name": "My Perfect Day",
   "level": "pre",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Describe your perfect day from waking up to going to bed.",
    "Your partner asks about anything they would change.",
@@ -715,7 +715,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "two_countries",
   "name": "Two Countries",
   "level": "pre",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Name three differences between where you grew up and where you live now.",
    "Your partner asks which you prefer and why.",
@@ -728,7 +728,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "advice_corner",
   "name": "Advice Corner",
   "level": "pre",
-  "meta": "Small groups · 20 min · paper",
+  "meta": "Small groups · 10 to 15 min · paper",
   "steps": [
    "Write one small problem on a slip. I always forget vocabulary.",
    "Swap slips around the group; everyone gives advice.",
@@ -741,7 +741,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "memory_lane",
   "name": "Memory Lane",
   "level": "pre",
-  "meta": "Pairs · 20 min · phones or description",
+  "meta": "Pairs · 10 to 15 min · phones or description",
   "steps": [
    "Describe a photo from your childhood, or find one on your phone.",
    "Your partner asks three questions about it.",
@@ -754,7 +754,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "would_you_ever",
   "name": "Would You Ever",
   "level": "pre",
-  "meta": "Mingle · 20 min · nothing",
+  "meta": "Mingle · 10 to 15 min · nothing",
   "steps": [
    "Think of three things you would never do. Skydiving. Eating snails.",
    "Mingle and find someone who has done one of them.",
@@ -767,7 +767,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "class_records",
   "name": "Class Records",
   "level": "pre",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Find who has traveled furthest, studied English longest, has the most siblings.",
    "Everyone asks everyone, then the class agrees each record.",
@@ -780,7 +780,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_ideal_flatmate",
   "name": "The Ideal Flatmate",
   "level": "pre",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Name four qualities of a good flatmate.",
    "Agree the four most important as a group.",
@@ -793,7 +793,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "before_and_after",
   "name": "Before and After",
   "level": "pre",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Think of one thing that changed your daily life — a job, a move, a child.",
    "Describe how life was before and how it is now.",
@@ -806,7 +806,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "job_interview_lite",
   "name": "Job Interview Lite",
   "level": "pre",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Interview your partner for a job they would hate.",
    "Three questions only, and they must answer seriously.",
@@ -819,7 +819,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "spot_the_liar",
   "name": "Spot the Liar",
   "level": "pre",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Everyone tells a short story about themselves — true or invented.",
    "The group asks three questions before voting.",
@@ -832,7 +832,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "six_things_in_the_room",
   "name": "Six Things in the Room",
   "level": "pre",
-  "meta": "Whole class · 20 min · the room",
+  "meta": "Whole class · 10 to 15 min · the room",
   "steps": [
    "Name six things in this room you would not find in a classroom at home.",
    "Compare with two other people.",
@@ -845,7 +845,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_recommendation",
   "name": "The Recommendation",
   "level": "pre",
-  "meta": "Mingle · 20 min · nothing",
+  "meta": "Mingle · 10 to 15 min · nothing",
   "steps": [
    "Think of one thing you would recommend to a visitor — a place, a dish, a habit.",
    "Mingle and collect three recommendations from others.",
@@ -858,7 +858,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "desert_island_three",
   "name": "Desert Island Three",
   "level": "inter",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Name three things you would take to a desert island and why.",
    "Groups compare and agree on the three best choices.",
@@ -871,7 +871,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_interview_swap",
   "name": "The Interview Swap",
   "level": "inter",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Interview your partner for four minutes — anything you like.",
    "Swap and be interviewed.",
@@ -884,7 +884,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "my_life_in_six_objects",
   "name": "My Life in Six Objects",
   "level": "inter",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Name six objects that tell the story of your life.",
    "Your partner asks about each one until they understand why it matters.",
@@ -897,7 +897,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "common_ground_race",
   "name": "Common Ground Race",
   "level": "inter",
-  "meta": "Small groups · 20 min · a timer",
+  "meta": "Small groups · 10 to 15 min · a timer",
   "steps": [
    "In four minutes, find as many things as you can that everyone in your group has in common.",
    "Nothing visible — not gender, age or nationality.",
@@ -910,7 +910,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "two_sides",
   "name": "Two Sides",
   "level": "inter",
-  "meta": "Two lines · 20 min · nothing",
+  "meta": "Two lines · 10 to 15 min · nothing",
   "steps": [
    "Two lines facing each other. Give a statement — homework is useless.",
    "One line argues for, one against, for ninety seconds.",
@@ -923,7 +923,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "guess_who_wrote_it",
   "name": "Guess Who Wrote It",
   "level": "inter",
-  "meta": "Whole class · 20 min · paper",
+  "meta": "Whole class · 10 to 15 min · paper",
   "steps": [
    "Everyone writes one unusual sentence about their life.",
    "Collect, shuffle, and read each aloud.",
@@ -936,7 +936,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "time_capsule",
   "name": "Time Capsule",
   "level": "inter",
-  "meta": "Small groups · 20 min · paper",
+  "meta": "Small groups · 10 to 15 min · paper",
   "steps": [
    "Your group chooses five things to put in a capsule opened in fifty years.",
    "Agree on all five — no vetoes without a reason.",
@@ -949,7 +949,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_story_of_my_name",
   "name": "The Story of My Name",
   "level": "inter",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Tell the group where your name comes from and whether you like it.",
    "Anyone with a similar story says so.",
@@ -962,7 +962,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "bucket_list_bingo",
   "name": "Bucket List Bingo",
   "level": "inter",
-  "meta": "Mingle · 20 min · a grid each",
+  "meta": "Mingle · 10 to 15 min · a grid each",
   "steps": [
    "Write six things you want to do one day in a grid.",
    "Mingle and find someone who wants the same, or has already done it.",
@@ -975,7 +975,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "fact_or_opinion",
   "name": "Fact or Opinion",
   "level": "inter",
-  "meta": "Whole class · 20 min · statement cards",
+  "meta": "Whole class · 10 to 15 min · statement cards",
   "steps": [
    "Read out a statement about the city, the language, the weather.",
    "Learners decide whether it is fact or opinion and say why.",
@@ -988,7 +988,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "speed_friending",
   "name": "Speed Friending",
   "level": "inter",
-  "meta": "Rotating pairs · 20 min · a timer",
+  "meta": "Rotating pairs · 10 to 15 min · a timer",
   "steps": [
    "Three minutes per pair. One question each, then free conversation.",
    "Rotate on the bell — five rounds.",
@@ -1001,7 +1001,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "devil_s_advocate",
   "name": "Devil’s Advocate",
   "level": "upper",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "State an opinion you genuinely hold.",
    "Your partner argues the opposite as convincingly as they can.",
@@ -1014,7 +1014,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_unpopular_opinion",
   "name": "The Unpopular Opinion",
   "level": "upper",
-  "meta": "Whole class · 20 min · nothing",
+  "meta": "Whole class · 10 to 15 min · nothing",
   "steps": [
    "Everyone offers one mild opinion they expect the room to disagree with.",
    "Anyone who agrees stands with them.",
@@ -1027,7 +1027,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "alibi",
   "name": "Alibi",
   "level": "upper",
-  "meta": "Pairs then class · 20 min · nothing",
+  "meta": "Pairs then class · 10 to 15 min · nothing",
   "steps": [
    "In pairs, invent where you both were last night. Agree the details.",
    "Separate the pair; the class questions each one alone.",
@@ -1040,7 +1040,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "six_degrees",
   "name": "Six Degrees",
   "level": "upper",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Find a connection between two people in your group in as few steps as possible.",
    "The connection must be real and explained aloud.",
@@ -1053,7 +1053,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "three_headlines",
   "name": "Three Headlines",
   "level": "upper",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Write three headlines that could describe your life so far.",
    "Your group asks about each one.",
@@ -1066,7 +1066,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "life_advice",
   "name": "Life Advice",
   "level": "upper",
-  "meta": "Mingle · 20 min · paper",
+  "meta": "Mingle · 10 to 15 min · paper",
   "steps": [
    "Write one piece of advice you were given and never took.",
    "Mingle and find someone who was given something similar.",
@@ -1079,7 +1079,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_missing_year",
   "name": "The Missing Year",
   "level": "upper",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Choose one year of your life and describe it without saying which year.",
    "Your partner works out roughly when it was and what changed.",
@@ -1092,7 +1092,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "persuade_me",
   "name": "Persuade Me",
   "level": "upper",
-  "meta": "Pairs · 20 min · a timer",
+  "meta": "Pairs · 10 to 15 min · a timer",
   "steps": [
    "Two minutes to persuade your partner that your city, food or team is better.",
    "Your partner must be genuinely persuaded or say why not.",
@@ -1105,7 +1105,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "what_would_you_change",
   "name": "What Would You Change",
   "level": "upper",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Name one thing you would change about the place you live.",
    "The group decides which change would matter most.",
@@ -1118,7 +1118,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "cultural_iceberg",
   "name": "Cultural Iceberg",
   "level": "upper",
-  "meta": "Small groups · 20 min · nothing",
+  "meta": "Small groups · 10 to 15 min · nothing",
   "steps": [
    "Name three things visitors notice about your country and three they never do.",
    "Compare across the group.",
@@ -1131,7 +1131,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "the_turning_point",
   "name": "The Turning Point",
   "level": "upper",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Describe a small decision that changed something big.",
    "Your partner asks what would have happened otherwise.",
@@ -1144,7 +1144,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "job_swap",
   "name": "Job Swap",
   "level": "upper",
-  "meta": "Pairs · 20 min · nothing",
+  "meta": "Pairs · 10 to 15 min · nothing",
   "steps": [
    "Explain your job to your partner well enough that they could do it badly.",
    "They explain it back; you correct them.",
@@ -1157,7 +1157,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "two_minute_debate",
   "name": "Two-Minute Debate",
   "level": "upper",
-  "meta": "Teams · 20 min · a timer",
+  "meta": "Teams · 10 to 15 min · a timer",
   "steps": [
    "Two teams, one motion, two minutes each way.",
    "No preparation time — the motion is announced as you start.",
@@ -1170,7 +1170,7 @@ window.CONNECT_HUB_GTKY = [
   "slug": "hypotheticals",
   "name": "Hypotheticals",
   "level": "upper",
-  "meta": "Mingle · 20 min · question cards",
+  "meta": "Mingle · 10 to 15 min · question cards",
   "steps": [
    "Take a card. If you could live in any decade, which?",
    "Ask three people, then answer it yourself.",
