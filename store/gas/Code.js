@@ -1891,7 +1891,7 @@ case 'inbox': {
                                           charge of them -- never a tutor. Name and address only. */
                                        volunteerContact: (vset.volunteerContact && vset.volunteerContact.email) ? { name: vset.volunteerContact.name || '', email: vset.volunteerContact.email } : null },
                            timetable: timetableFor_(courseRead_(course.id, 'timetable'), false),
-                           shared: (courseRead_(course.id, 'shared') || []).filter(function (x) { return x && x.to !== 'trainees' && (!vPaused || x.kind === 'note'); }) } };   /* paused: a tutor's note to the class still reaches them, the materials do not */   /* v243: what is for the trainees only is not sent */
+                           shared: (withGtkyLevels_(course.id, courseRead_(course.id, 'shared')) || []).filter(function (x) { return x && x.to !== 'trainees' && (!vPaused || x.kind === 'note'); }) } };   /* paused: a tutor's note to the class still reaches them, the materials do not */   /* v243: what is for the trainees only is not sent */
       }
       /* The course's own id rides along for a tutor: the register mints a
          volunteer's link as "<courseId>-<random>", and the browser has no
@@ -2251,6 +2251,7 @@ case 'inbox': {
       /* One row per link: sharing the same file twice is a slip, not two
          handouts, and a volunteer should not see it listed twice. */
       /* v327: what comes back is what this reader may see, the same list their next boot would give them */
+      if (item.kind === 'gtky' && !item.level && me) { try { var gl = withGtkyLevels_(course.id, [item])[0]; if (gl && gl.level) item.level = gl.level; } catch (eG) {} }
       return { shared: sharedFor_(course.id, tutor, me, courseUpdate_(course.id, 'shared', function (list) {
         var out = list.filter(function (x) { return x && !(x.url === item.url && String(x.to || '') === item.to); });   /* one row per link and audience */
         out.push(item);
@@ -5399,8 +5400,29 @@ function classOn_(set, group, date, tt) {
    (kind course or demo) that names a class now reaches a trainee only when their group had that class on the day it
    was shared, read from the same plan as the register they see (classOn_). A share for every class, a trainee's own
    handouts, and a course with no classes are as before. Tutors and the assessor see everything. */
+/* A GETTING-TO-KNOW-YOU PICK GOES TO THE CLASS IT IS FOR (Ramy, 30 Nov 2026: "I'm pretty sure that we already decided that
+   they can only share with their TP group"). He had: a trainee's lesson materials carry the class they were made for
+   (`level`, from the plan, 26 Oct) and a student sees only their own class's. The getting-to-know-you page never sent a
+   class, so every pick reached every student. A pick now names the class the trainee's group teaches from the day it is
+   for (the link's on= date, else the day it was shared), from Course admin > Classes; a pick saved before this is given
+   its class here, when it is read, so nothing stored has to be rewritten. A course with no classes is as before. */
+function gtkyLevel_(courseId, x, set, tt, groupOf) {
+  if (!x || x.kind !== 'gtky' || x.level || !set || !set.classes) return '';
+  var g = groupOf[String(x.by || '').trim().toLowerCase()]; if (!g) return '';
+  var on = (String(x.url || '').match(/[?&]on=(\d{4}-\d{2}-\d{2})/) || [])[1];
+  var day = on || (function () { var d = new Date(x.at); return isNaN(d.getTime()) ? '' : Utilities.formatDate(d, set.timeZone || 'Europe/London', 'yyyy-MM-dd'); })();
+  var k = day ? classOn_(set, g, day, tt) : null;
+  return k && k.level ? String(k.level) : '';
+}
+function withGtkyLevels_(courseId, list) {
+  if (!Array.isArray(list) || !list.some(function (x) { return x && x.kind === 'gtky' && !x.level; })) return list;
+  var set = courseRead_(courseId, 'settings') || {}; if (!set.classes) return list;
+  var tt = courseRead_(courseId, 'timetable') || {}, groupOf = {};
+  roster_(courseId).forEach(function (t) { if (t && t.name) groupOf[String(t.name).trim().toLowerCase()] = String(t.group || ''); });
+  return list.map(function (x) { var lv = gtkyLevel_(courseId, x, set, tt, groupOf); return lv ? Object.assign({}, x, { level: lv }) : x; });
+}
 function sharedFor_(courseId, staff, me, given) {
-  var list = given || courseRead_(courseId, 'shared');
+  var list = withGtkyLevels_(courseId, given || courseRead_(courseId, 'shared'));
   if (staff || !Array.isArray(list)) return list;
   var out = list.filter(function (x) { return x && x.to !== 'students' && x.kind !== 'note'; });
   if (!me || !me.group) return out;

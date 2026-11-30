@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202611302112">
+<link rel="stylesheet" href="hub-tokens.css?v=202612010022">
 <style>
   /* design_handoff_candidate_tracker (Ramy, 20 Sep 2026), with the Hub's
      colour-coded chips in the cells -- "I like the chips that you created.
@@ -374,7 +374,7 @@
   .t1 .tp.u{background:var(--a-navy); color:var(--paper);} .t1 .tp.e{border:1.5px dashed var(--sand-line); color:oklch(76% 0.01 280); font-weight:500; font-size:12px; cursor:default;}
   .asg{display:grid; grid-template-columns:repeat(var(--n, 4), minmax(0,1fr)); gap:8px;}
   .t1 .as{border-radius:10px; padding:7px 10px; display:flex; flex-direction:column; gap:1px; text-align:left; min-width:0;}
-  .t1 .as b{font-family:'Instrument Sans','Karla',sans-serif; font-size:15px; letter-spacing:.04em; font-weight:700;} .t1 .as em{font-style:normal; font-size:13px; font-weight:600; line-height:1.2; white-space:nowrap;}
+  .t1 .as b{font-family:'Instrument Sans','Karla',sans-serif; font-size:15px; letter-spacing:.04em; font-weight:700;} .t1 .as em{font-style:normal; font-size:13px; font-weight:600; line-height:1.2; white-space:normal; text-wrap:balance; overflow-wrap:break-word;}
   .t1 .as b{display:flex; align-items:center; gap:7px;}
   .t1 .as .dmtag{font-size:10px; letter-spacing:.08em; font-weight:700; line-height:1; padding:3px 5px 2px; border-radius:4px; border:1.2px solid currentColor; opacity:.78;}
   /* THE TP HOVER BOX (26 Nov 2026, Ramy: "a small box that opens when you
@@ -404,7 +404,7 @@
   @media (max-width:560px){ .asg{grid-template-columns:repeat(2, minmax(0,1fr));} }
   @media print{ .filters{display:none;} .t1-row{border:1px solid #ddd; break-inside:avoid;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202611302112">
+<link rel="stylesheet" href="hub-house.css?v=202612010022">
 </head>
 <body>
 <div class="page">
@@ -434,15 +434,15 @@
   </div>
   <div id="detail"></div>
 </div>
-<script src="hub-due.js?v=202611302112"></script>
-<script src="hub-shared.js?v=202611302112"></script>
-<script src="hub-rotation.js?v=202611302112"></script>
-<script src="assignment-defaults.js?v=202611302112"></script>
-<script src="hub-tracker.js?v=202611302112"></script>
-<script src="hub-store.js?v=202611302112"></script>
-<script src="hub-say.js?v=202611302112"></script>
-<script src="hub-sync.js?v=202611302112"></script>
-<script src="hub-notebook.js?v=202611302112"></script>
+<script src="hub-due.js?v=202612010022"></script>
+<script src="hub-shared.js?v=202612010022"></script>
+<script src="hub-rotation.js?v=202612010022"></script>
+<script src="assignment-defaults.js?v=202612010022"></script>
+<script src="hub-tracker.js?v=202612010022"></script>
+<script src="hub-store.js?v=202612010022"></script>
+<script src="hub-say.js?v=202612010022"></script>
+<script src="hub-sync.js?v=202612010022"></script>
+<script src="hub-notebook.js?v=202612010022"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const ROSTER_KEY = 'connect_roster_v1';
@@ -711,7 +711,10 @@ const toSign = p => [1, 2, 3].filter(n => { const s = stageOf5(p, n); return s &
 const needsLook = p => !ME && (atRisk(p) || TPS.some(t => p.tps[t.key].g === 'NOTSTD') || ASSN.some(a => { const st = dueChip(p, a.key, p.asg[a.key]) || A_STATE[p.asg[a.key].code] || A_STATE['']; return st.cls === 'wrong'; }));
 function asgBox(p, a){
   const s = p.asg[a.key], st = dueChip(p, a.key, s) || A_STATE[s.code] || A_STATE[''];
-  const W = { PASS: ['Pass', 'pass'], RES: ['Pass, second try', 'pass'], WAIT: [ME ? 'Handed in' : 'To mark', 'mark'], WAIT2: [ME ? 'Handed in again' : 'To mark, second try', 'mark'],
+  /* TO RESUBMIT AND RESUB TO MARK (Ramy, 1 Dec 2026: "LSRT to mark second ... is cut because it's a long sentence ... we
+     want to clarify the difference between that they should resubmit and that this is the resubmission"). His words: Resubmit stays (waiting for the trainee) and the resubmission that is in reads
+     Resub to mark. A word that does not fit the box goes onto a second line, never cut off. */
+  const W = { PASS: ['Pass', 'pass'], RES: ['Pass, second try', 'pass'], WAIT: [ME ? 'Handed in' : 'To mark', 'mark'], WAIT2: [ME ? 'Handed in again' : 'Resub to mark', 'mark'],
     FAILRES: ['Resubmit', 'resub'], UNMARKED: ['Sent back', 'resub'], FAIL: ['Fail', 'fail'] };
   let w = W[s.code];
   if (st === A_STATE.RESLATE) w = ['Resubmit, late', 'late'];
@@ -964,7 +967,7 @@ function renderDetail(all){
 /* AT A GLANCE: the second view, read only (see .vsw in the styles). */
 let VIEW = !ME && location.hash === '#glance' ? 'g' : 't';
 const GL_LETTER = { STD: ['s', 'S'], ABOVE: ['a', 'S+'], NOTSTD: ['n', 'N'] };
-const GL_AW = { PASS: ['pass', 'Pass'], RES: ['pass', 'Pass, second try'], WAIT: ['mark', 'To mark'], WAIT2: ['mark', 'To mark again'], FAILRES: ['res', 'Resubmit'], UNMARKED: ['res', 'Sent back'], FAIL: ['fail', 'Fail'] };
+const GL_AW = { PASS: ['pass', 'Pass'], RES: ['pass', 'Pass, second try'], WAIT: ['mark', 'To mark'], WAIT2: ['mark', 'Resub to mark'], FAILRES: ['res', 'Resubmit'], UNMARKED: ['res', 'Sent back'], FAIL: ['fail', 'Fail'] };
 const GL_SW = { STD: ['pass', 'To standard'], ABOVE: ['ab', 'Above standard'], NOTSTD: ['fail', 'Not to standard'], GIVEN: ['given', 'Returned'] };
 function renderGlance(all){
   const box = $('glance');
