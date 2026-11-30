@@ -512,7 +512,8 @@
         note('tutor', text);
         if (/^(stop|stop it|never ?mind|cancel( that)?|that'?s (all|enough))[.!]?$/i.test(text)) { end(); play(line('okay')); return; }
         show('thinking');
-        fillTimer = setTimeout(function(){ if (my === turn) filler(); }, 700);          /* only if the answer is slow */
+        /* no word while it thinks (Ramy, 30 Nov 2026: "is it always going to be sure? ... sounds like it's not really
+           listening"): the caption says One moment, and the next thing heard is the answer */
         var rep = ask('said', text);
         rep.head.then(function(j){
           clearTimeout(fillTimer);
@@ -585,9 +586,14 @@
         var rep = line(name);
         return rep.head.then(function(head){ if (!head) delete lines[name]; return play(head ? rep : null); }).then(function(ok){ setTimeout(function(){ if (!task && !speaking) caption(''); }, 5000); return ok; });
       };
-      var nudgeSoon = function(){
+      /* HELP LISTENS FIRST (Ramy, 30 Nov 2026: "If I press on help and I start talking, it should not also start talking
+         ... we're just talking over each other"). A press only listens. If nothing is said for a few seconds it says
+         what it is for, once: four seconds after the first press, seven after a later one. */
+      var nudgeSoon = function(first){
         clearTimeout(nudgeTimer); var at = turn;
-        nudgeTimer = setTimeout(function(){ if (turn !== at || task || speaking || hearing || !voice) return; sayLine('more', 'How can I help?').then(function(){ listen(); }); }, 7000);
+        if (first) line('hi');                                                       /* fetched now, so it is ready if needed */
+        nudgeTimer = setTimeout(function(){ if (turn !== at || task || speaking || hearing || !voice) return;
+          (first ? sayLine('hi', 'Hi. Ask me how to do anything on this page.') : sayLine('more', 'How can I help?')).then(function(){ if (off) { lost(); return; } listen(); }); }, first ? 4000 : 7000);
       };
       btn.addEventListener('mousedown', function(e){ e.preventDefault(); });        /* the cursor stays in the box being written */
       btn.addEventListener('click', function(){
@@ -597,8 +603,8 @@
         off = false; voice = true; lastActive = Date.now(); turn++; hush();          /* idle or speaking: stop talking and listen */
         /* The first press says what it is for; after that it just listens. If nothing is said for a few seconds
            it asks once (someone who presses it and does not know what to do). */
-        if (!greeted) { greeted = true; FILL.slice(0, 2).forEach(function(n){ line(n); }); sayLine('hi', 'Hi. Ask me how to do anything on this page.').then(function(){ if (off) { lost(); return; } listen(); nudgeSoon(); }); return; }
-        listen(); nudgeSoon();
+        var first = !greeted; greeted = true;
+        listen(); nudgeSoon(first);
       });
       q('#hubHelpEnd').addEventListener('click', function(){ turn++; hush(); voice = false; end(); });
       /* A step that reloads the page ends the walk there. One written line says where things stand afterwards. */

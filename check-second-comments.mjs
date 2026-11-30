@@ -136,7 +136,24 @@ if (await del.count()) { await del.first().click(); await selin.page.waitForTime
 mine('Selin Yilmaz').length === 0 ? ok('deleting it takes it off the store') : bad('still there after delete');
 const r3 = await comment(olivia.page, 'And here.');
 mine('Selin Yilmaz').length === 0 ? ok('the 1st marker\'s old tab does not bring it back') : bad('it came back: ' + r3);
-const errs = [...olivia.errs, ...selin.errs];
+/* 4: the 1st marker asks for double marking; the other tutor's dashboard says so */
+await olivia.page.reload(); await olivia.page.waitForTimeout(2500);
+await olivia.page.click('#mknMore'); await olivia.page.waitForTimeout(300);
+const askBtn = olivia.page.locator('[data-mknmenu="ask"]');
+if (await askBtn.count()) { await askBtn.click(); await olivia.page.waitForTimeout(3500); } else bad('no Ask for double marking in More');
+(STORE[TOK][key].markers.askSecond || {}).by === 'Olivia Hart' ? ok('asking is on the store, with who asked') : bad('store markers: ' + JSON.stringify(STORE[TOK][key].markers));
+/Double marking asked/.test(await olivia.page.evaluate(() => document.body.innerText)) ? ok('the 1st marker\'s page says Double marking asked') : bad('no pill on the 1st marker\'s page');
+const dash = await open('Selin Yilmaz', null, '5_tutor_dashboard.html#assignments');
+const dt = await dash.page.evaluate(() => document.body.innerText);
+/To double-mark/i.test(dt) ? ok('the other tutor\'s dashboard says To double-mark') : bad('dashboard: ' + dt.replace(/\s+/g, ' ').slice(0, 300));
+await dash.page.evaluate(() => { const e = [...document.querySelectorAll('.trc')].find(x => /To double-mark/.test(x.textContent)); if (e) e.scrollIntoView({ block: 'center' }); }); await dash.page.waitForTimeout(500);
+await dash.page.screenshot({ path: join(HERE, '../c2-dash-' + WIDTH + '.png') });
+const odash = await open('Olivia Hart', null, '5_tutor_dashboard.html#assignments');
+/To double-mark/i.test(await odash.page.evaluate(() => document.body.innerText)) ? bad('the 1st marker is asked to double-mark their own script') : ok('the 1st marker is not asked');
+const selin2 = await open('Selin Yilmaz');   /* a page opened after the asking */
+await selin2.page.screenshot({ path: join(HERE, '../c2-asked-' + WIDTH + '.png') });
+/Double marking asked · not signed/.test(await selin2.page.evaluate(() => document.body.innerText)) ? ok('the second marker\'s page says it was asked') : bad('no asked pill on the second marker\'s page');
+const errs = [...olivia.errs, ...selin.errs, ...dash.errs, ...odash.errs];
 errs.length ? bad('page errors: ' + errs.join(' / ')) : ok('no page errors');
 await browser.close(); srv.close();
 console.log(fails.length ? `\n${fails.length} failed.` : '\nAll passed.');

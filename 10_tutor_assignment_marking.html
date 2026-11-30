@@ -13,7 +13,7 @@
 <title>Connect Lite — Mark assignment</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Sans:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202611301137">
+<link rel="stylesheet" href="hub-tokens.css?v=202611301155">
 <style>
   *{box-sizing:border-box;}
   a{color:var(--teal);} a:hover{color:oklch(30% 0.06 195);}
@@ -527,7 +527,7 @@
   @media (prefers-reduced-motion:reduce){ body.mkn .mkn-panel, body.mkn .mkn-panel.open{transition:none;} }
   @media print{ #mknFoot, #mknScrim, .mkn-phead{display:none !important;} body.mkn .mkn-panel{position:static !important; transform:none !important; visibility:visible !important; max-height:none !important; box-shadow:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202611301137">
+<link rel="stylesheet" href="hub-house.css?v=202611301155">
 </head>
 <body class="hub-assign hub-paper">
 <div class="board">
@@ -536,18 +536,18 @@
 <div class="picker" id="picker"></div>
   <div id="app"></div>
 </div>
-<script src="assignment-defaults.js?v=202611301137"></script>
-<script src="assignment-history.js?v=202611301137"></script>
-<script src="hub-exchange.js?v=202611301137"></script>
-<script src="hub-docx.js?v=202611301137"></script>
-<script src="hub-marking.js?v=202611301137"></script>
-<script src="hub-due.js?v=202611301137"></script>
-<script src="hub-shared.js?v=202611301137"></script>
-<script src="hub-store.js?v=202611301137"></script>
-<script src="hub-say.js?v=202611301137"></script>
-<script src="hub-sync.js?v=202611301137"></script>
-<script src="hub-notebook.js?v=202611301137"></script>
-<script src="fol-interview.js?v=202611301137"></script>
+<script src="assignment-defaults.js?v=202611301155"></script>
+<script src="assignment-history.js?v=202611301155"></script>
+<script src="hub-exchange.js?v=202611301155"></script>
+<script src="hub-docx.js?v=202611301155"></script>
+<script src="hub-marking.js?v=202611301155"></script>
+<script src="hub-due.js?v=202611301155"></script>
+<script src="hub-shared.js?v=202611301155"></script>
+<script src="hub-store.js?v=202611301155"></script>
+<script src="hub-say.js?v=202611301155"></script>
+<script src="hub-sync.js?v=202611301155"></script>
+<script src="hub-notebook.js?v=202611301155"></script>
+<script src="fol-interview.js?v=202611301155"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. A trainee or an
    assessor who reached this page got the whole editable feedback form, grade
@@ -1976,7 +1976,8 @@ function mknPillsHTML(st){
   const s2 = st.s2;
   if (s2.signed) out.push(pill('2nd marker · ' + esc(s2.by) + (s2.at ? ' · ' + esc(mknWhen(s2.at, false, true)) : ''), '', true));
   else if (s2.typedName) out.push(pill('2nd marker · ' + esc(s2.by), '', true));
-  else if (s2.canSign) out.push('<button type="button" class="mkn-pill is-dash" id="mknToSecond">2nd marker · not signed</button>');
+  else if (s2.canSign) out.push('<button type="button" class="mkn-pill is-dash" id="mknToSecond">' + (mknAsked(sub) ? 'Double marking asked · not signed' : '2nd marker · not signed') + '</button>');
+  else if (mknAsked(sub)) out.push(pill('Double marking asked', '', true));
   const marker = out.splice(lead);
   /* WHAT NEEDS A LOOK COMES FIRST (24 Nov 2026, a reviewer's finding). On a laptop the pills that did not fit slid out
      of sight at the right, and those were the ones that flag something: Requirements, own work to look at. So the
@@ -2109,6 +2110,10 @@ function mknMoreHTML(st){
     groups[1].push(row('id="xCopy"', 'Copy the work', 'To read or mark it elsewhere'));
     groups[1].push(row('data-mknmenu="bring"', 'Bring comments back', 'Paste them, or a Word file'));
   }
+  /* ASK FOR DOUBLE MARKING (Ramy, 30 Nov 2026). The 1st marker chooses the scripts; the other tutor sees each one on
+     their dashboard as To double-mark until it is signed. Not on the second marker's page, and not once it is signed. */
+  if (!(st.s2 && (st.s2.view || st.s2.signed)) && (sub.stage === 'closed' || (st.marking && st.allMarked)))
+    groups[1].push(mknAsked(sub) ? row('data-mknmenu="unask"', 'Take back the double marking', 'It was asked for') : row('data-mknmenu="ask"', 'Ask for double marking', 'The other tutor sees it on their dashboard'));
   /* on a closed script the print is in the panel, one door for one thing (24 Nov 2026); the second marker's page has no such panel */
   if (sub.stage !== 'draft' && (sub.stage !== 'closed' || (st.s2 && st.s2.view))) groups[1].push(`<a role="menuitem" class="mkn-mi" id="mknPrint" href="11_assignment_record.html?trainee=${encodeURIComponent(TRAINEE_ID)}&a=${encodeURIComponent(CURRENT)}" target="_blank" rel="noopener"><b>Print / Save as PDF</b></a>`);
   if (CURRENT !== 'a5') {
@@ -2116,6 +2121,16 @@ function mknMoreHTML(st){
     else if (SUBS.a5 && SUBS.a5.stage === 'draft') groups[2].push(row('id="a5WithdrawBtn"', 'Withdraw Assignment 5', 'It is set, and nothing is submitted for it', 'is-brick'));
   }
   return groups.filter(g => g.length).map(g => g.join('')).join('<hr>');
+}
+function mknAsked(sub){ return !!(sub && sub.markers && sub.markers.askSecond); }
+/* the 1st marker's own write, like the 1st marker pill: the name of who asked and when, or nothing */
+function mknAskSecond(on){
+  const sub = subFor(CURRENT), me = mknTutor();
+  if (on && mknNoName(me)) { mknAskName(false); return; }
+  sub.markers = Object.assign({ first: '', second: '', doubleMarked: false }, sub.markers || {});
+  if (on) { sub.markers.askSecond = { by: me, at: new Date().toISOString() }; if (!String(sub.markers.first || '').trim()) sub.markers.first = me; }
+  else delete sub.markers.askSecond;
+  saveSubs(); render();
 }
 function mknMenuShow(on){
   const m = $('mknMenu'), b = $('mknMore'); if (!m || !b) return;
@@ -2194,6 +2209,7 @@ document.addEventListener('click', e => {
     else if (what === 'preview') mknPreviewOpen();
     else if (what === 'time') mknTimeSheet();
     else if (what === 'bring') mknBringOpen();
+    else if (what === 'ask' || what === 'unask') mknAskSecond(what === 'ask');
     else if (mi.id === 'a5SetBtn') mknA5Set();
     else if (mi.id === 'a5WithdrawBtn') mknA5Withdraw();
     return;
