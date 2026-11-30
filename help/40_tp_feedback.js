@@ -17,7 +17,16 @@ HubHelpGuides.add('40_tp_feedback', function(h){
     try { var s = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}; String(s.tutorNames || '').split(/[,;\n]/).forEach(function(n){ out.push(n); }); } catch (e) {}
     return out.filter(Boolean);
   };
+  var cardsOn = function(){ return !!h.firstSeen('#each .tr'); };
   var guide = {
+    run_feedback: { for: 'Run the oral feedback for a TP from start to finish (how do I give oral feedback, how do I use this page, where do I start, what do I do here, take me through the feedback talk).', avail: has('.tl button'), steps: [
+      { text: { desktop: 'Nobody in this group taught on this day. Press the other group, beside the title, or another TP on the line under the title.', phone: 'Nobody in this group taught on this day. Press the other group, under the title, or another TP on the line of numbers.' },
+        aim: function(){ return h.firstSeen('.tabs button[data-group][aria-pressed="false"]') || h.firstSeen('.tl button:not(.today)'); }, snap: title, ok: function(s){ return title() !== s; }, skip: cardsOn },
+      { text: 'Start with step 1, the activity for the whole group. Do its three steps with the group. Then say next, or click the activity.', aim: '#activity', done: { click: '#activity' }, settle: true, skip: { not: { shown: '#activity' } } },
+      { text: 'Then step 2, a card for each trainee who taught. On each card, say What worked first, then To work on. Then say next, or click the first trainee\'s name.', aim: '#each .tr .tf-head', done: { click: '#each .tr .tf-head' }, settle: true, skip: { not: { shown: '#each .tr' } } },
+      { text: 'Under those, Action points from earlier TPs is what to ask about: was it better today? Then say next, or click that point.', aim: '#each .tr .ap', done: { click: '#each .tr .ap' }, settle: true, skip: { not: { shown: '#each .tr .ap' } } }
+    ], end: function(){ return cardsOn() ? 'That is the talk, card by card. To put a point in your own words, click its box. For a game, look under Or play a game, at the foot. Nothing here reaches the trainees.'
+      : 'When the page shows a day with trainees who taught, step 1 is the activity and step 2 is their cards. Ask me again there.'; } },
     other_tp: { for: 'Open the oral feedback for another TP (an earlier lesson, the next TP, go back a day).', avail: { count: '.tl button', min: 2 }, steps: [
       { text: { desktop: 'Press the TP you want on the line of TPs under the title.', phone: 'Press the number of the TP you want, on the line of numbers under the title.' },
         aim: '.tl button:not(.today)', snap: title, ok: function(s){ return title() !== s; } }
@@ -58,6 +67,11 @@ HubHelpGuides.add('40_tp_feedback', function(h){
     ], end: 'The timetable opens. Help is on that page too.' }
   };
   var facts = [
+    'This page is for the talk with the group after a TP. The order is on the page: step 1, the activity for the whole group, then step 2, one card for each trainee who taught, What worked first and then To work on. The games at the foot are extra.',
+    function(){ return q('#each .empty-group') ? 'Nobody in the group on the page taught on this day, so there is no activity and there are no cards. The other group, beside the title, or another TP on the line under the title, shows a day with cards.' : ''; },
+    'The written TP feedback is not written, graded or returned on this page. That is done on the TP feedback form: on the tutor dashboard, press Write feedback on the trainee\'s row. This page only reads it.',
+    'There is nothing to send, submit or finish on this page. It is a tutor\'s notes for the talk. The trainees read the written TP feedback once it is returned.',
+    'The handover for the next tutor is not written here. It is on the Handover page, opened from the tutor dashboard.',
     'Everything on the cards comes from the written TP feedback: the strengths, the action points and the grade. Nothing on them is made up by Lite.',
     'Trainees never see this page.',
     'Step 1 is the activity for the whole group. Step 2 is one card for each trainee who taught, in the order they taught. The trainees who only observed are named under step 2.',

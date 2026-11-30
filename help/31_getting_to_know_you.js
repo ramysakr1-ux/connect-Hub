@@ -33,7 +33,7 @@ HubHelpGuides.add('31_getting_to_know_you', function(h){
 
   /* ---- the trainee: the activities --------------------------------------------------------------------------- */
   var tGuide = {
-    pick: { for: 'Pick a getting-to-know-you activity (choose one of the three).', avail: { exists: '[data-pick], [data-band]:not(.on)' }, steps: [
+    pick: { for: 'Pick my getting-to-know-you activity from start to finish (how do I choose an activity, how do I pick one, what do I do here, where do I start, choose one of the three).', avail: { exists: '[data-pick], [data-band]:not(.on)' }, steps: [
       { text: 'Press the level of your students, under the title: Beginner and elementary, or Pre-intermediate and above.', aim: '[data-band]', done: { exists: '[data-pick], .act.chosen' }, skip: { exists: '.act' } },
       { text: 'Read the three, then press Pick this one under the one you want.', aim: '[data-pick]:not([disabled])',
         done: function(){ return picked() || note(/^Not picked|missing/); } }
@@ -47,6 +47,18 @@ HubHelpGuides.add('31_getting_to_know_you', function(h){
     level: level, switch_view: switchView,
 
     /* ---- the trainee: the interview --------------------------------------------------------------------------- */
+    interview: { for: 'Do the student interview from start to finish (how do I interview a student, how does this work, where do I start: choose a student, record the chat, write the answers, note what I heard).',
+      avail: function(){ return ivOn() && (!!who() || canChoose()); }, steps: [
+      chooseFirst,
+      { text: 'Ask the student if you may record. Then press Record, under Record your chat.', aim: '#recStart', done: { any: [{ exists: '#recStop' }, { exists: '#recSave' }, { text: '#recMsg', has: 'microphone' }, { text: '#recMsg', has: 'cannot record' }] }, skip: { not: { exists: '#recStart' } } },
+      { text: 'Ask the questions on the page. Press Stop recording when the chat is over.', aim: '#recStop', done: { not: { exists: '#recStop' } }, skip: { not: { exists: '#recStop' } } },
+      { text: 'Press Save the recording. It goes to your TP group and your tutors.', aim: '#recSave', skip: { not: { exists: '#recSave, #recBusy' } },
+        done: function(){ var m = ((q('#recMsg') || {}).textContent || '').trim(); return /^(Saved|Not saved|This recording is)/.test(m) || !!q('#recRefit') || (!q('#recSave') && !q('#recBusy')); } },
+      { text: 'Write what the student said in the box under each question, in their own words.', aim: function(){ var a = h.active(); return a && a.matches && a.matches('textarea[data-q]') ? a : q('textarea[data-q]'); }, done: { typed: 'textarea[data-q]', min: 6 }, settle: true,
+        skip: { not: { exists: 'textarea[data-q]' } } },
+      { text: 'Under What you heard, write one mistake in the Grammar box or the Pronunciation box, in the student\'s own words. Press Enter for the next one.', aim: function(){ var a = h.active(); return a && a.matches && a.matches('textarea.hv') ? a : q('#hvG'); },
+        done: { typed: 'textarea.hv', min: 6 }, settle: true, skip: { not: { exists: 'textarea.hv' } } }
+    ], end: 'That is the interview. It all saves by itself and goes to your TP group and your tutors. There is nothing to submit.' },
     choose_student: { for: 'Choose a student to interview (pick a volunteer student, claim one).', avail: { exists: '.iv-stus .stu:not([disabled]):not(.s-yours)' }, steps: [
       { text: 'Tap a student marked Free, under Choose your student.', aim: '.iv-stus .stu.s-free, .iv-stus .stu.s-join', snap: who, ok: function(s){ var w = who(); return (!!w && w !== s) || !!q('.iv-msg'); } }
     ], end: function(){ return q('.iv-msg') ? 'That did not go. The line under Choose your student says why.' : 'They are yours now: nobody else can choose them.'; } },
@@ -87,6 +99,10 @@ HubHelpGuides.add('31_getting_to_know_you', function(h){
     back: back
   };
   var tFacts = [
+    function(){ return viewNow() === 'interview' ? 'What to do here, in order: tap your student, record the chat if the page offers it, write what they said under the questions, then note the mistakes you heard. It all saves by itself.'
+      : picked() ? 'You have done what this page asks: your activity is picked. Its steps are on the page, to read before you meet your students.'
+      : 'What to do here: choose the level of your students if the page asks, read the three activities, and press Pick this one under the one you want. That is the whole job.'; },
+    'There is nothing to submit or hand in on this page. A pick is saved when Pick this one is pressed, and the interview saves as it is typed.',
     function(){ var v = viewNow(); return v === 'interview' ? 'This course runs its getting to know you as a student interview, for Focus on the Learner.' : 'Getting to know you is one short activity with your students, after the demonstration lesson. It is unassessed, with no tutor in the room.'; },
     function(){ return q('.fmt') ? 'This course has both: Student interview and Activities, under the title, switch between them.' : ''; },
     'The activities: you are offered three for the level you teach. Read them and pick one. That is all you need to do before day one.',
@@ -126,16 +142,18 @@ HubHelpGuides.add('31_getting_to_know_you', function(h){
     back: back
   };
   var staffFacts = function(role){ return [
+    'For ' + (role === 'assessor' ? 'the assessor' : 'a tutor') + ' this page is to read. Getting to know you is unassessed: there is nothing to mark, release or fill in here.',
+    'There is no next step on this page for ' + (role === 'assessor' ? 'the assessor' : 'a tutor') + ': it is only read. What to do next, and where to go next: press ' + (role === 'assessor' ? 'Back to the assessor pack' : 'Back') + ', at the top left, when you have read it.',
     function(){ var v = viewNow(); return v === 'pool' ? 'This is the interview pool: what the trainees heard in their student interviews, by TP group, with who heard it.' : v === 'interview' ? 'This is the student interview as the tutors see it: who interviewed whom, the pool, and the eight questions.' : 'This is the bank of getting-to-know-you activities, for the trainees\' first meeting with the students.'; },
     'Each TP group sees only its own pool. The tutors see them all.',
-    'Each trainee\'s own interview is in their portfolio.',
+    'One trainee\'s own interview is not on this page. It is in that trainee\'s portfolio, with its recordings and transcripts.',
     'The format is set on Course admin, in Getting to know the students: An activity, An interview, or Either: the trainee chooses.',
     'With the activities, each trainee is offered three for the level they teach and picks one. The pick lands on their portfolio and on the shelf.',
     'Who picked what, above the activities, lists each trainee\'s pick by group. Trainees never see it.',
     'The level buttons show the activities for each level: Beginner and elementary, or Pre-intermediate and above.',
     'The bank of activities opens from TP points. This page opened on its own shows the interview pool.',
     function(){ return q('.act') ? '' : 'Who picked which activity is on the bank of activities, in Who picked what. It opens from TP points.'; },
-    'Listen, beside a recording in the pool or in the interviews, plays it.',
+    function(){ return q('[data-play]') ? 'To listen to an interview, press Listen, beside its recording in the pool or in the interviews. It plays under the button.' : 'To listen to an interview, press Listen, beside its recording. No recording is on this page yet, so there is nothing to play today.'; },
     role === 'assessor' ? 'Nothing on this page can be changed by the assessor.' : 'The trainees pick and interview on their own links. A tutor reads here and changes nothing.',
     role === 'assessor' ? 'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.' : /view=bank/.test(location.search) ? 'Back, at the top left, goes to TP points.' : 'Back, at the top left, goes to the tutor dashboard.'
   ]; };

@@ -7,7 +7,7 @@ HubHelpGuides.add('15_course_record', function(h){
   var tutor = {
     about: 'the "Course record": the whole course as one printable document for the center to keep, with every trainee\'s CELTA 5 summary, their returned TP records and their written assignments',
     guide: {
-      print: { for: 'Print the whole course record, or save it as one PDF (keep a copy of the course, archive it).',
+      print: { for: 'Save the whole course as one PDF, or print it: the one job of this page (how do I save the course, keep a copy, download everything, archive it, what do I do here).',
         steps: [
           { text: 'Press Print / Save as PDF, at the very bottom of the page, after the last trainee.', aim: '#printBtn', done: { click: '#printBtn' } }
         ], end: 'In the print window, choose Save as PDF as the printer to keep one file of the whole course.' },
@@ -31,7 +31,12 @@ HubHelpGuides.add('15_course_record', function(h){
       'Only tutors can open this page. A trainee\'s link and the assessor\'s link are turned away.',
       'To keep it as a file, press Print / Save as PDF and choose Save as PDF as the printer.',
       'The Print / Save as PDF button is at the very bottom of the page, after the last trainee.',
-      'Each trainee\'s section starts with their name in large letters, their group, and how many TPs and assignments they have.'
+      'Each trainee\'s section starts with their name in large letters, their group, and how many TPs and assignments they have.',
+      'What to do here, and what is next: this page has one job, keeping the whole course as one file. Scroll through it to check it, then press Print / Save as PDF at the very bottom and choose Save as PDF. After that, nothing more is done here.',
+      'It shows the course as it stands now. For a newer copy later, open the page again and save it again.',
+      'Marks, feedback and grades are not written or changed here. Each is written on its own page, which opens from the tutor dashboard.',
+      'To save just one trainee: that is not done on this page, which always saves everyone. It is done on the assessor pack: press Open portfolio beside the trainee, then Print / Save as PDF there.',
+      function(){ return q('#doc > p.nothing') ? 'Right now the page has no trainees to show, so there is nothing to save yet.' : ''; }
     ],
     tips: [
       { id: 'cr-find', text: 'Find on the page (Command or Control and F) with a trainee\'s name jumps straight to their section.' },

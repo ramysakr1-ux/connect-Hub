@@ -14,7 +14,7 @@ HubHelpGuides.add('39_reading', function(h){
     family: { for: 'Jump to one family of words in the glossary, such as Pronunciation or The four skills.', avail: { shown: '.famnav a' }, steps: [
       { text: 'Press a family name, under Find a word.', aim: '.famnav a', done: { click: '.famnav a' } }
     ], end: 'That family is at the top of the screen.' },
-    open_glossary: { for: 'Open The CELTA glossary (the words used on the course, terms, definitions, a dictionary).', avail: { exists: link('glossary') }, steps: [
+    open_glossary: { for: 'Open The CELTA glossary (how do I look up a word, what does a term mean, the words used on the course, definitions, a dictionary).', avail: { exists: link('glossary') }, steps: [
       { text: 'Press The CELTA glossary, under the title.', aim: link('glossary'), done: { url: 'doc=glossary' } }
     ], end: 'The glossary is open. Help is on that page too.' },
     open_succeed: { for: 'Open How to succeed on the CELTA (tips, habits, advice for the course).', avail: { exists: link('succeed') }, steps: [
@@ -28,6 +28,8 @@ HubHelpGuides.add('39_reading', function(h){
     ], end: 'Help is on the next page too.' }
   };
   var shared = [
+    function(){ return 'What to do here: read. There is nothing to fill in, tick as read, submit or send, and there is no test on the readings. Nothing comes next: when you have read, press ' + (h.who === 'assessor' ? 'Back to the assessor pack' : 'Back') + ', at the top left.'; },
+    function(){ return h.who === 'trainee' ? '' : 'For ' + (h.who === 'assessor' ? 'the assessor' : 'a tutor') + ' there is nothing to do on this page. It is the trainees\' reading, open to read: what they are told about the course and its words.'; },
     'This page is something to read. Nothing on it is written, kept or sent.',
     'There are two readings on every course: How to succeed on the CELTA and The CELTA glossary. An online course has a third, The online room.',
     'The other readings are the buttons under the title. The CELTA glossary is one of them when another reading is open.',
@@ -49,7 +51,7 @@ HubHelpGuides.add('39_reading', function(h){
     trainee: { about: 'the "Something to read" page: How to succeed on the CELTA, The CELTA glossary, and on an online course The online room. A trainee reads it before the course and keeps it in Course resources', guide: walks, screen: screen, tips: tips('rd-t'),
       facts: shared.concat(['Before day one the readings are on the welcome card on your home. From day one they are in Course resources.', 'Back, at the top left, goes to your home page.']) },
     tutor: { about: 'the trainees\' "Something to read" page: How to succeed on the CELTA, The CELTA glossary, and on an online course The online room', guide: walks, screen: screen, tips: tips('rd-tu'),
-      facts: shared.concat(['The trainees see the same words. The readings are the same on every course.', 'Back, at the top left, goes to the tutor dashboard.']) },
+      facts: shared.concat(['The trainees see the same words. The readings are the same on every course.', 'The trainees open the readings from the welcome card on their home before day one, and from Course resources after. Nothing needs sending to them.', 'Back, at the top left, goes to the tutor dashboard.']) },
     assessor: { about: 'the trainees\' "Something to read" page: How to succeed on the CELTA, The CELTA glossary, and on an online course The online room', guide: walks, screen: screen, tips: tips('rd-a'),
       facts: shared.concat(['The trainees see the same words. The readings are the same on every course.', 'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.']) }
   };

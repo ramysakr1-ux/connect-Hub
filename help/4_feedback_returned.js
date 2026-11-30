@@ -12,7 +12,7 @@ HubHelpGuides.add('4_feedback_returned', function(h){
   var backLabel = function(){ var b = h.firstSeen('a.back'); return b ? String(b.textContent || '').trim() || 'Back' : 'Back'; };
   var envelope = { text: 'Press the envelope, in the middle of the page. It opens, and the feedback comes out of it.', aim: '#fv2Open',
     done: gone, skip: function(){ return !sealedNew(); } };
-  var openWalk = { for: 'Open the feedback that has just come back (the envelope, read my feedback, open it).', avail: sealedNew, steps: [
+  var openWalk = { for: 'Open and read the feedback that has just come back (how do I read my feedback, see my feedback, see my grade, open the envelope).', avail: sealedNew, steps: [
     { text: 'Press the envelope, in the middle of the page.', aim: '#fv2Open', done: { click: '#fv2Open' } }
   ], end: 'It opens in a moment. The grade and the starred points come first, then the whole feedback.' };
   var earlierWalk = { for: 'Read an earlier teaching practice (an older TP, the last one, TP1).', avail: { exists: '.earlier-fold' }, steps: [
@@ -24,7 +24,7 @@ HubHelpGuides.add('4_feedback_returned', function(h){
     { text: 'Press the TP you want, beside Earlier TPs. Each one shows its number and date.', aim: '.tp-index a', done: { click: '.tp-index a' } }
   ], end: 'It opens at that TP.' };
   /* While the new feedback is still in its envelope, the page hides every TP, the print too: open it first. */
-  var printWalk = { for: 'Print the record, or save it as a PDF to keep (download it).', avail: { exists: '#printBtn' }, steps: [
+  var printWalk = { for: 'Print the record, or save it as a PDF (how do I keep a copy of my feedback, download it, save it).', avail: { exists: '#printBtn' }, steps: [
     envelope,
     { text: 'Press Print / Save as PDF, under the feedback, at the bottom of the page.', aim: '#printBtn', done: { click: '#printBtn' } }
   ], end: 'In the print window, choose Save as PDF as the printer to keep a file. Every TP on the page prints, the folded ones too.' };
@@ -40,6 +40,7 @@ HubHelpGuides.add('4_feedback_returned', function(h){
     grab(t('.self-note p:nth-child(3)'), /^([^,]+)/);                       /* who wrote the comment on the self-evaluation */
     return n;
   };
+  var oneOnly = function(){ return q('.earlier-fold') || docs() !== 1 ? '' : 'Only one TP is on this record so far, so there is no Earlier teaching practice to open yet.'; };
   var screen = {
     envelope_to_open: sealedNew, waiting_for_self_evaluation: held, feedback_on_its_way: function(){ return !!q('#fv2Coming'); },
     tps_on_page: docs, earlier_tps_folded: folded, earlier_open: { open: '.earlier-fold' },
@@ -51,7 +52,7 @@ HubHelpGuides.add('4_feedback_returned', function(h){
     about: 'Read your feedback, the trainee\'s own teaching practice record: the latest feedback from their tutor, with their plan and self-evaluation, and every earlier TP folded below. Read-only',
     guide: {
       open_feedback: openWalk,
-      write_self_evaluation: { for: 'Write the self-evaluation that opens the feedback (it is locked, sealed, I cannot read it).', avail: { shown: '.fv2-env a.go' }, steps: [
+      write_self_evaluation: { for: 'Write the self-evaluation that opens the feedback (how do I read my feedback when it is locked or sealed, I cannot open it).', avail: { shown: '.fv2-env a.go' }, steps: [
         { text: 'Press Write my self-evaluation, under the envelope.', aim: '.fv2-env a.go', done: { click: '.fv2-env a.go' } }
       ], end: 'The self-evaluation page is open. Help is on that page too. The feedback opens the moment the self-evaluation is turned in.' },
       earlier: earlierWalk,
@@ -62,6 +63,12 @@ HubHelpGuides.add('4_feedback_returned', function(h){
       ], end: 'You are back on the page this was opened from, or the home page. Help is there too.' }
     },
     facts: [
+      function(){ return sealedNew() ? 'This page is where you read your tutor\'s feedback on each TP. Your new feedback is in the envelope in the middle of the page. Press the envelope to open it.'
+        : held() ? 'This page is where you read your tutor\'s feedback on each TP. The newest is back, but it stays sealed until your self-evaluation is turned in. Press Write my self-evaluation, under the envelope.'
+        : 'This page is where you read your tutor\'s feedback on each TP. The newest is at the top, already open: the grade and the starred action points first, then the whole feedback. Scroll down to read it.'; },
+      oneOnly,
+      'Nothing can be written, changed, attached or turned in on this page. The lesson plan and the self-evaluation are written on their own pages: the cards Lesson plan & language analysis and Self-evaluation, on your home page. Back, at the top left, goes there.',
+      'After reading the feedback, the next thing is the lesson plan for your next TP, from your home page. The starred action points can be brought into it.',
       'This page is read-only. Nothing on it can be changed or lost by reading it.',
       'The newest feedback opens once the self-evaluation for that TP is turned in. Until then it waits in a sealed envelope, with Write my self-evaluation under it.',
       'The first time new feedback is opened on a computer or phone, it comes in an envelope. Pressing the envelope opens it.',
@@ -92,14 +99,14 @@ HubHelpGuides.add('4_feedback_returned', function(h){
   var tutor = {
     about: 'one trainee\'s teaching practice record, opened by a tutor from the tutor dashboard or the candidate tracker: every TP returned to them, exactly as they read it, with a box for the tutor\'s comment on each self-evaluation and Reopen for edits on each TP',
     guide: {
-      open_feedback: { for: 'Open the feedback in its envelope, to read it.', avail: sealedNew, steps: openWalk.steps, end: openWalk.end },
-      self_note: { for: 'Write or change a comment on the trainee\'s self-evaluation (reply to it, comment on their reflection).', avail: { exists: '.self-note-edit textarea' }, steps: [
+      open_feedback: { for: 'Open the envelope, to read feedback that was already returned (not for writing new feedback).', avail: sealedNew, steps: openWalk.steps, end: openWalk.end },
+      self_note: { for: 'Write or change a comment on the trainee\'s self-evaluation (reply to it, comment on their reflection, where do I write here).', avail: { exists: '.self-note-edit textarea' }, steps: [
         envelope,
         { text: 'Click the box under Your comment on the self-evaluation.', aim: '.self-note-edit textarea', done: { focus: '.self-note-edit textarea' }, skip: { focus: '.self-note-edit textarea' } },
         { text: 'Write your comment.', aim: '.self-note-edit textarea', done: { typed: '.self-note-edit textarea', min: 8 }, settle: true },
         { text: 'Press Save the comment, under the box. The trainee sees it once it is saved.', aim: '.self-note-edit [data-savenote]', done: { click: '.self-note-edit [data-savenote]' } }
       ], end: function(){ var s = q('.self-note-said'); var t = s ? s.textContent || '' : ''; return /did not save/.test(t) ? 'It did not save. Reload the page and try again.' : /^Saved/.test(t) ? 'Saved. The line under the box says where the trainee sees it.' : 'The line under the box says whether it saved.'; } },
-      reopen: { for: 'Change feedback that was already returned (reopen it, edit it, correct it).', avail: { exists: '.reopen-past a' }, steps: [
+      reopen: { for: 'Change feedback that was already returned (reopen it, edit it, correct it, change the grade or a comment).', avail: { exists: '.reopen-past a' }, steps: [
         envelope,
         { text: 'Press Reopen for edits, at the top of the TP you want to change. The feedback form opens for that TP.', aim: '.reopen-past a', done: { click: '.reopen-past a' } }
       ], end: 'The feedback form is open. Help is on that page too. The trainee keeps the version they have until it is returned again.' },
@@ -111,6 +118,11 @@ HubHelpGuides.add('4_feedback_returned', function(h){
       ], end: 'You are back. Help is on that page too.' }
     },
     facts: [
+      'This page is one trainee\'s TP record, to read: every TP returned to them, newest first. A tutor can do two things here: comment on a self-evaluation, and reopen a returned TP for edits. The rest is read-only.',
+      'Feedback on a new TP is not written on this page. It is written on the feedback form: go back to the tutor dashboard and press Write feedback on the trainee\'s row.',
+      'This page shows one trainee. Another trainee\'s record opens from the tutor dashboard or the candidate tracker. Written assignments are not on this page.',
+      oneOnly,
+      'To read the record, scroll down. Each TP has the plan, the self-evaluation and the feedback, as the trainee sees them.',
       'This is the trainee\'s record exactly as they read it: the same documents, the same order.',
       'The feedback itself cannot be changed here. Reopen for edits, at the top of each TP, opens its feedback form again.',
       'After Reopen for edits, the trainee keeps the version they already have until the feedback is returned again.',
@@ -144,6 +156,9 @@ HubHelpGuides.add('4_feedback_returned', function(h){
       ], end: 'This is the assessor pack. Help is there too.' }
     },
     facts: [
+      'This page is one trainee\'s TP record, to read: every TP returned to them, newest first, each with the plan, the self-evaluation and the tutor\'s feedback. Scroll down to read it. There is nothing to fill in.',
+      oneOnly,
+      'The written assignments, the grades and the other trainees are not on this page. They are in the assessor pack. Back to the assessor pack, at the top left, goes there.',
       'This is the trainee\'s record exactly as the trainee reads it: the same documents, the same layout.',
       'Nothing here can be changed, and reading it marks nothing as read.',
       'Each TP holds the trainee\'s plan, their self-evaluation and the tutor\'s feedback.',

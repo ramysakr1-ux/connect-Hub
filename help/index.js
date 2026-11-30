@@ -19,7 +19,7 @@ HubHelpGuides.add('index', function(h){
   var inFrame = ', in the Teaching practice frame';
   var below = function(){ return narrow() ? ', further down the page' : ', under the Teaching practice frame'; };
   var guide = {
-    today: { for: 'Do what the course asks of me today (what do I do now, what is next, the first thing to do).', avail: { shown: '#heroGo' }, steps: [
+    today: { for: 'Do what the course asks of me today: open the first thing waiting (where do I start, what do I do here, what do I do now, what is next, the first thing to do, what is waiting).', avail: { shown: '#heroGo' }, steps: [
       { text: function(){ var t = ((q('#heroGo') || {}).textContent || 'Open it').trim(); return 'Press ' + t + ', on the card at the top. It opens the first thing on the list.'; }, aim: '#heroGo', done: { click: '#heroGo' } }
     ], end: 'That page is open. Help is on it too.' },
     today_more: { for: 'See everything on the Today card (the rest of the list, and N more).', avail: function(){ var d = q('#heroTodo details'); return !!(d && seen(d) && !d.open); }, steps: [
@@ -28,13 +28,13 @@ HubHelpGuides.add('index', function(h){
     today_line: { for: 'Open one of the lines on the Today card.', avail: function(){ return !!h.firstSeen('#heroTodo a'); }, steps: [
       { text: 'Press the line you want, on the card at the top. Each line opens its own page.', aim: '#heroTodo a', done: { click: '#heroTodo a' } }
     ], end: 'That page is open. Help is on it too.' },
-    plan: card('roomPlan', 'Lesson plan and language analysis', 'Write the lesson plan and the language analysis for a TP (plan my lesson, LA sheet, procedure).', function(){ return inFrame + (narrow() ? ', the first card in it' : ', on the left'); }, 'The lesson plan is open.'),
-    self_evaluation: card('roomSelf', 'Self-evaluation', 'Write the self-evaluation after teaching (reflection, how my lesson went).', function(){ return inFrame + (narrow() ? ', under the lesson plan' : ', in the middle'); }, 'The self-evaluation is open.'),
-    feedback: card('roomFeedback', 'Teaching practice feedback', 'Read my tutor\'s feedback on a TP (my grade, my action points, earlier feedback).', function(){ return inFrame + (narrow() ? ', under the self-evaluation' : ', on the right'); }, 'The feedback is open.'),
+    plan: card('roomPlan', 'Lesson plan and language analysis', 'Open the lesson plan and language analysis, where a TP is planned and turned in (how do I write my lesson plan, where do I plan my lesson, submit or turn in my plan, LA sheet, procedure).', function(){ return inFrame + (narrow() ? ', the first card in it' : ', on the left'); }, 'The lesson plan is open.'),
+    self_evaluation: card('roomSelf', 'Self-evaluation', 'Open the self-evaluation, written and turned in after teaching (how do I write my self-evaluation, submit it, reflection, how my lesson went).', function(){ return inFrame + (narrow() ? ', under the lesson plan' : ', in the middle'); }, 'The self-evaluation is open.'),
+    feedback: card('roomFeedback', 'Teaching practice feedback', 'Read my tutor\'s feedback on a TP (how do I see my feedback, my grade, did I pass the lesson, my action points, earlier feedback).', function(){ return inFrame + (narrow() ? ', under the self-evaluation' : ', on the right'); }, 'The feedback is open.'),
     progress: card('roomProgress', 'Your progress', 'See my progress: every TP and assignment on one grid (my grades so far, the tracker).', below, 'Your progress is open.'),
-    assignments: card('roomAssign', 'Written assignments', 'Open the written assignments (FOL, LRT, LSRT, LFC, submit an assignment, my assignment feedback).', below, 'The written assignments are open.'),
+    assignments: card('roomAssign', 'Written assignments', 'Open the written assignments, where each one is written and submitted (how do I submit an assignment, where do I write it, attach my work, FOL, LRT, LSRT, LFC, my assignment feedback).', below, 'The written assignments are open.'),
     observation: card('roomObs', 'Observation tasks', 'Do the observation tasks (watching other teachers, peer observation, the filmed lessons).', below, 'The observation tasks are open.'),
-    tp_points: card('roomPoints', 'TP points', 'See what I am teaching at each TP (my TP point, my lesson for next time).', below, 'The TP points are open.'),
+    tp_points: card('roomPoints', 'TP points', 'See what I am teaching: my TP point for each TP (what am I teaching next time, my next lesson, what do I teach, the pages and the audio).', below, 'The TP points are open.'),
     tp_grid: card('roomGrid', 'TP7 and TP8 planning', 'Fill in my row on the planning grid for the last two TPs (main aim, sub aim, material).', below, 'The planning grid is open.'),
     tp78_material: card('roomTp78', 'TP7 and TP8 material', 'Choose a lesson for each of the last two TPs from the ones offered.', below, 'The lessons on offer are open.'),
     celta5: card('roomCelta5', 'CELTA 5', 'Open the CELTA 5 booklet (sign the two confirmations, the stage records, my record).', below, 'The CELTA 5 is open.'),
@@ -63,7 +63,12 @@ HubHelpGuides.add('index', function(h){
     ], end: 'If you said yes, this device has forgotten your link. Open it again from your email to come back.' }
   };
   var facts = [
-    'This is the trainee\'s home: every part of the course is a card here, in the order it is needed.',
+    function(){ var t = ((q('#heroTitle') || {}).textContent || '');
+      return 'This is your home page: it says what to do today and opens every part of the course. The order is: read the card at the top, press its button, do that work on the page that opens, then come back here for the next thing.'
+        + (/Nothing is waiting|Everything is in/.test(t) ? ' Nothing is waiting on you now.' : ''); },
+    'Nothing is written on this page. Each card opens the page where that work is written and turned in: the lesson plan, the self-evaluation, the written assignments. Help is on those pages too.',
+    'For each TP the order is: read your TP point, write the lesson plan and language analysis and turn it in, teach, write the self-evaluation and turn it in, then read your tutor\'s feedback.',
+    'Every part of the course is a card here, in the order it is needed.',
     'The card at the top says what the course asks for today. Its button opens the first thing, and each line under it opens its own page. When there are more than two lines, the rest are folded at the end of the list, under And and how many more.',
     'The Teaching practice frame holds the TP cycle in its order: the lesson plan, then the self-evaluation, then the feedback.',
     'The capital words at the foot of each card say where that piece of work stands, for example Turned in, or Back, not opened yet.',

@@ -21,7 +21,7 @@ HubHelpGuides.add('32_last_page', function(h){
 
   /* ---- a trainee's page (also what a tutor sees with ?trainee=) ---------------------------------------------- */
   var pageGuide = {
-    card: { for: 'Download the course card, a picture to frame or share (save the card, the image).', avail: { exists: '#dl' }, steps: [
+    card: { for: 'Download the course card, a picture to frame or share (how do I save my card, keep the picture, the image).', avail: { exists: '#dl' }, steps: [
       { text: 'Press Download your course card, under Yours to keep.', aim: '#dl', done: { click: '#dl' } }
     ], end: function(){ return (window.hubDemoLocked && window.hubDemoLocked()) ? 'This is a demo course, so downloading is turned off.' : 'The card is saved as a picture in the downloads folder.'; } },
     print_card: { for: 'Print the course card, or save it as a PDF (frame it).', avail: { exists: '#pr' }, steps: [
@@ -64,7 +64,11 @@ HubHelpGuides.add('32_last_page', function(h){
     'On a demo course, downloading and printing are turned off.'
   ];
   var tFacts = [
-    function(){ return notYet() ? 'The last page is not open yet. It opens on the last day of the course, and the page says the date.' : 'This is your last page. It is yours to keep.'; },
+    function(){ return notYet() ? 'The last page is not open yet. It opens on the last day of the course, and the page says the date. There is nothing to do here until then.' : 'This is your last page. It is yours to keep.'; },
+    function(){ return notYet() ? 'On the last day this page shows the class photo, your last lesson, how far you came, and things to keep: a course card to download or print, your feedback record and your notebook.'
+      : 'What to do here: read down the page, then keep what you want under Yours to keep. Download your course card saves a picture, Print it prints it, and the gold card near the bottom is your present.'; },
+    'There is nothing to write, submit or hand in on this page.',
+    'Your CELTA certificate is not on this page. It comes from Cambridge, through your center, after the course.',
     'Your notebook is your own. Only you see it here: In your own words shows your first note and your latest, and Download your notebook saves them all.',
     'Tell us about the course shows here while the course feedback is open and you have not sent it.',
     'Your course, at the top left, goes back to your home.'
@@ -78,6 +82,13 @@ HubHelpGuides.add('32_last_page', function(h){
 
   /* ---- the tutors' side ------------------------------------------------------------------------------------- */
   var staffGuide = {
+    prepare: { for: 'Get the last pages ready from start to finish (how do I set this up, what do I do here, where do I start: the class photo, the warm words for each trainee, then save).', avail: tutorSide, steps: [
+      { text: 'Press the photo box, under The class photo, and choose one picture of everyone.', aim: '#drop', done: { click: '#drop' }, skip: { exists: '#drop img' } },
+      { text: 'Under a trainee\'s name, tick the phrases you want on their page. Three at most for each trainee.', aim: '.who input[type=checkbox]:not(:checked)', snap: ticks, ok: function(s){ return ticks() !== s; },
+        skip: { not: { exists: '.who input[type=checkbox]:not(:checked)' } } },
+      { text: 'Go down the list the same way for each trainee. Then press Save the last pages, at the bottom. Every trainee\'s last page then shows the photo and the words ticked.', aim: '#save',
+        done: { all: [{ click: '#save' }, function(){ return /^(Saved|Not saved)/.test(((q('#status') || {}).textContent || '').trim()); }] } }
+    ], end: function(){ return /^Saved/.test((q('#status') || {}).textContent || '') ? 'Saved. Each trainee finds their page on the last day of the course. See their page, beside a name, previews it.' : 'It is not saved. The line beside the button says why.'; } },
     photo: { for: 'Put up the class photo, or change it (upload the group picture, a Zoom screenshot).', avail: { exists: '#drop' }, steps: [
       { text: 'Press the photo box, under The class photo, and choose the picture.', aim: '#drop', done: { click: '#drop' } }
     ], end: 'Once it shows, press Save the last pages, at the bottom, to put it on every trainee\'s page.' },
@@ -98,6 +109,8 @@ HubHelpGuides.add('32_last_page', function(h){
     back: back
   };
   var staffFacts = [
+    'What to do here, in order: put up the class photo, tick up to three warm phrases for each trainee, then press Save the last pages, at the bottom. That is the whole job.',
+    'The last pages are not sent or released. Once saved, each trainee\'s page opens by itself on the last day of the course, from their home.',
     'The last page is what each trainee finds on the last day: the class photo, framed, how far they came, and a few warm words. No grade, nothing about passing.',
     'The trainees see their page from the last day of the course. Before that it says Not yet.',
     'The class photo is one picture of everyone, a Zoom screenshot or a photo from the room. It goes on every trainee\'s page and on their course card.',
@@ -144,6 +157,7 @@ HubHelpGuides.add('32_last_page', function(h){
     facts: [
       function(){ return traineePage() ? 'This is one trainee\'s last page, as they see it. To leave it, use Back to the assessor pack. The link Back to the tutors\' side opens an empty page on this link.' : 'On the assessor\'s link, with no trainee named, this page shows nothing: it says to open it from your own course link. It is the trainees\' and the tutors\' page for the end of the course.'; },
       'The assessor\'s pack has no link to the last page. Each trainee\'s own record is in the pack.',
+      'There is nothing for the assessor to do on this page. The last page is a keepsake for the trainee, with no grade on it, and it is not part of the assessment.',
       'There is no grade on this page and nothing about passing.',
       'The class photo and the warm words were chosen by the tutors.',
       'Nothing on this page can be changed by the assessor.',

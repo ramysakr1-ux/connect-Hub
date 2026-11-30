@@ -45,10 +45,10 @@ HubHelpGuides.add('29_candidate_agreement', function(h){
       done: { hidden: '.ink-overlay' }, skip: function(){ return !inkOpen(); } }
   ];
   var traineeGuide = {
-    sign: { for: 'Sign the candidate agreement (accept it, agree to it, put my signature).', avail: { exists: '#signBtn' }, steps: signSteps,
+    sign: { for: 'Sign the candidate agreement from start to finish (how do I sign this, where do I sign, what do I do here, where do I start, accept it, agree to it).', avail: { exists: '#signBtn' }, steps: signSteps,
       end: function(){ if (signed() && !stale()) return 'It is signed. The date is kept with your course record.'; var st = (q('#status') || {}).textContent || ''; return st ? 'It is not signed yet. The line under the button says why.' : 'It is not signed yet. Press the button again when you are ready.'; } },
-    declaration: { for: 'Answer the special requirements question (candidate declaration, disability, extra time, an arrangement).', avail: { exists: 'input[name="decl"]' }, steps: [
-      { text: 'Press No, or Yes if you need an arrangement, under Candidate declaration.', aim: 'input[name="decl"]', snap: function(){ var c = q('input[name="decl"]:checked'); return c ? c.value : ''; },
+    declaration: { for: 'Answer the special requirements question (where do I say I need special arrangements, candidate declaration, disability, extra time, an arrangement).', avail: { exists: 'input[name="decl"]' }, steps: [
+      { text: 'Press No, or Yes if you need an arrangement, under Candidate declaration, in the box at the bottom of the page.', aim: 'input[name="decl"]', snap: function(){ var c = q('input[name="decl"]:checked'); return c ? c.value : ''; },
         ok: function(s){ var c = q('input[name="decl"]:checked'); return !!c && c.value !== s; } },
       { text: 'Write the requirement and the arrangement you need, in the box under Yes.', aim: '#declText', done: { typed: '#declText', min: 6 }, settle: true, skip: function(){ return !saidYes(); } }
     ], end: 'The answer is kept when you sign. It is not sent until then.' },
@@ -67,9 +67,15 @@ HubHelpGuides.add('29_candidate_agreement', function(h){
     own_doc: ownDoc, back: back
   };
   var traineeFacts = [
+    function(){ if (q('.empty')) return 'This page is for your center\'s candidate agreement. There is none on this course yet, so there is nothing to do here.';
+      if (q('#demoGo')) return 'This page shows the candidate agreement. On a demo there is nothing to sign: press Continue to the course, at the bottom.';
+      if (signed() && !stale()) return 'This page is your candidate agreement. You have signed it, so there is nothing left to do here. Back, at the top left, goes to your home page.';
+      return 'This page has one job: read the agreement, then sign it. The order: read it, answer the special requirements question, press ' + (stale() ? 'Sign the new wording' : 'Read and sign') + ' at the bottom, then press Sign in the box that opens.'; },
+    'Once it is signed, the box at the bottom says Signed, with your name and the date. Nothing else needs doing on this page.',
+    'A signature cannot be taken back or changed on this page. If you have a question about the agreement, ask your tutor.',
     'The agreement says what the center asks of you and what you may ask of it. Read it, then sign at the bottom.',
     'Signing is two presses: Read and sign at the bottom, then Sign in the box that opens. Cancel in that box leaves it unsigned.',
-    'The special requirements question must be answered before Read and sign works.',
+    'The special requirements question is in the box at the bottom of the page, under Candidate declaration, just above the sign button. It must be answered before Read and sign works.',
     function(){ return 'Your signature is not drawn or typed. It is written from your name' + (q('#certInput') ? ', as you confirm it in the certificate box above.' : ': the one your center has for you.'); },
     'Your signature is the same every time you sign: here, on the course, and on Cambridge\'s booklet.',
     'Your tutors and the assessor can see that you signed and when, and your answer to the special requirements question.',
@@ -91,6 +97,8 @@ HubHelpGuides.add('29_candidate_agreement', function(h){
   /* ---- staff ------------------------------------------------------------------------------------------------- */
   var staffGuide = { own_doc: ownDoc, back: back };
   var staffFacts = function(who){ return [
+    'For ' + (who === 'assessor' ? 'the assessor' : 'a tutor') + ' this page is to read: there is nothing to fill in, sign or send here. Nothing comes next on it. When you have read it, press ' + (who === 'assessor' ? 'Back to the assessor pack' : 'Back') + ', at the top left.',
+    'To see who has signed, open the assessor\'s pack: the Candidate agreements row says how many have signed, and who. A signed trainee\'s journey there has the line Candidate agreement signed, which opens their copy with the date.',
     'This is the agreement each trainee reads and signs on joining. The words are the center\'s.',
     'Only the trainee\'s own link can sign. A ' + who + ' reads it.',
     function(){ return /trainee=/.test(location.search) ? 'This is one trainee\'s copy: the box at the bottom says whether they signed, when, and their answer on special requirements.' : 'Opened without a trainee, it shows the agreement itself but nobody\'s signature. Open it from a trainee\'s row in the assessor\'s pack to see theirs.'; },
@@ -102,6 +110,7 @@ HubHelpGuides.add('29_candidate_agreement', function(h){
   ]; };
   var tutorFacts = staffFacts('tutor').concat([
     'The wording is written on Course admin, under the candidate agreement, or linked there as the center\'s own document.',
+    'The agreement does not need sending to the trainees. On a trainee\'s first visit, their home asks them to read and sign it before the course opens.',
     'A trainee confirms the name on their certificate here, once, on a real course, when they sign. After that a tutor changes it with Change name, on Course admin.',
     function(){ return /trainee=/.test(location.search) ? 'Back, at the top left, goes to the assessor\'s pack.' : 'Back, at the top left, goes to the tutor dashboard.'; }
   ]);

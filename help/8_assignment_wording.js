@@ -24,6 +24,26 @@ HubHelpGuides.add('8_assignment_wording', function(h){
   var datesStep = { text: function(){ return 'Press Change dates, in ' + courseCard() + '.'; }, aim: '.rcard.course .lnk.more', ok: metaOpen, skip: metaOpen };
 
   var guide = {
+    /* THE WHOLE JOB (30 Nov 2026): Connect's assignment needs only its dates and who sets it looked at; the center's own
+       is written, its criteria read, and saved. */
+    set_up: { for: function(){ return connects() ? 'Get Connect\'s assignment ready for this course: look at its dates and choose who sets it (how do I set up this assignment, where do I start, what do I do first). Not for writing your own wording.'
+        : 'Write the center\'s own assignment from start to finish: the brief, the criteria, then Save (how do I set up or write this assignment, where do I start, how does this page work).'; },
+      avail: function(){ return connects() ? !!q('.rcard.course') : own() ? !!q('#doc .sec textarea.body') : empty(); },
+      steps: function(){
+        if (connects()) return [
+          datesStep,
+          { text: 'The dates are under Dates. Now choose the tutor who sets it, under Set by. It is kept straight away.', aim: '.meta select[aria-label="Who sets it"]', done: { edited: '.meta select[aria-label="Who sets it"]' },
+            skip: function(){ return !!(q('.meta select[aria-label="Who sets it"]') || {}).value; } }
+        ];
+        return [
+          { text: 'Press Start from a blank assignment.', aim: '.emptycard .btn:not(.ghost)', ok: own, skip: own, abort: refused },
+          { text: 'Write what the trainee reads, in the first box of the brief.', aim: '#doc .sec textarea.body', done: { typed: '#doc .sec textarea.body', min: 10 }, settle: true },
+          { text: 'Read the criteria under Marked against. Change the words of any that need it.', aim: '#critcard .crow input', done: { edited: '#critcard .crow input' }, settle: true, skip: function(){ return !q('#critcard .crow input'); } },
+          saveStep('The trainees then get your wording.')
+        ];
+      },
+      end: function(){ return connects() ? 'Connect\'s wording is ready as it is. The dates are changed on the timetable, and the trainees get the assignment on its opening date by itself.'
+        : 'Saved for this course. Add a section, below the brief, adds further parts. Marking guidance, at the foot of the page, is for the tutors.'; } },
     switch_assignment: { for: 'Open another assignment (FOL, LRT, LSRT, LFC or Assignment 5).', avail: function(){ return !!q('#switcher .apill:not(.active)'); }, steps: [
       { text: function(){ return narrow() ? 'Press the assignment\'s name, in the row under Back to course admin.' : 'Press the assignment\'s name, in the row at the top right.'; },
         aim: '#switcher .apill:not(.active)', done: { click: '#switcher [data-a]' } }
@@ -128,6 +148,9 @@ HubHelpGuides.add('8_assignment_wording', function(h){
   };
 
   var facts = [
+    'This page is the assignment editor, in Course admin. What to do here, for each of FOL, LRT, LSRT and LFC: choose Connect\'s assignment or your own, check its dates and who sets it under This course, and press Save for this course if anything was written.',
+    'Marking is not done on this page, and the trainees\' submitted work is not here. To mark, open a trainee\'s assignment from the tutor dashboard or the trainee tracker.',
+    'To give, set, hand out or release an assignment to the trainees, there is nothing to press. It opens to them by itself on its opening date, on their own Written assignments page, with the wording saved here.',
     'Wording keeps only when Save for this course is pressed, at the bottom right. The line beside it says what is not saved yet.',
     'The dates, Set by and the order keep the moment they are changed. They do not wait for Save.',
     'The marking guidance saves by itself as it is typed. It is for the tutors and the assessor; trainees never see it.',
@@ -149,7 +172,9 @@ HubHelpGuides.add('8_assignment_wording', function(h){
     'Assignment 5, the plagiarism reflection, is set for one trainee from the marking page. Its wording is written here.',
     'Leaving the page with changes not saved, the browser asks first.',
     function(){ return narrow() ? 'On a narrow screen the outline folds to one line at the top, and Marked against and This course sit under the assignment.' : 'The outline of the brief, Marked against and This course are on the left. The wording is on the right.'; },
-    function(){ return empty() ? current() + ' is not set up on this course yet.' : connects() ? current() + ' is Connect\'s assignment on this course.' : own() ? current() + ' is the center\'s own wording on this course.' : ''; }
+    function(){ return empty() ? current() + ' is not set up on this course yet. What to do next: press Start from a blank assignment, or Import from a file.'
+      : connects() ? current() + ' is Connect\'s assignment on this course. It is ready as it is, so nothing has to be written. What to do next: check its dates under This course.'
+      : own() ? current() + ' is the center\'s own wording on this course.' + (unsaved() ? ' There are changes not saved yet. What to do next: press Save for this course, at the bottom right.' : '') : ''; }
   ];
   var tips = [
     { id: 'aw-trainee', when: { exists: '.tvlink' }, text: 'Trainee view shows exactly what the trainees read, as it is saved.' },

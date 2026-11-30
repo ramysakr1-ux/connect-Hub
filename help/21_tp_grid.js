@@ -51,8 +51,26 @@ HubHelpGuides.add('21_tp_grid', function(h){
       ], end: function(){ var b = inCard(k, '.aimblock'); return b ? 'It is not saved yet: someone in the group is on the same page. Write exercises different from theirs.' : 'The material is in. It saves a moment after you stop typing.'; } };
   };
 
-  /* ---- the trainee ---- */
+  /* the whole job for a trainee (30 Nov 2026): one card from start to finish, the first TP's until it is done, then the second's */
+  var placed = function(k){ var b = inCard(k, '[data-place]'); return !!b && /Change/.test(b.textContent || ''); };
+  var cardDone = function(k){ return placed(k) && !!selVal(k, 'main') && !!selVal(k, 'sub'); };
+  var fillSteps = function(k){
+    var pw = placeWalk(k).steps, m = aimStep(k, 'main', 'main aim'), s = aimStep(k, 'sub', 'sub aim');
+    var open = function(){ return !!inCard(k, '.picker'); };
+    return [
+      { text: function(){ return 'Start on your ' + tpOf(k) + ' card, in the row that says You. Press Choose your place.'; }, aim: pw[0].aim, done: open, skip: function(){ return open() || placed(k); } },
+      { text: pw[1].text, aim: pw[1].aim, done: pw[1].done, skip: function(){ return (placed(k) && !open()) || pw[1].skip(); } },
+      { text: m.text, aim: m.aim, done: m.done, skip: function(){ return m.skip() || !!selVal(k, 'main'); } },
+      { text: s.text, aim: s.aim, done: s.done, skip: function(){ return s.skip() || !!selVal(k, 'sub'); } }
+    ];
+  };
+  var fillRow = { for: function(){ return 'Fill in your row from start to finish: your place in the teaching order, the main aim and the sub aim, for ' + tpA() + ' then ' + tpB() + ' (how do I fill this in, how do I do the planning grid, where do I start). Never for where to write the lesson plan.'; },
+    avail: function(){ return !!q('tr.mine') && !!inCard(0, '.pills'); },
+    steps: function(){ return fillSteps(cardDone(0) && !cardDone(1) ? 1 : 0); },
+    end: function(){ var a = cardDone(0), b = cardDone(1), les = q('tr.mine .pickmat') ? ' For the lesson, press Choose from your ' + tpA() + ' & ' + tpB() + ' material on the card, or or find your own.' : '';
+      return (a && b ? 'Both TPs have a place and aims now. It saves by itself, and nothing is turned in.' : a ? 'That is ' + tpA() + '. Ask me again for ' + tpB() + ': the steps are the same on its card.' : 'Fill in what is still empty on the card. It saves by itself.') + les; } };
   var traineeGuide = {
+    fill_row: fillRow,
     aims_first: aimsWalk(0), aims_second: aimsWalk(1),
     place_first: placeWalk(0), place_second: placeWalk(1),
     own_material: ownWalk(0), own_material_second: ownWalk(1),
@@ -66,6 +84,12 @@ HubHelpGuides.add('21_tp_grid', function(h){
   };
   var mineSet = function(f, k){ return !!selVal(k, f); };
   var traineeFacts = [
+    'Where to write the lesson plan: not on this page. This page is only the grid where the lesson, place and aims are chosen. The lesson plan is written on its own page: press Back, at the top left, then open the lesson plan from your home.',
+    function(){ return 'The order of the work on this page, for ' + tpA() + ' and then ' + tpB() + ': choose the lesson, choose your place in the teaching order, then tap the main aim and the sub aim. Nothing is turned in. It saves by itself.'; },
+    function(){ if (!q('tr.mine')) return 'There is nothing to fill in here now. If the page says the tutor has not opened the planning grid yet, wait for the tutor to open it.';
+      return cardDone(0) && cardDone(1) ? 'Your row has a place and aims for both TPs. Check that each card has its lesson too. After that there is nothing more to do here.' : 'What to do next: fill in what is still empty on your own cards: the lesson, the place, the main aim and the sub aim, for each TP.'; },
+    'How to turn it in: there is nothing to turn in or submit on this page. Each choice saves by itself, and the tutors see your row as it is.',
+    'A lesson, a place or an aim on your own row can be changed again while the grid is open: choose again, or tap another pill.',
     'This page is for the last two TPs, which are the trainee\'s own: they choose the lesson, the aims and their place in the teaching order.',
     'There is no Save button. A pill tapped, a place chosen or material typed saves by itself, and the line beside the group says Saving, then Saved.',
     'A trainee changes only their own row, which has a gold ring and says You. The other rows in the group are there to read.',
@@ -94,13 +118,13 @@ HubHelpGuides.add('21_tp_grid', function(h){
   var closedRel = function(){ return firstSeen('.relbar [data-rel][data-on="1"]'); };
   var openRel = function(){ return firstSeen('.relbar [data-rel][data-on="0"]'); };
   var tutorGuide = {
-    open_grid: { for: 'Open the planning grid to a group, now or at a time on the timetable (release it, show it to the trainees).',
+    open_grid: { for: 'Open the planning grid to a group, now or at a time on the timetable (how do I start, give it to the trainees, release it, show it to them).',
       avail: function(){ return !!(closedRel() || firstSeen('.openbox')); },
       steps: [
         { text: function(){ var b = closedRel(); return 'Press ' + (b ? b.textContent.trim() : 'Open for Group') + ', in that group\'s section.'; }, aim: closedRel,
           done: { shown: '.openbox' }, skip: { shown: '.openbox' } },
         { text: 'Choose Open it now, or Open it on the timetable and set the time under it. The time Lite suggests can stay as it is.', aim: '.openbox .opt', done: { any: [{ click: '.openbox .opt' }, { edited: '#relAt' }, { click: '.openbox [data-rel-go]' }] }, settle: true },
-        { text: 'Press the button at the bottom right of the box: Open it now, or Set it to open. The trainees in that group then see the grid on their home, at once or at that time, and the notice goes up if the box is ticked.',
+        { text: 'Press the button at the bottom right of the box: Open it now, or Set it to open. The group then sees the grid on their home, now or at that time. The notice goes up if its box is ticked.',
           aim: '.openbox [data-rel-go]', done: { click: '.openbox [data-rel-go]' }, skip: { hidden: '.openbox' } }
       ], end: function(){ if (firstSeen('.openbox')) return 'The box is still open. It needs a time still to come, and your name if the notice is ticked. Fill that in and press the button again.'; var s = firstSeen('.relbar .status'); var t = s ? s.textContent || '' : ''; return /Could not/.test(t) ? 'It did not open. The line beside the button says why.' : 'Done. The chip beside the group says Open, or the time it opens.'; } },
     take_back: { for: 'Take the planning grid back from a group, so the trainees no longer see it (close it, hide it).',
@@ -123,6 +147,9 @@ HubHelpGuides.add('21_tp_grid', function(h){
       { text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }], end: 'The page you came from opens, or the dashboard. Help is there too.' }
   };
   var tutorFacts = [
+    'The order of the work for a tutor: open the grid to each group with Open for Group, then watch the rows fill in. A tutor can change any row, and can take the grid back if it opened too early.',
+    function(){ return closedRel() ? 'What to do next: a group\'s grid is not open yet. Press Open for Group, in its section, when the trainees should start.' : 'Nothing is waiting here: every group\'s grid is open, or set to open. The count beside each group\'s name says how many rows are complete.'; },
+    'Lesson plans, TP feedback and marking are not on this page. They open from the tutor dashboard: press Back, at the top left.',
     'This page is the planning grid for the last two TPs, one section a group. Tutors can change any row; each trainee changes only their own.',
     'There is no Save button. A pill, a place or material saves by itself, and the line beside the group\'s button says Saving, then Saved.',
     'Until a group\'s grid is opened, only tutors can see it. The chip says Not open.',
@@ -153,6 +180,7 @@ HubHelpGuides.add('21_tp_grid', function(h){
       { text: 'Press Back to the assessor pack, at the top left.', aim: '#hubAkBack', done: { click: '#hubAkBack' } }], end: 'The assessor pack opens. Help is there too.' }
   };
   var assessorFacts = [
+    'The assessor reads here and changes nothing. Each group has a section: the Teaching order at the top, then a row for each trainee with a card for each of the two TPs.',
     'This page is the planning grid for the last two TPs: the lesson, the place in the teaching order, the main aim and the sub aim each trainee chose. It is read-only on the assessor\'s link.',
     'The trainees choose these themselves. One lesson has a language main aim and the other a skills main aim.',
     'Taught so far, under each name, lists the main aims of the TPs already taught. Not yet lists the ones still to teach.',
@@ -178,11 +206,14 @@ HubHelpGuides.add('21_tp_grid', function(h){
   };
   var names = function(){ return qa('.who2 b, .seat:not(.open), .pk, .aimblock b, .tpbox .chosen b').map(function(e){ return (e.textContent || '').replace(/^\d+(st|nd|rd|th)\s*·?\s*/, ''); }); };
   return {
-    trainee: { about: 'the TP7 and TP8 planning grid, where each trainee in a group chooses the lesson, the main aim, the sub aim and the place in the teaching order for their last two TPs, and reads the rest of the group\'s choices',
+    trainee: { about: 'the TP7 and TP8 planning grid, where each trainee in a group chooses the lesson, the main aim, the sub aim and the place in the teaching order for their last two TPs, and reads the rest of the group\'s choices (the lesson plan itself is written on another page, opened from the trainee\'s home)',
       guide: traineeGuide, facts: traineeFacts, tips: traineeTips, screen: screen, names: names },
     tutor: { about: 'the TP7 and TP8 planning grid, where a tutor opens the grid to each group, sees and changes every trainee\'s lesson, aims and place in the teaching order for the last two TPs',
       guide: tutorGuide, facts: tutorFacts, tips: tutorTips, screen: screen, names: names },
     assessor: { about: 'the TP7 and TP8 planning grid, read-only on the assessor\'s link: the lesson, aims and place in the teaching order each trainee chose for their last two TPs',
-      guide: assessorGuide, facts: assessorFacts, tips: assessorTips, screen: screen, names: names }
+      guide: assessorGuide, facts: assessorFacts, tips: assessorTips, screen: screen, names: names },
+    /* a volunteer student's link opens the page but there is nothing on it for them */
+    volunteer: { about: 'the TP7 and TP8 planning grid, a page for the trainee teachers and their tutors; a volunteer student has nothing to do on it',
+      guide: {}, facts: ['This page is for the teachers in training and their tutors. They plan their last lessons here.', 'There is nothing for a student to do on this page. Open the link you were sent again to go to your own page.'], tips: [], screen: {} }
   };
 });

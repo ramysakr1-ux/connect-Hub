@@ -19,7 +19,8 @@
  * HELP NEVER PRESSES ANYTHING. It says where things are and lights them up. It does not listen while Dictate or a
  * voice note has the microphone, and it never listens while it speaks.
  *
- * Chrome and Edge only, as Dictate is: every browser on an iPhone or iPad is WebKit, which cannot listen this way.
+ * EVERY BROWSER. Chrome and Edge listen. Safari, and every browser on an iPhone or iPad, get a box to type the question
+ * in as well, because listening there is missing or cannot be relied on.
  * Colours are tokens (check-colours.py gives a new file no raw hex).
  */
 (function(){
@@ -38,7 +39,13 @@
     var ua = navigator.userAgent || '';
     var WEBKIT = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua));
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!SR || WEBKIT || !AC || !window.fetch || !window.ReadableStream || !window.TextDecoder) return;
+    if (!AC || !window.fetch || !window.ReadableStream || !window.TextDecoder) return;
+    /* SAFARI, AND EVERY IPHONE AND IPAD (Ramy, 30 Nov 2026: "she's on Safari, make it work there"). Help was kept out of
+       any browser that cannot listen the way Chrome does, so the second tutor on the course had no Help at all. It now
+       opens everywhere. Where listening is missing or cannot be trusted (TYPE), a box under Help's line takes a typed
+       question, and Help answers out loud and in writing exactly as it does to a spoken one. Safari is still asked to
+       listen where it says it can; if it refuses, the box is already there. */
+    var TYPE = !SR || WEBKIT;
 
     var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html?$/, '') || 'index';
     if (!/^[A-Za-z0-9_-]{1,48}$/.test(PAGE)) return;
@@ -225,6 +232,11 @@
         + '@keyframes hubHelpDot{0%,100%{opacity:1}50%{opacity:.3}}'
         + '#hubHelp{position:fixed;right:18px;z-index:881;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;font-family:Karla,Helvetica,sans-serif;}'
         + '#hubHelpSay{pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--sand-line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.4;box-shadow:0 6px 18px rgba(35,34,32,.14);max-width:360px;min-width:0;}'
+        + '#hubHelpAsk{pointer-events:auto;display:flex;gap:6px;align-items:center;background:var(--paper);border:1px solid var(--sand-line);border-radius:12px;padding:6px;box-shadow:0 6px 18px rgba(35,34,32,.14);width:360px;max-width:100%;box-sizing:border-box;}'
+        + '#hubHelpAsk[hidden]{display:none;}'
+        + '#hubHelpAsk input{flex:1;min-width:0;border:1px solid var(--sand-line);border-radius:8px;padding:8px 10px;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);}'
+        + '#hubHelpAsk input:focus{outline:2px solid var(--a-forest);outline-offset:1px;}'
+        + '#hubHelpAsk button{flex:none;border:0;border-radius:8px;padding:9px 14px;background:var(--a-forest);color:var(--paper);font:inherit;font-size:14px;font-weight:700;cursor:pointer;}'
         + '#hubHelpSay small{display:block;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--grey);}'
         + '#hubHelpSay button{pointer-events:auto;float:right;border:0;background:none;color:var(--grey);font:inherit;font-size:12.5px;margin-left:8px;padding:0;cursor:pointer;text-decoration:underline;}'
         /* The tip: written, quiet, under the line. A thin gold edge and small grey words; it goes by itself. */
@@ -235,12 +247,12 @@
         + '.hub-help-aim{outline:3px solid var(--a-mustard) !important;outline-offset:3px !important;border-radius:6px;}'
         + '.hub-help-aim.hub-help-pulse{animation:hubHelpAim 1s ease-in-out 3;}'
         + '@keyframes hubHelpAim{50%{outline-offset:8px}}'
-        + '@media (max-width:600px){#hubHelp{left:14px;right:14px;align-items:stretch;}#hubHelpSay,#hubHelpTip{max-width:none;font-size:13px;}#hubHelpBtn{padding:8px 13px;order:1;}}'
+        + '@media (max-width:600px){#hubHelp{left:14px;right:14px;align-items:stretch;}#hubHelpSay,#hubHelpTip{max-width:none;font-size:13px;}#hubHelpAsk{width:auto;}#hubHelpBtn{padding:8px 13px;order:1;}}'
         + '@media (prefers-reduced-motion:reduce){#hubHelpBtn .dot,.hub-help-aim.hub-help-pulse{animation:none !important;}#hubHelpTip{transition:none;}}'
         + '@media print{#hubHelp,#hubHelpBtn{display:none !important;}}';
       document.head.appendChild(css);
-      var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'hubHelpBtn'; btn.dataset.state = 'idle'; btn.title = 'Ask out loud how to do something on this page';
-      btn.setAttribute('aria-label', 'Help: ask out loud how to do something on this page');
+      var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'hubHelpBtn'; btn.dataset.state = 'idle'; btn.title = TYPE ? 'Ask how to do something on this page' : 'Ask out loud how to do something on this page';
+      btn.setAttribute('aria-label', TYPE ? 'Help: ask how to do something on this page' : 'Help: ask out loud how to do something on this page');
       btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5h-8.5L7 20v-4H4z"/><path d="M9.8 9.3a2.3 2.3 0 1 1 3.4 2c-.7.4-1.1.8-1.1 1.5"/><path d="M12.1 14.6v.01"/></svg><span class="dot" aria-hidden="true"></span><span id="hubHelpLabel">Help</span>';
       var barOf = function(){ var b = firstSeen('.actionbar'); return b && getComputedStyle(b).position === 'fixed' ? b : null; };
       /* Into the bar, ahead of the writing aids (Typing, then the language and Dictate) so they stay together, and before
@@ -260,9 +272,13 @@
       dock();
       var box = document.createElement('div'); box.id = 'hubHelp';
       box.innerHTML = '<div id="hubHelpSay" role="status" hidden><button type="button" id="hubHelpEnd">End</button><small id="hubHelpWord">Help</small><span id="hubHelpText"></span></div>'
-        + '<div id="hubHelpTip" hidden><b>Tip</b><span id="hubHelpTipText"></span><button type="button" id="hubHelpTipOk">Got it</button></div>';
+        + '<div id="hubHelpTip" hidden><b>Tip</b><span id="hubHelpTipText"></span><button type="button" id="hubHelpTipOk">Got it</button></div>'
+        + '<form id="hubHelpAsk" hidden autocomplete="off"><input type="text" id="hubHelpQ" maxlength="300" enterkeyhint="send" placeholder="Type your question" aria-label="Type your question for Help"><button type="submit">Ask</button></form>';
       document.body.appendChild(box);
       var sayBox = q('#hubHelpSay'), sayText = q('#hubHelpText'), sayWord = q('#hubHelpWord'), label = q('#hubHelpLabel'), tipBox = q('#hubHelpTip');
+      var askBox = q('#hubHelpAsk'), askIn = q('#hubHelpQ');
+      /* the typed question's box: there while Help is on, in a browser that types (TYPE) */
+      var askShow = function(on){ var was = askBox.hidden; askBox.hidden = !(on && TYPE); if (askBox.hidden !== was) place(); };
       /* Where the floating pill and the line go: the pill beside the notebook pen (to its left, on the same line), above
          the page's own fixed bars; the line just above whichever is higher. */
       var place = function(){
@@ -295,6 +311,7 @@
         btn.dataset.state = state; sayWord.textContent = state === 'listening' ? 'Listening' : state === 'thinking' ? 'One moment' : 'Help';
         label.textContent = state === 'listening' ? 'Listening' : 'Help';
         btn.setAttribute('aria-pressed', voice ? 'true' : 'false');
+        askShow(voice);
       };
       var caption = function(text){ if (text) { sayText.textContent = text; sayBox.hidden = false; } else if (!task) { sayBox.hidden = true; } place(); };
       var clearAim = function(){ qa('.hub-help-aim').forEach(function(e){ e.classList.remove('hub-help-aim', 'hub-help-pulse'); }); };
@@ -441,7 +458,7 @@
         var t = task; clearTimeout(settleTimer); task = null; ready = null; clearAim();
         return speakReply(rep, head, endText(t)).then(function(ok){ if (!task) { offerTip(t.id); if (ok) listen(); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); } });
       };
-      var end = function(){ clearTimeout(settleTimer); task = null; ready = null; clearAim(); stopListening(); sayBox.hidden = true; place(); };
+      var end = function(){ clearTimeout(settleTimer); task = null; ready = null; clearAim(); stopListening(); sayBox.hidden = true; askShow(voice); place(); };
       var lost = function(){
         if (off) { voice = false; end(); caption('Help is not switched on for this browser. Open Command Center and switch it on again.'); return Promise.resolve(false); }
         return speakReply(null, null, 'I lost my connection for a moment. Ask me again.').then(function(ok){ if (ok) listen(); });
@@ -548,12 +565,13 @@
 
       /* ---- voice in. Once Help is pressed it stays on until it is pressed again (Ramy, 29 Nov 2026), so a
               conversation carries on. A minute with nothing asked and no walk open, and it turns itself off. */
-      var rec = null, wantListen = false, voice = false, QUIET = 60000, WALK_QUIET = 180000;
+      var rec = null, wantListen = false, voice = false, QUIET = 60000, WALK_QUIET = 180000, deaf = false;
       var listen = function(){
         if (speaking || !voice || dictating() || notebookOpen()) return;
         wantListen = true;
         if (rec) return;
         if (window.HubHelpTest) { show('listening'); return; }                    /* the checks speak through HubHelp.heard */
+        if (!SR || deaf) { askShow(true); return; }                               /* no listening here: the typed box is the way in */
         var r = new SR(), err = ''; rec = r; r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
         r.onspeechstart = function(){ hearing = true; };          /* a voice in the room is not a question: only an answer or a step done keeps Help on */
         r.onresult = function(e){
@@ -564,13 +582,19 @@
         r.onerror = function(e){ err = e.error; };
         r.onend = function(){
           if (rec === r) rec = null; hearing = false; if (btn.dataset.state === 'listening') show('idle');
+          if (TYPE && /not-allowed|service-not-allowed|audio-capture|network|language-not-supported/.test(err)) {
+            deaf = true; wantListen = false; askShow(true);                       /* this browser will not listen: carry on in writing */
+            if (!task && !speaking) { caption('Type your question in the box below.'); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); }
+            return;
+          }
           if (/not-allowed|service-not-allowed|audio-capture|network/.test(err)) {
             voice = false; wantListen = false;
             caption(err === 'network' ? 'I cannot hear you just now. Check the connection, then press Help again.' : 'The microphone is turned off for this page. Allow it in the address bar, then press Help.');
             return;
           }
           if (wantListen && !speaking) {
-            if (Date.now() - lastActive > (task ? WALK_QUIET : QUIET)) { voice = false; wantListen = false; turn++; end(); return; }
+            if (Date.now() - lastActive > (task ? WALK_QUIET : QUIET)) { if (TYPE) { wantListen = false; return; }   /* the box stays; only the microphone rests */
+              voice = false; wantListen = false; turn++; end(); return; }
             listen();
           }
         };
@@ -596,15 +620,24 @@
       btn.addEventListener('mousedown', function(e){ e.preventDefault(); });        /* the cursor stays in the box being written */
       btn.addEventListener('click', function(){
         if (dictating()) { caption('Press Stop dictating first, then press Help.'); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); return; }
-        if (rec || (window.HubHelpTest && btn.dataset.state === 'listening')) { voice = false; stopListening(); if (!task) caption(''); return; }       /* listening: turn the microphone off */
+        if (rec || (window.HubHelpTest && btn.dataset.state === 'listening') || (TYPE && voice && !speaking)) { voice = false; stopListening(); askShow(false); show('idle'); if (!task) caption(''); return; }       /* listening, or the typed box open: turn Help off */
         try { if (!ctx) ctx = new AC(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { ctx = null; }
         off = false; voice = true; lastActive = Date.now(); turn++; hush();          /* idle or speaking: stop talking and listen */
         /* The first press says what it is for; after that it just listens. If nothing is said for a few seconds
            it asks once (someone who presses it and does not know what to do). */
         var first = !greeted; greeted = true;
         listen(); nudgeSoon(first);
+        if (TYPE) { askShow(true); if (!SR || deaf) setTimeout(function(){ try { askIn.focus(); } catch (er) {} }, 60); }   /* nothing to hear with: the cursor goes to the question */
       });
-      q('#hubHelpEnd').addEventListener('click', function(){ turn++; hush(); voice = false; end(); });
+      q('#hubHelpEnd').addEventListener('click', function(){ turn++; hush(); voice = false; end(); askShow(false); });
+      /* A TYPED QUESTION is a heard one: the same words go to the same place, and the answer is spoken and written. */
+      askBox.addEventListener('submit', function(e){
+        e.preventDefault();
+        var t = (askIn.value || '').trim(); if (!t) return;
+        askIn.value = ''; clearTimeout(nudgeTimer); lastActive = Date.now();
+        try { if (!ctx) ctx = new AC(); if (ctx.state === 'suspended') ctx.resume(); } catch (er) { ctx = null; }
+        hush(); stopListening(); heard(t);
+      });
       /* A step that reloads the page ends the walk there. One written line says where things stand afterwards. */
       var AFTER_KEY = 'hub:o:helpAfter';
       window.addEventListener('pagehide', function(){ try { var s = task && task.steps[task.i]; if (s && s.reload) window.sessionStorage.setItem(AFTER_KEY, JSON.stringify({ at: Date.now(), page: PAGE, text: typeof s.reload === 'string' ? s.reload : '' })); } catch (e) {} });

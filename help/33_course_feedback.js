@@ -23,6 +23,11 @@ HubHelpGuides.add('33_course_feedback', function(h){
   var answered = function(){ return qa('#form .scale input:checked').length; };
   var firstBlank = function(){ var f = qa('#form fieldset.scale').filter(function(fs){ return !q('input:checked', fs); })[0]; return f ? q('label', f) : null; };
   var tGuide = {
+    give_feedback: { for: 'Give my course feedback from start to finish (how do I fill this in, how do I answer, where do I start, what do I do here, how do I send it).', avail: { exists: '#form' }, steps: [
+      { text: 'Tap one answer under the first question: Poor, Fair, Good or Excellent. For your own words, press Comment beside it.', aim: firstBlank, snap: answered, ok: function(s){ return answered() > s; }, skip: function(){ return !firstBlank(); } },
+      { text: 'Go down the page the same way, one tap for each question. Any can be left out. Then press Send my feedback, at the bottom. It cannot be changed afterward.', aim: '#sendBtn',
+        done: { any: [{ exists: '.card.done' }, { text: '#status', has: 'first' }, { text: '#status', has: 'Not sent' }] } }
+    ], end: function(){ if (q('.card.done')) return 'It is sent. Thank you.'; var st = (q('#status') || {}).textContent || ''; return /first/.test(st) ? 'Nothing was sent: answer at least one question first.' : 'It was not sent. Try again in a moment.'; } },
     answer_question: { for: 'Answer a question (tap Poor, Fair, Good or Excellent; rate the course).', avail: { exists: '#form' }, steps: [
       { text: 'Tap one answer under a question: Poor, Fair, Good or Excellent.', aim: firstBlank, snap: answered, ok: function(s){ return answered() > s; } }
     ], end: 'Tapped. Tapping another answer on the same question changes it.' },
@@ -48,7 +53,11 @@ HubHelpGuides.add('33_course_feedback', function(h){
       : s === 'open' ? 'The form is open. Sixteen short questions, one tap each. Comments are optional, and it takes a few minutes.'
       : s === 'the center\'s own form' ? 'Your center uses its own form. The button opens it in a new tab.'
       : s === 'none on this course' ? 'There is no course feedback in Lite on this course.'
-      : 'It is not open yet. Your tutors open it near the end of the course, or it opens at the time the page gives.'; },
+      : 'It is not open yet. Your tutors open it near the end of the course, or it opens at the time the page gives. There is nothing to do here until then.'; },
+    function(){ var s = tState(); return s === 'sent' || s === 'none on this course' ? '' : s === 'open' ? 'This page is where you tell the center what you thought of the course. The order: one tap under each question, a comment where you want one, then Send my feedback at the bottom.'
+      : s === 'the center\'s own form' ? 'This page is where you tell the center what you thought of the course. On this course that is done on the center\'s own form: press Open the feedback form.'
+      : 'This page is where you tell the center what you thought of the course, at the end of it. It is not open yet, so there are no questions on the page and nothing to fill in or send today.'; },
+    'Your tutors read the answers, but not who gave them: yours carry no name unless you add it.',
     'Your answers go to the center without your name, unless you tick Add my name to my answers.',
     function(){ var l = (q('.lede') || {}).textContent || ''; var m = l.match(/once (\d+) trainees/); return 'Comments without a name reach your tutors only once ' + (m ? m[1] : 'enough') + ' trainees have answered, so a comment cannot show whose it is.'; },
     'Nothing is saved until Send my feedback is pressed. Leaving or reloading the page before that loses the taps.',
@@ -73,6 +82,12 @@ HubHelpGuides.add('33_course_feedback', function(h){
   var saved = function(){ return /^(Saved|Not saved|Paste)/.test(((q('#status') || {}).textContent || '').trim()); };
   var saveStep = { text: 'Press Save, under the boxes.', aim: '#save', done: { all: [{ click: '#save' }, saved] } };
   var tuGuide = {
+    run_feedback: { for: 'Run the course feedback from start to finish (how do I use this page, where do I start, how do I get feedback from the trainees, how do I send them the questions).', avail: { exists: 'input[name=form]' }, steps: function(){
+      if (isOpen()) return [];
+      return (formNow() === 'none' ? [{ text: 'The form is set to None. Press Connect Lite\'s form, under The form, to use the sixteen questions.', aim: 'input[name=form][value=lite]', snap: formNow, ok: function(s){ return formNow() !== s; } }] : []).concat([{ text: 'Press Release it now, under When it opens, to open the questions to the trainees today. To open them later, set Open at and press Save instead.', aim: '#release',
+        done: { any: [{ all: [{ click: '#release' }, function(){ return saved() || !!q('#close'); }] }, { all: [{ click: '#save' }, saved] }] } }]);
+    }, end: function(){ if (formNow() === 'none') return 'The form is still None, so the trainees see nothing.'; if (isOpen()) return 'It is open: the trainees can answer now. Their answers show under The answers as they come in, and Keep them saves or emails them.';
+      return /^Saved/.test((q('#status') || {}).textContent || '') && h.val('#openAt') ? 'Saved. It opens by itself at the time set. The answers will show under The answers as the trainees send them.' : 'It is not open yet. The line beside the buttons says why.'; } },
     release: { for: 'Open the course feedback to the trainees now (release it, let them answer).', avail: { exists: '#release' }, steps: [
       { text: 'Press Release it now, under When it opens. The trainees can answer as soon as it is saved.', aim: '#release', done: { all: [{ click: '#release' }, function(){ return saved() || !!q('#close'); }] } }
     ], end: function(){ return isOpen() ? 'It is open. The trainees can answer now.' : 'It is not open. The line beside the buttons says why.'; } },
@@ -111,6 +126,8 @@ HubHelpGuides.add('33_course_feedback', function(h){
     back: back
   };
   var tuFacts = [
+    'What to do here, in order: choose the form, open it with Release it now or an Open at time, then read the answers as they come in and keep them. Nothing else needs doing.',
+    'Nothing is sent to the trainees from here. Once it is open, a trainee reaches the questions from their last page, under Tell us about the course.',
     'The trainees answer sixteen short questions, one tap each, with an optional comment on each. It takes them a few minutes.',
     function(){ return isOpen() ? 'It is open: the trainees can answer now. Close it again stops new answers.' : q('#release') ? 'It is not open yet. Release it now opens it at once; Open at opens it by itself at a set time.' : 'There is nothing to open: the form is set to None.'; },
     'Nothing reaches the trainees until it is released or its opening time comes.',
@@ -138,7 +155,7 @@ HubHelpGuides.add('33_course_feedback', function(h){
     tutor: { about: 'the tutors\' side of "Course feedback": which form the trainees get, when it opens, how many must answer before anonymous comments show, and the answers, to read and keep', guide: tuGuide, facts: tuFacts, tips: tuTips,
       screen: { form: formNow, open: isOpen, answers_in: count, release_button: { exists: '#release' }, keep_buttons: { exists: '#csv' } } },
     assessor: { about: 'the "Course feedback" page, which is for the trainees and their tutors only', guide: { back: back },
-      facts: ['This page is for the trainees and their tutors. The assessor sees no answers here.', 'Course feedback is the trainees\' view of the course, for the center. It is not part of the assessment.',
+      facts: ['This page is for the trainees and their tutors. The trainees\' answers cannot be seen on the assessor\'s link: they go to the center and the tutors.', 'Where to go next: back to the assessor\'s pack, with the green button at the top left. There is nothing for the assessor to do or fill in on this page.', 'Course feedback is the trainees\' view of the course, for the center. It is not part of the assessment.',
         'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.',
         'At the end of the course the trainees answer sixteen short questions here, anonymously unless they add their name.',
         'The tutors choose the form and when it opens. The answers go to the center.',

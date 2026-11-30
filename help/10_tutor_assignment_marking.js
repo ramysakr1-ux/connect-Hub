@@ -99,7 +99,11 @@ HubHelpGuides.add('10_tutor_assignment_marking', function(h){
       { text: 'Press Good in the dark bar for a tick, or Typo to highlight it.', aim: '#mkSelBar .sb-good',
         snap: function(){ var w = q('#mkWork'); return w ? w.innerHTML : ''; }, ok: function(s){ var w = q('#mkWork'); return !!w && w.innerHTML !== s; } }
     ], end: 'Marked on the words. Press Good again on the same words for another tick.' },
-    return_it: { for: 'Return the marked assignment to the trainee (send it back, release the marks, finish marking).', avail: returnOn, steps: [
+    return_it: { for: 'Return the marked assignment to the trainee (send it back, give it back, release the marks and the feedback, finish marking, I am done marking).', avail: function(){ return marking() && !!q('#saveBtn'); }, steps: [
+      { text: panelStep.text, aim: panelStep.aim, ok: panelStep.ok, skip: function(){ return returnOn() || !narrow() || panelUp(); } },
+      { text: where('Return lights up once every criterion has a mark. Mark each one Met or Not met, on the cards on the right.', 'Return lights up once every criterion has a mark. Mark each one Met or Not met, on the cards.'),
+        aim: function(){ var c = qa('#mkPanel .mkn-card').filter(function(x){ return !q('.mkn-met.on, .mkn-not.on', x); })[0]; return c ? q('.mkn-met', c) : q('#mkPanel .mkn-card'); },
+        ok: returnOn, skip: returnOn },
       { text: function(){ return (narrow() ? 'Press Return, in the bar at the foot.' : 'Press Return, at the top right. It carries the trainee\'s first name.') + ' The trainee then sees the marks, the comments and the outcome.'; }, aim: '#saveBtn',
         ok: function(){ return !q('#saveBtn') || nameSheet(); } }
     ].concat(nameSteps('Press Save and return it. The trainee then sees the marks.')),
@@ -170,7 +174,7 @@ HubHelpGuides.add('10_tutor_assignment_marking', function(h){
       moreStep,
       { text: 'Press Copy the work, in the menu.', aim: '#xCopy', done: { click: '#xCopy' } }
     ], end: 'It is copied with a frame for the marks. Bring comments back, in the same menu, reads it back in.' },
-    sign: { for: 'Second-mark this script: agree and sign as the 2nd marker (double marking).', avail: canSign, steps: [
+    sign: { for: 'Second-mark this script from start to finish: write the second marker\'s comment, agree and sign as the 2nd marker (double marking, how do I second mark this).', avail: canSign, steps: [
       panelStep,
       { text: where('Write a comment for the trainee in the Second marker box, at the foot of the panel.', 'Write a comment for the trainee in the Second marker box, at the foot of the marks.'), aim: '#mknSecond', done: { typed: '#mknSecond', min: 10 }, settle: true,
         skip: function(){ return String((q('#mknSecond') || {}).value || '').trim().length >= 10; } },
@@ -208,6 +212,7 @@ HubHelpGuides.add('10_tutor_assignment_marking', function(h){
   };
 
   var facts = [
+    'This page is where a tutor marks one trainee\'s written assignment. The order of the work: read it and comment on the words (click a word, then Comment or Good), mark each criterion Met or Not met on the cards, write the overall comment, then press Return.',
     'The marks, the comments on the criteria and the overall comment keep the moment they are made. There is no Save for them.',
     'A comment on the trainee\'s words keeps when Save, in its own box, is pressed.',
     'The trainee sees nothing until Return is pressed: no mark, no comment, no outcome.',
@@ -226,7 +231,6 @@ HubHelpGuides.add('10_tutor_assignment_marking', function(h){
     'The 1st marker is whoever presses 1st marker, take it, or whoever presses Return when nobody took it. Opening the page never sets it.',
     'A second tutor who opens a fully marked script gets the second marker\'s page: they read the work and the marks, can highlight words and comment on them, and then sign. Their comments carry their initials. They never change the marks.',
     'There is no button to send a script for double marking. Once the 1st marker has marked every criterion, the script opens as second marking for the other tutor.',
-    'Marking, start to finish: read the work and comment on the words (click a word, then Comment or Good), mark each criterion Met or Not met on the cards, write the overall comment, then press Return.',
     'Own work runs three passes when its pill is pressed: other work on Lite, the web, then close paraphrase. It marks nothing and names nobody, and nothing reaches the trainee unless it is attached to the record.',
     'Marking guidelines are for the tutors and the assessor. A trainee never sees them. For the center\'s own assignments they are written on the assignment editor, under Marking guidance.',
     'Take it back brings a returned script back to marking. A Pass or a Fail can always be taken back. Work sent back for resubmission, or returned unmarked, only while the trainee has not started on it.',
@@ -235,7 +239,12 @@ HubHelpGuides.add('10_tutor_assignment_marking', function(h){
     function(){ return narrow() ? 'On a narrow screen the marks are in a sheet: the bar at the foot opens it, and Done at its top puts it away. Return sits in that bar too.' : 'The work is on the left and the Marking panel, with a card for each criterion, is on the right.'; },
     function(){
       if (!q('#mknBar')) return /Which trainee/.test(txt('#app')) ? 'No trainee is chosen. Open the marking from the dashboard or the trainee tracker.' : 'There is nothing to mark here: the assignment is not set up, or Assignment 5 is not set for this trainee.';
-      return draft() ? 'This trainee has not turned this assignment in yet, so there is nothing to mark.' : secondPage() ? 'This is the second marker\'s page: the marks are the 1st marker\'s and cannot be changed here. Words can be highlighted and commented on.' : returned() ? 'This script is returned. The marks are fixed. Take it back, while it is offered, is the way to change them.' : marking() ? 'This script is waiting to be marked.' : ''; }
+      if (draft()) return 'This trainee has not submitted this assignment yet, so there is nothing to mark, and nothing to do here until they submit it.';
+      if (secondPage()) return 'This is the second marker\'s page: the marks are the 1st marker\'s and cannot be changed here. What to do: read the work and the marks, comment on words if you wish, write the Second marker comment, then press I agree, and sign.';
+      if (returned()) return 'This script is marked and returned, so the marking is done. The marks are fixed. Take it back, while it is offered, is the way to change them. The arrows at the top go to the next trainee.';
+      if (!marking()) return '';
+      var n = marks(), N = cards(), c = q('#comment'), written = !!(c && c.value.trim());
+      return 'This script is waiting to be marked: ' + n + ' of ' + N + ' criteria have a mark. What to do next: ' + (n < N ? 'mark the rest Met or Not met, ' + (written ? '' : 'write the overall comment, ') + 'then press Return.' : written ? 'press Return. It sends the marks and comments to the trainee.' : 'write the overall comment, then press Return.'); }
   ];
   var tips = [
     { id: 'mk-keys', after: 'mark', text: 'M and N mark the current criterion, and J and K move between criteria, without the mouse.' },

@@ -10,8 +10,26 @@ HubHelpGuides.add('38_questions', function(h){
   var listView = function(){ return !!q('[data-v="list"][aria-pressed="true"]'); };
   var at = function(){ return (((q('.wall .of') || {}).textContent || '').match(/^\s*(\d+)/) || [])[1] || ''; };   /* which question the wall is on: the 3 of "3 of 7" */
     var roomOpen = function(){ var r = q('#room'); return !!(r && !r.hidden && seen(r)); };
+  var onWall = function(){ return !!q('.wall'); };
+  var unread = function(){ return /could not be read/.test((q('#app') || {}).textContent || ''); };
+  var ansStep = function(first){ return { text: { desktop: (first ? 'Read the question to the room and answer it out loud. Then press Answered, at the bottom right of it.' : 'The next open question is on the wall. Answer it out loud, then press Answered again.'),
+      phone: (first ? 'Read the question to the room and answer it out loud. Then press Answered, under it.' : 'The next open question is on the wall. Answer it out loud, then press Answered again.') }, aim: '#ans',
+    snap: function(){ return count().open; }, ok: function(s){ return count().open < s; }, skip: function(){ return count().open === 0; } }; };
   var guide = {
-    answered: { for: 'Tick a question off as answered (mark it done, answered out loud).', avail: function(){ return ansWord() === 'Answered'; }, steps: [
+    /* the whole job of the page: the wall, a question answered out loud, ticked off, the next one */
+    go_through: { for: 'Answer the questions with the room, start to finish: the wall, answer out loud, tick it off, the next one (how do I use this page, where do I start, how do I answer the questions, what do I do here).',
+      steps: function(){ return !loaded() || count().open === 0 ? [] : [
+      { text: 'Press The wall, at the top left. It shows one question at a time, big.', aim: '[data-v="wall"]', done: onWall, skip: function(){ return onWall() || full(); } },
+      { text: 'This question is ticked off already. Press Next, or Previous, until an open one shows.', aim: function(){ var n = q('#next'); return n && !n.disabled ? n : q('#prev'); },
+        done: function(){ return ansWord() === 'Answered'; }, skip: function(){ return ansWord() !== 'Put it back'; } },
+      ansStep(true),
+      ansStep(false)
+    ]; }, end: function(){ var n = count().open;
+      if (!loaded()) return unread() ? 'The questions could not be read just now, so there is nothing to do here yet. Reload the page, then ask me again.' : 'The questions are still loading. Ask me again in a moment.';
+      if (count().all === 0) return 'No questions have been asked yet, so there is nothing to answer. They arrive here by themselves. To let the room ask, press The room\'s link, at the top right, and share it.';
+      return n > 0 ? 'That is the way: answer out loud, press Answered, and the wall moves on. ' + n + ' still open. Full screen, at the top right, shows the wall to the room.'
+      : 'Every question is answered. They all stay in The list, and Put it back opens one again.'; } },
+    answered: { for: 'Tick this one question off as answered (mark it done, I answered it out loud, tick it).', avail: function(){ return ansWord() === 'Answered'; }, steps: [
       { text: { desktop: 'Press Answered, at the bottom right of the question.', phone: 'Press Answered, under the question.' }, aim: '#ans',
         snap: function(){ return count().open; }, ok: function(s){ return count().open < s; } }
     ], end: function(){ return count().open > 0 ? 'It is ticked off. It stays in the list, under its session, and the wall shows the next open one.' : 'It is ticked off. Every question is answered now; they all stay in the list.'; } },
@@ -24,7 +42,7 @@ HubHelpGuides.add('38_questions', function(h){
       { text: 'Press Next, under the question, or Previous to go back. The arrow keys do the same.', aim: function(){ var n = q('#next'); return n && !n.disabled ? n : q('#prev'); },
         snap: function(){ return at(); }, ok: function(s){ var t = at(); return !!t && t !== s; } }
     ], end: function(){ return 'This is question ' + (((q('.wall .of') || {}).textContent || '').trim() || 'on the wall') + '. The newest asked is the last.'; } },
-    list: { for: 'See every question at once, grouped by the session it came from (the list).', avail: function(){ return loaded() && !full() && !listView(); }, steps: [
+    list: { for: 'See every question at once, grouped by the session it came from (the list, all the questions, the answered ones, an earlier session).', avail: function(){ return loaded() && !full() && !listView(); }, steps: [
       { text: 'Press The list, at the top left.', aim: '[data-v="list"]', done: { exists: '[data-v="list"][aria-pressed="true"]' }, skip: { exists: '[data-v="list"][aria-pressed="true"]' } }
     ], end: 'Every question is here, by session, the open ones first.' },
     wall: { for: 'Go back to the wall: one question at a time, big.', avail: function(){ return loaded() && !full() && listView(); }, steps: [
@@ -41,7 +59,7 @@ HubHelpGuides.add('38_questions', function(h){
     full_screen: { for: 'Show the wall full screen, to share it on Zoom or a projector.', avail: function(){ return loaded() && !full(); }, steps: [
       { text: 'Press Full screen, at the top right.', aim: '#full', done: full }
     ], end: 'The wall fills the screen. To bring the page back, press Escape. If the wall still fills the window, press Escape again.' },
-    room_link: { for: 'Get the room\'s link and QR code, so people in the room or on Zoom can send in questions (share the link, the code).', avail: function(){ return loaded() && !full(); }, steps: [
+    room_link: { for: 'Let people ask: get the room\'s link and QR code, so the trainees, the room or people on Zoom can send in questions (how do the trainees ask a question, how do people ask, share the link, the code).', avail: function(){ return loaded() && !full(); }, steps: [
       { text: 'Press The room\'s link, at the top right.', aim: '#roomb', done: { shown: '#room #cp' }, skip: { shown: '#room #cp' },
         abort: function(){ var r = q('#room'); return r && !r.hidden && /could not be made/.test(r.textContent || '') ? 'The link could not be made just now. Reload the page and try again.' : null; } },
       { text: 'Press Copy the link, then paste it in the Zoom chat.', aim: '#cp', done: { click: '#cp' } }
@@ -52,6 +70,11 @@ HubHelpGuides.add('38_questions', function(h){
     ], end: function(){ var b = q('#mine'); return b && b.getAttribute('aria-pressed') === 'true' ? 'Only the questions asked to you show now, and the ones asked to nobody in particular.' : 'Every question shows again.'; } }
   };
   var facts = [
+    function(){ var c = count(); return 'This page is where a tutor reads the questions people asked and answers them out loud. The order is: a question shows on the wall, you answer it to the room, you press Answered, and the wall moves to the next open one.'
+      + (!loaded() ? (unread() ? ' Right now the questions could not be read, so there is nothing to do until the page is reloaded.' : '') : c.all === 0 ? ' No questions have been asked yet, so there is nothing to do now.' : c.open === 0 ? ' Every question is answered now, so nothing is waiting.' : ''); },
+    function(){ return loaded() && count().all === 0 ? 'No questions yet. They arrive by themselves as they are asked. To let the room ask, press The room\'s link, at the top right, and share the link or the QR code.' : ''; },
+    'An answer is not written here. Answers are said out loud to the room; there is no box to type one, and nothing is sent back to the person who asked.',
+    'A trainee asks from inside an input session, and anyone else from the room\'s own page. A tutor cannot add a question on this page.',
     'This page is for tutors only. Trainees never see it.',
     'The questions come from two places: trainees asking during an input session, and anyone with the room\'s own link.',
     'The wall shows one question at a time: who asked, when, and the session it came from.',

@@ -26,11 +26,11 @@ HubHelpGuides.add('25_volunteer_register', function(h){
   ], end: 'That class is showing. This browser remembers the tab.' };
 
   var tutorGuide = {
-    mark: { for: 'Mark who was in the room on a class day (take the register, attendance, tick someone present, came for part of it).', avail: has('.seg[data-i]'), steps: [
+    mark: { for: 'Take the register: mark who was in the room on a class day (how do I take attendance, mark who came, who is here today, tick someone present, came for part of it).', avail: has('.seg[data-i]'), steps: [
       { text: function(){ var ring = h.firstSeen('.seg.vr9-today[data-i]') ? ' Today\'s square has a ring.' : ''; return (h.phone() ? 'Tap the student\'s square for the day, under their name.' : 'Click the student\'s square for the day, in their row.') + ring; },
         aim: square, done: { click: '.seg[data-i]' } }
     ], end: 'One tap marks In the room. A second tap makes it Came for part of it, and a third clears it. It saves by itself.' },
-    add_students: { for: 'Add volunteer students to the register and send them their invitations (add a student, a new volunteer).', steps: [
+    add_students: { for: 'Add volunteer students to the register and send them their invitations (add a student, a new volunteer, set up the register for a new class, where do I start).', steps: [
       openPanel,
       { text: 'Type the student\'s name in the first Name box.', aim: '.panel .mName', done: { typed: '.panel .mName', min: 2 }, settle: true },
       { text: { desktop: 'Type their email in the box beside it. With no email, say next.', phone: 'Type their email in the box under it. With no email, say next.' }, aim: '.panel .mEmail', done: { typed: '.panel .mEmail', min: 5 }, settle: true },
@@ -84,7 +84,15 @@ HubHelpGuides.add('25_volunteer_register', function(h){
       { text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }
     ], end: 'The dashboard opens. Help is on that page too.' }
   };
+  var nobody = function(){ return /Nobody on the register yet/.test(txt('#app')); };
+  var noDays = function(){ return /no teaching days yet/.test(txt('#app')); };
   var tutorFacts = [
+    'This page is the register of the volunteer students, the people the trainees teach. The order of the work: add the students, send each one their invitation, then on every class day tap a square for each person in the room. Their certificates open from here too.',
+    function(){ return noDays() ? 'The register is empty because the timetable has no teaching days yet. Build the timetable first, on the timetable page. Then the days appear here.'
+      : nobody() ? 'Nobody is on the register yet. The first thing to do is press Add students, at the top.'
+      : h.firstSeen('#sendAllNow') ? 'Some students have an email and no invitation yet. The next thing to do is press ' + txt('#sendAllNow') + ', at the top. After that, on a class day, tap a square for each person in the room.'
+      : 'The students are on the register. On a class day, the thing to do is tap today\'s square for each person in the room. There is no save or submit button: every tap saves by itself.'; },
+    'Class days cannot be added or changed on this page. They are set on the timetable. The trainees are not on this register: their attendance is in the CELTA 5. Who signs the certificates is set on Course admin.',
     'The register has one row for each volunteer student and one square for each of their class days. The days come from the timetable: the TP days, and days with a slot in the Teaching practice room.',
     'One tap on a square marks In the room. A second tap makes it Came for part of it, and a third clears it. Nothing is ever marked by itself.',
     'In the room counts the whole day\'s hours. Came for part of it counts half of them. The line under the list says how many lessons a student must come to for In the room.',
@@ -117,6 +125,9 @@ HubHelpGuides.add('25_volunteer_register', function(h){
   ];
 
   var assessorFacts = [
+    'This page shows the assessor who came to teaching practice as a volunteer student, day by day, and the hours each one has. Each row is a student, and each square is one class day.',
+    'For the assessor there is nothing to do on this page but read it, and there is no next step. Back to the assessor pack, at the top left, goes back when you have read it.',
+    'The assessor cannot mark, add or remove anyone here, and there is nothing to sign or send. The trainees are not on this register: their attendance is in the CELTA 5, in each trainee\'s portfolio in the assessor\'s pack.',
     'The register has one row for each volunteer student and one square for each of their class days, taken from the timetable.',
     'Dark green is in the room, yellow is part of it, red is a day that has passed with no mark, and light grey is still to come. An empty outlined square is a day before they joined, or a class for another level.',
     'In the room counts the whole day\'s hours. Part of a day counts half. The line under the list says how many lessons count as being in the room.',

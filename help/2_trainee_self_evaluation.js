@@ -38,14 +38,47 @@ HubHelpGuides.add('2_trainee_self_evaluation', function(h){
   /* Before the plan is turned in the page disables every button, Print and Say something too (a page bug, reported).
      The common walks for those two are offered here only when their button can be pressed. */
   var live = function(sel){ var e = h.firstSeen(sel); return !!(e && !e.disabled); };
+  /* THE WHOLE JOB (Ramy, 30 Nov 2026: "the basic questions should be covered"): every part of the sheet that is on the
+     screen, top to bottom. The parts change with the stage of the course, so the steps are the ones on this sheet; a part
+     already written is passed over. Never more than seven steps. */
+  var has = function(sel){ return chars(q(sel)) > 0; };
+  var one = function(sel, text){ return { text: text, aim: sel, done: { typed: sel, min: 8 }, settle: true, skip: function(){ return has(sel); } }; };
+  var col0 = function(list, text){ var n = colChars(list, 0); return { text: text, aim: cell(list, 0), snap: n, ok: function(s){ return n() >= s + 8; }, settle: true, skip: function(){ return n() > 0; } }; };
+  var apOpen = function(){ return q('#apList .ap-row.sv5-carried:not(.sv5-answered) .ap-did'); };
+  var wholeSteps = function(){
+    var st = [], on = function(sel){ return seen(q(sel)); };
+    if (on('#nFocus')) st.push(one('#nFocus', 'Start at the top. Write in the box under This TP\'s focus.'));
+    if (on('#sWell')) st.push(one('#sWell', 'Answer the first question, What went to plan?, in the box under it.'));
+    if (on('#sNot')) st.push(one('#sNot', 'Answer What didn\'t go as planned, and why?, in the box under it.'));
+    if (on('#sLearn')) st.push(one('#sLearn', 'Answer What evidence did you see that the learners had learned?, in the box under it.'));
+    if (on('#sDiff')) st.push(one('#sDiff', 'Answer What would you do differently if you taught it again?, in the box under it.'));
+    if (on('#aimYN')) st.push({ text: 'Click Yes, Partly or No under Did you achieve your main aim? The box under it, How do you know?, is for your reasons.', aim: '#aimYN button',
+      snap: function(){ var b = q('#aimYN button[aria-checked="true"]'); return b ? b.dataset.v : ''; }, ok: function(s){ var b = q('#aimYN button[aria-checked="true"]'); return !!b && b.dataset.v !== s; }, skip: aimChosen });
+    if (on('#nLearner')) st.push(one('#nLearner', 'Write about one learner from the lesson, in the box under One learner.'));
+    if (on('#nErrSaid')) st.push(one('#nErrSaid', 'Write what the learner said, in the first box under One error you heard. The next two boxes ask what you did, and what else you could have done.'));
+    if (on('#nChWhat')) st.push(one('#nChWhat', 'Write what you chose or adapted, in the first box under Your choices. The next two boxes ask why, and whether it worked.'));
+    if (on('#nChanged')) st.push(one('#nChanged', 'Write in the box under What you changed during the lesson.'));
+    if (on('#stList')) st.push(col0('stList', 'Write a strength in the box under Strength, in the Strengths card. The next box asks where it showed in the lesson.'));
+    if (on('#wkList')) st.push(col0('wkList', 'Write what did not go as planned, in the To work on card. The next boxes ask why it happened, and what you would do instead.'));
+    if (on('#apList')) st.push({ text: 'Under Your action points from the last TP, write what you did about each point, in the box What I did about it.',
+      aim: function(){ return apOpen() || q('#apList .ap-did'); }, done: { typed: '#apList .ap-did', min: 8 }, settle: true, skip: function(){ return !apOpen(); } });
+    if (on('#sNext')) st.push(one('#sNext', 'Last, write in the box ' + nextLine() + '.'));
+    return st;
+  };
   var guide = {
+    how_to_write: { for: 'Write the self-evaluation from start to finish (how do I write it, how do I fill this in, how do I do this, where do I start, what do I do here, take me through the page).',
+      steps: function(){ return canWrite() ? wholeSteps() : []; },
+      end: function(){
+        if (locked()) return 'This self-evaluation is already turned in, so nothing can be written here now. It opens again only if your tutor reopens it. Your tutor\'s feedback is next, from your home page.';
+        if (notOpen()) return 'This page is not open yet. It opens once your lesson plan, or your material, has gone to your tutor. Press Back, at the top left, and open the lesson plan from your home page.';
+        return 'Those are the parts of this sheet. ' + (seen(q('#prevBtn')) && !carried() ? 'Bring in last TP\'s action points brings in the points your tutor starred. ' : '') + 'When it is written, press Turn in, at the bottom left.'; } },
     say_something: { for: 'Tell Ramy something about Lite: a mistake on the page, an idea, a complaint (Say something, your opinion matters).', avail: function(){ return live('.say-pill'); }, steps: [
       { text: 'Scroll to the foot of the page and press Say something.', aim: '.say-pill', done: { click: '.say-pill' } }
     ], end: 'Write it in the box that opens, then send it. No name is kept.' },
     print: { for: 'Print this page, or save it as a PDF.', avail: function(){ return live('#pdfBtn'); }, steps: [
       { text: 'Press Print / Save as PDF, in the bottom bar.', aim: '#pdfBtn', done: { click: '#pdfBtn' } }
     ], end: 'In the print window, choose Save as PDF as the printer to keep a file.' },
-    turn_in: { for: 'Turn in the self-evaluation so your tutor has it (submit it, send it, hand it in).', avail: function(){ return canWrite() && seen(q('#turnInBtn')); },
+    turn_in: { for: 'Turn in the self-evaluation so your tutor has it (submit it, send it, hand it in, I have finished).', avail: function(){ return canWrite() && seen(q('#turnInBtn')); },
       steps: [
         { text: 'Press Turn in, at the bottom left. Your tutor gets your self-evaluation, and you cannot change it until they reopen it.', aim: '#turnInBtn',
           done: function(){ return !!dialog() || locked(); } },
@@ -117,6 +150,11 @@ HubHelpGuides.add('2_trainee_self_evaluation', function(h){
   };
 
   var facts = [
+    'This page is where you look back on one TP you taught. Work down the page: this TP\'s focus, the questions, your action points from the last TP, and what to work on next. Then press Turn in, at the bottom left.',
+    function(){ return locked() ? 'This self-evaluation is already turned in, so nothing can be written on this page now. It opens again only if your tutor reopens it. The notebook is for notes, not for the self-evaluation. Your tutor\'s feedback is next, from your home page.'
+      : notOpen() ? 'The next thing to do is on the lesson plan page: this page opens once your plan, or your material, has gone to your tutor. Back, at the top left, goes to your home page.'
+      : 'What is left to do is any empty box on the page. Empty rows in the lists are fine. The last thing is Turn in, at the bottom left.'; },
+    'Your tutor\'s feedback and the lesson grade are not on this page. They are on your home page, under Teaching practice feedback, and open once this self-evaluation is turned in. Nothing is attached on this page.',
     'There is no Save button. The self-evaluation saves by itself a moment after you type, and Saved automatically shows in the bottom bar.',
     function(){ return /material/.test((q('#loadedInfo') || {}).textContent || '') ? 'The self-evaluation opens once you have sent your material to your tutor, from the lesson plan page.' : 'The self-evaluation opens once your lesson plan for this TP is turned in.'; },
     function(){ return notOpen() ? 'Until it opens, nothing on this page can be pressed or typed in, Print included. Back, at the top left, still works.' : ''; },
@@ -125,7 +163,7 @@ HubHelpGuides.add('2_trainee_self_evaluation', function(h){
     'When your tutor\'s feedback is back, a line beside Turn in says it is waiting. Turning in the self-evaluation opens it.',
     'Your tutor reads your self-evaluation with your plan, and can comment on it in your feedback. Your tutor\'s feedback page can show what you have written before you turn it in.',
     'A row taken out, or action points brought in, are saved with the next thing you type. Type in any box before you leave the page.',
-    'The questions follow the stage of the course, and each sheet opens with this TP\'s focus. TP1 and TP2 have four questions. TP3 and TP4 ask about your main aim, your strengths and what to work on. TP5 and TP6 ask about your main aim, one learner, one error and what to work on. TP7 and TP8 ask about your main aim, your choices, what you changed and what to work on.',
+    'The questions follow the stage of the course. Each sheet opens with this TP\'s focus. TP1 and TP2: four questions. TP3 and TP4: main aim, strengths, to work on. TP5 and TP6: main aim, one learner, one error, to work on. TP7 and TP8: main aim, your choices, what you changed, to work on.',
     'A self-evaluation you have already started keeps the questions it started with.',
     'This TP\'s focus, at the top, is the focus you watched your classmates for in that TP\'s peer observation. On TP8 you choose the focus yourself.',
     'On TP8 the last box asks for three things you will keep working on after the course.',

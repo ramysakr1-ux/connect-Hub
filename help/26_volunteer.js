@@ -19,10 +19,10 @@ HubHelpGuides.add('26_volunteer', function(h){
     return out.filter(Boolean);
   };
   var guide = {
-    coming: { for: 'Say if you are coming to your next class (yes, no, I can\'t come, I will be late).', avail: has('#ask [data-coming]'), steps: [
+    coming: { for: 'Say if you are coming to your next class (yes, no, I can\'t come, tell my teacher I am not coming).', avail: has('#ask [data-coming]'), steps: [
       { text: 'Press Yes or No, beside Are you coming?, in the box for your next class.', aim: '#ask [data-coming]', done: { click: '[data-coming]' } }
     ], end: 'Thank you. Your teachers can see your answer. To change it, press the other one.' },
-    join: { for: 'Join your class online (the link, Zoom, Meet, Teams).', avail: has('.next a.room'), steps: [
+    join: { for: 'Join your class online (how do I join my class, how do I go to my class, start the lesson, the link, Zoom, Meet, Teams).', avail: has('.next a.room'), steps: [
       { text: function(){ return 'Press ' + (txt('.next a.room') || 'Join') + ', in the box for your next class. The class opens in a new tab.'; }, aim: '.next a.room', done: { click: '.next a.room' } }
     ], end: 'The class opens in a new tab.' },
     materials: { for: 'Open something your teachers shared (the slides, the handout, the materials).', avail: has('.mat'), steps: [
@@ -31,7 +31,7 @@ HubHelpGuides.add('26_volunteer', function(h){
     earlier: { for: 'See things your teachers shared before (older materials).', avail: has('details.earlier > summary'), steps: [
       { text: 'Press Shared earlier, under From your teachers.', aim: 'details.earlier > summary', done: { open: 'details.earlier' }, skip: { open: 'details.earlier' } }
     ], end: 'The older things are there now.' },
-    self_study: { for: 'Do the Self-study and check your answers (the exercise, the homework).', avail: has('#hwCheck'), steps: [
+    self_study: { for: 'Do the Self-study and check your answers (how do I do the exercise, the homework, where do I write my answers).', avail: has('#hwCheck'), steps: [
       { text: 'Press Turn back, under the card. Your answers are on the front.', aim: '#hwBack', done: { not: { exists: '#hwCard.on' } }, skip: { not: { exists: '#hwCard.on' } } },
       { text: 'Write or choose your answers on the Self-study card.', aim: hwField, done: { any: [{ edited: '#hw' }, { click: '#hw .hw-opt' }] }, settle: true },
       { text: 'Press Check my answers, under the card.', aim: '#hwCheck', done: { click: '#hwCheck' } }
@@ -77,7 +77,17 @@ HubHelpGuides.add('26_volunteer', function(h){
   ['coming', 'join', 'materials', 'earlier', 'self_study', 'answers', 'listen', 'vocab', 'notebook', 'notebook_day', 'emails', 'email_center', 'certificate'].forEach(function(id){
     var a = guide[id].avail; guide[id].avail = function(){ return !noteOpen() && h.holds(a); };
   });
+  var rest = function(){ return /This link is resting/.test(txt('#app')); };
   var facts = [
+    'This page is for your English classes. The order: look at the top for the day and time of your next class. Press Yes or No to say if you are coming. On the day, go to your class. Everything under that is extra, for you.',
+    function(){ return noteOpen() && h.firstSeen('#cAgree') ? 'What to do now: read the center\'s note and press the button at the bottom to agree. Then your page opens.'
+      : rest() ? 'Your page is resting, so there is nothing to do here now. To come back to class, ask the center.'
+      : h.firstSeen('#ask [data-coming]') && !q('#ask .yn.on') ? 'What to do now: press Yes or No, beside Are you coming?, in the box for your next class. After that, go to your class on the day.'
+      : h.firstSeen('#ask [data-coming]') ? 'What to do now: nothing more here. You have told your teachers if you are coming. Go to your class on the day.'
+      : 'What to do now: there is nothing you must do on this page now.'; },
+    function(){ return h.firstSeen('.next a.room') || rest() ? '' : 'There is no Join button for your next class now. It shows in the box for your next class only when the class is online. To ask where your class is, use Email the center, near the foot of the page.'; },
+    function(){ return h.firstSeen('a.certlink') || rest() ? '' : 'To get your certificate, keep coming to class. It is not ready yet. Under Your attendance, the page says how many more classes you need. When you have the hours, Open your certificate shows there.'; },
+    'You cannot change your level, your hours or your attendance here. The course tutors and the center keep them. To ask about them, use Email the center, near the foot of the page.',
     'This page is yours. Your link opens it. There is no password.',
     'Your next class is at the top: the day and the time.',
     'If the class is online, the Join button opens it.',
@@ -85,7 +95,7 @@ HubHelpGuides.add('26_volunteer', function(h){
     'You do not need to prepare anything for a class.',
     'Your teachers are trainee teachers, and a course tutor watches. In some classes a course tutor teaches and the trainees watch. The box for your next class says which.',
     'From your teachers is what your teachers shared. You do not have to look at it.',
-    'Self-study and Build up your vocab are not homework. Nobody marks them. Do them if you like.',
+    function(){ return 'There is no homework. Self-study and Build up your vocab are extra, for you. Nobody marks them. ' + (h.firstSeen('#hw') ? 'Self-study is a card on this page.' : 'No Self-study is on the page now. When there is one for a class, it shows here as a card called Self-study.'); },
     'Your Self-study answers are kept with your link. You see them on any phone with this link.',
     'My notebook is only on this phone. Nobody else reads it.',
     'Your attendance shows your classes and your hours. A course tutor marks it in the register.',

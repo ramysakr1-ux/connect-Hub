@@ -27,14 +27,14 @@ HubHelpGuides.add('37_notebook', function(h){
   var closed = function(){ return q('.nbk-sheet.on') ? null : 'The sheet was closed, so nothing was kept.'; };
   var guide = {
     /* this page's own way to write: the bar at the foot (the green pen does the same) */
-    notebook: { for: 'Write a note just for yourself (a private note, a note to self).', avail: function(){ return !!q('#writeNow'); }, steps: [
+    notebook: { for: 'Write a note, start to finish: open the sheet, write it, save it (how do I write a note, how do I use the notebook, where do I write, where do I start, add a note, a private note to myself).', avail: function(){ return !!q('#writeNow'); }, steps: [
       writeBar, writeBox,
       { text: 'Press Save, under the box. Only me is chosen already.', aim: '.nbk-sheet.on .nbk-body .nbk-btn.go', done: sent, abort: closed }
     ], end: 'It is saved. It is at the top of the list, under today.' },
-    filter: { for: 'Show only some of the notes: All, Only mine, ' + (TUTOR ? 'Sent or To me' : 'Shared or From tutors') + ' (filter the list).', avail: { shown: '.tabs .tab' }, steps: [
+    filter: { for: 'Show only some of the notes: All, Only mine, ' + (TUTOR ? 'Sent or To me (filter the list, see what was sent to me, find my messages, what the other tutors sent).' : 'Shared or From tutors (filter the list, see what my tutor sent me, find my messages).'), avail: { shown: '.tabs .tab' }, steps: [
       { text: TUTOR ? 'Press All, Only mine, Sent or To me, at the top.' : 'Press All, Only mine, Shared or From tutors, at the top.', aim: '.tabs .tab:not(.active)', done: { click: '.tabs .tab' } }
     ], end: function(){ return 'The list shows ' + (filterNow() || 'All') + '. This browser remembers the choice.'; } },
-    open_note: { for: 'Open a note to read all of it and see what can be done with it.', avail: function(){ return notes() > 0; }, steps: [
+    open_note: { for: 'Open a note to read all of it and see what can be done with it (read a note, read a message).', avail: function(){ return notes() > 0; }, steps: [
       { text: 'Click the note.', aim: pick(''), done: function(){ return !!openNote(); }, skip: function(){ return !!openNote(); } }
     ], end: 'It is open. Click it again to close it.' },
     edit_note: { for: 'Change the words of a note you wrote (edit, correct a note).', avail: function(){ return !!q('#app .note [data-edit]') || qa('#app .note').some(function(n){ return !n.classList.contains('k-in'); }); }, steps: [
@@ -77,13 +77,13 @@ HubHelpGuides.add('37_notebook', function(h){
     ], end: 'It plays under the note.' }
   };
   if (TUTOR) {
-    guide.to_tutors = { for: 'Write a note to the other tutors (tutors only, trainees never see it).', avail: function(){ return !!q('#writeNow'); }, steps: [
+    guide.to_tutors = { for: 'Write a note to the other tutors, start to finish (message my co-tutor, tell the other tutor something; tutors only, trainees never see it).', avail: function(){ return !!q('#writeNow'); }, steps: [
       writeBar,
       { text: 'Press the second button under the box, the one with the other tutors.', aim: '.nbk-sheet.on .nbk-who button[data-i="1"]', done: { exists: '.nbk-sheet.on .nbk-who button[data-i="1"].on' }, skip: { exists: '.nbk-sheet.on .nbk-who button[data-i="1"].on' } },
       writeBox,
       { text: 'Press Send to, under the box. Only the tutors read it.', aim: '.nbk-sheet.on .nbk-body .nbk-btn.go', done: sent, abort: closed }
     ], end: 'It is sent. The conversation with the other tutors is open on the sheet.' };
-    guide.to_trainee = { for: 'Write a message to one trainee (message a trainee, tell a trainee something).', avail: function(){ return !!q('#writeNow') && !!(function(){ try { var r = JSON.parse(localStorage.getItem('connect_roster_v1') || 'null'); return r && r.trainees && Object.keys(r.trainees).length; } catch (e) { return 0; } })(); }, steps: [
+    guide.to_trainee = { for: 'Write a message to one trainee, start to finish (message a trainee, send a note to a trainee, tell a trainee something privately, contact a trainee).', avail: function(){ return !!q('#writeNow') && !!(function(){ try { var r = JSON.parse(localStorage.getItem('connect_roster_v1') || 'null'); return r && r.trainees && Object.keys(r.trainees).length; } catch (e) { return 0; } })(); }, steps: [
       writeBar,
       { text: 'Press Message a trainee instead, at the foot of the sheet.', aim: '.nbk-sheet.on .nbk-switch', done: redSheet, skip: redSheet },
       { text: 'Choose the trainee in the list that says Which trainee.', aim: '.nbk-sheet.on .nbk-pick', done: { all: [{ shown: '.nbk-sheet.on.nbk-red' }, { hidden: '.nbk-sheet.on .nbk-pick' }] },
@@ -96,7 +96,7 @@ HubHelpGuides.add('37_notebook', function(h){
       { text: 'Press Open my notebook.', aim: '#whoGo', done: function(){ return !needName(); } }
     ], end: 'Your notebook is open.' };
   } else {
-    guide.share_new = { for: 'Write a note and share it with your TP group or the whole course.', avail: function(){ return !!q('#writeNow'); }, steps: [
+    guide.share_new = { for: 'Write a note and share it with your TP group or the whole course, start to finish (send a note to my group, post something to my classmates).', avail: function(){ return !!q('#writeNow'); }, steps: [
       writeBar,
       { text: 'Press My TP group or Whole course, under the box.', aim: '.nbk-sheet.on .nbk-who button[data-i="1"]',
         done: function(){ var b = q('.nbk-sheet.on .nbk-who button.on'); return !!b && b.getAttribute('data-i') !== '0'; }, skip: function(){ var b = q('.nbk-sheet.on .nbk-who button.on'); return !!b && b.getAttribute('data-i') !== '0'; } },
@@ -117,7 +117,11 @@ HubHelpGuides.add('37_notebook', function(h){
     'On a demo course, what is written stays on this device only.',
     'This page has no Say something line. It is at the foot of the other pages.'
   ];
-  var tutorFacts = common.concat([
+  var none = function(){ return q('#writeNow') && notes() === 0 ? ' There are no notes in the list yet.' : ''; };
+  var tutorFacts = [
+    function(){ return 'This page is your notebook: every note you wrote or sent, and every note sent to you, in one list by day. The order is: press Write at the bottom, write the note, choose who it is for, then press Save or Send. Click a note in the list to do more with it.' + none(); },
+    'The notebook is for notes and messages only. TP feedback, marking and announcements are not done here. They are on their own pages, from the tutor dashboard: Back, at the top left.'
+  ].concat(common).concat([
     'This notebook is yours alone, by your name. The other tutors and the trainees see only the notes you send them.',
     'A note reaches someone only when you send it: to the other tutors, or, for a note written on a trainee\'s page, to that trainee or their TP group.',
     'The sheet for tutors says Tutors only. Trainees never see this. A message to a trainee is a separate, red sheet, opened with Message a trainee instead.',
@@ -128,7 +132,10 @@ HubHelpGuides.add('37_notebook', function(h){
     'A note written on a trainee\'s page can be emailed to them when the course has their email: Email it to and their first name, under the open note. It opens an email; nothing is sent until you send it.',
     'Back, at the top left, goes to the tutor dashboard.'
   ]);
-  var traineeFacts = common.concat([
+  var traineeFacts = [
+    function(){ return 'This page is your notebook: every note you wrote or shared, and every note sent to you, in one list by day. The order is: press Write at the bottom, write the note, choose who it is for, then press Save or Share. Click a note in the list to do more with it.' + none(); },
+    'The notebook is for your own notes. The lesson plan, the self-evaluation and the assignments are not written or turned in here. They are on their own pages, from your home page: Back, at the top left. Notes here are not marked.'
+  ].concat(common).concat([
     'This notebook is yours alone. Your tutors cannot read it unless you share a note.',
     'A note can be shared with your TP group or with the whole course. Only me takes it back.',
     'A trainee cannot start a message to a tutor. When a tutor writes to you, Reply, under their note, answers it.',

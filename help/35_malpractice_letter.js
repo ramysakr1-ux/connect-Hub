@@ -30,9 +30,17 @@ HubHelpGuides.add('35_malpractice_letter', function(h){
           { text: 'Write the basis, in the box under On what basis. For example, Administration Handbook 9.2.4 and the center\'s own-work policy.', aim: '#casebasis', done: { typed: '#casebasis', min: 3 }, settle: true, skip: function(){ return !!((box('basis') || {}).value || '').trim(); } },
           { text: 'Choose where the work came from, under Where the work came from.', aim: '#casesrc', done: { edited: '#casesrc' }, skip: function(){ return !!((box('source') || {}).value || ''); } }
   ];
+  var inkOpen = function(){ return !!h.firstSeen('.ink-overlay'); };
   var tutor = {
     about: 'the malpractice warning letter for one trainee: the written warning after an upheld malpractice case (plagiarism, collusion, work generated with AI). The tutor records the decision, edits the letter drafted from the marking record and the candidate agreement, and issues it; it is not the Fail warning letter',
     guide: {
+      write_and_issue: { for: 'Do the malpractice warning from start to finish: record the decision, read the letter, then issue it to the trainee (how do I write the warning, how do I do this, where do I start).',
+        avail: { exists: '#issue' },
+        steps: DECISION.concat([
+          { text: 'Read the draft under The letter. Change any words you want, then say next.', aim: '#body', done: { typed: '#body', min: 1 }, settle: true },
+          { text: 'Press Issue this letter, under The decision. It asks for your name, and then the trainee can read and sign it.', aim: '#issue', done: { click: '#issue' } }
+        ]),
+        end: function(){ return q('#unissue') ? 'It is issued. The trainee can read and sign it now.' : caseDone() ? 'It is not issued yet. Press Issue this letter and give your name.' : 'It is not issued yet. Something in The decision is still empty.'; } },
       decision: { for: 'Record the decision before the letter can be issued (the evidence, the conversation, who decided, on what basis, where the work came from).', avail: { exists: '#doc .mcase' },
         steps: DECISION, end: function(){ return caseDone() ? 'The decision is recorded. Issue this letter can be pressed now. Start again from the record puts the decision into the letter.' : 'Something in The decision is still empty.'; } },
       edit: { for: 'Change the words of the warning (edit the draft).', avail: { exists: '#body' },
@@ -51,7 +59,7 @@ HubHelpGuides.add('35_malpractice_letter', function(h){
         steps: [{ text: 'Press Start again from the record, under the letter. It asks first, then replaces the text with a fresh draft.', aim: '#reset', done: { click: '#reset' } }],
         end: 'If you said yes, the letter is a fresh draft from the record.' },
       print: print,
-      tracker: { for: 'Go back to the trainee tracker.', steps: [{ text: 'Press Trainee tracker, at the top left.', aim: '#backLink', done: { click: '#backLink' } }],
+      tracker: { for: 'Go back to the trainee tracker (choose a trainee, open a warning for someone).', steps: [{ text: 'Press Trainee tracker, at the top left.', aim: '#backLink', done: { click: '#backLink' } }],
         end: 'This is the trainee tracker. Help is there too.' }
     },
     facts: [
@@ -69,7 +77,13 @@ HubHelpGuides.add('35_malpractice_letter', function(h){
       'Administration Handbook 6.3 says the candidate agreement must specify the consequences, including written warnings before sanctions. 9.2.4 says centers should have a plagiarism policy and deal with cases by it.',
       'This is not the Fail warning letter. That one is about the course outcome; this one is about conduct.',
       'The letter opens on one trainee, named in the link from the trainee tracker. Without one it says to name a trainee in the link.',
-      'Help never writes the letter or decides a case.'
+      'Help never writes the letter or decides a case.',
+      'This page is the written warning for one trainee after an upheld malpractice case. The order of the work: fill in The decision, read the draft and change any words, then press Issue this letter. The trainee then reads it and signs it on their own link.',
+      function(){ return nobody() ? 'Right now no trainee is named, so there is no warning on the page and nothing to fill in. Open it from the trainee tracker: in the trainee\'s profile, beside Malpractice warning, press Write the warning.'
+        : q('#unissue') ? 'Right now this warning is issued. The trainee can read it' + (signed() ? ' and has signed it.' : ' and has not signed it yet.') + ' To take it back, press Withdraw the letter.'
+        : 'Right now this warning is a draft. It is not issued, and the trainee cannot see it.' + (caseDone() ? '' : ' The decision is not complete yet.'); },
+      'The trainee signs the warning themselves, on their own link. A tutor cannot sign it for them.',
+      'Issue this letter is what sends the warning to the trainee: once issued, it shows on the trainee\'s home page, to read and sign. Lite does not email it.'
     ],
     tips: [
       { id: 'ml-redraft', after: 'decision', text: 'After filling in The decision, Start again from the record writes it into the letter.' },
@@ -84,9 +98,12 @@ HubHelpGuides.add('35_malpractice_letter', function(h){
   var trainee = {
     about: 'the trainee\'s own written warning about academic integrity, once the tutors have issued it: the warning, and the acknowledgement they sign to say it was received',
     guide: {
-      sign: { for: 'Sign the acknowledgement that I have read and received the warning.', avail: { exists: '#signLetter' },
-        steps: [{ text: 'Press Sign the acknowledgement, under the warning. A box opens for your signature.', aim: '#signLetter', done: { click: '#signLetter' } }],
-        end: function(){ return signed() ? 'It is signed, with the date.' : 'It is not signed yet. Sign in the box that opens, then confirm it.'; } },
+      sign: { for: 'Sign the warning from start to finish, to say I have read and received it (how do I sign this, what do I do here, the acknowledgement).', avail: { exists: '#signLetter' },
+        steps: [
+          { text: 'Read the warning first. Then press Sign the acknowledgement, under it.', aim: '#signLetter', ok: function(){ return inkOpen() || signed(); } },
+          { text: 'Look at your signature in the box, then press Sign.', aim: '.ink-overlay .ink-ok', ok: function(){ return !inkOpen(); }, skip: function(){ var b = q('.ink-overlay .ink-ok'); return !inkOpen() || !!(b && b.disabled); } }
+        ],
+        end: function(){ return signed() ? 'It is signed, with the date. Your tutors can see that.' : 'It is not signed yet. Press Sign the acknowledgement when you are ready.'; } },
       print: print,
       home: { for: 'Go back to the home page.', steps: [{ text: 'Press Home, at the top left.', aim: '#backLink', done: { click: '#backLink' } }],
         end: 'This is your home page. Help is there too.' }
@@ -100,7 +117,12 @@ HubHelpGuides.add('35_malpractice_letter', function(h){
       'To talk about the warning, ask your tutors. Help cannot say whether the course will be passed.',
       'Print / Save as PDF, at the top right, keeps a copy.',
       'The warning stays on your home page. Once signed, the home page says when it was signed.',
-      'If the warning is withdrawn and issued again, it asks to be signed again.'
+      'If the warning is withdrawn and issued again, it asks to be signed again.',
+      function(){ return none() ? 'This page is where a written warning from your tutors would show. There is none for you, so there is nothing to read or sign here, and nothing is next for you on this page. Home, at the top left, goes back to your home page.'
+        : signed() ? 'This page is a written warning from your tutors about academic integrity. You have signed it. There is nothing more to do here; you can read it again or print it.'
+        : 'This page is a written warning from your tutors about academic integrity. What to do here: read it, then press Sign the acknowledgement, under it.'; },
+      'Can I write an answer to the warning here? No. This page has no box to write in, and nothing is attached or submitted here; the only thing to do is sign. To answer it or ask about it, talk to your tutors.',
+      'Once signed, the signature cannot be taken back here.'
     ],
     tips: [
       { id: 'ml-t-pdf', when: { exists: '#doc .sheet' }, text: 'Print / Save as PDF, at the top, keeps your own copy of the warning.' },
@@ -112,10 +134,14 @@ HubHelpGuides.add('35_malpractice_letter', function(h){
   var assessor = {
     about: 'a trainee\'s malpractice warning letter, read-only for the assessor: the written warning as issued, whether the trainee has signed it, and its history',
     guide: { print: print,
-      tracker: { for: 'Go back to the trainee tracker.', steps: [{ text: 'Press Trainee tracker, at the top left.', aim: '#backLink', done: { click: '#backLink' } }],
+      pack: { for: 'Go back to the assessor pack.', avail: { shown: '#hubAkBack' }, steps: [{ text: 'Press Back to the assessor pack, at the top left.', aim: '#hubAkBack', done: { click: '#hubAkBack' } }],
+        end: 'Help is on the assessor pack too.' },
+      tracker: { for: 'Go back to the trainee tracker (see another trainee, leave this page).', steps: [{ text: 'Press Trainee tracker, at the top left.', aim: '#backLink', done: { click: '#backLink' } }],
         end: 'This is the trainee tracker. Help is there too.' } },
     facts: [
-      'This page is read-only for the assessor.',
+      'The assessor cannot change the warning. Only the tutors can. This page is read-only for the assessor.',
+      function(){ return nobody() ? 'Right now no trainee is named in the link, so no warning shows. An issued warning opens from the trainee\'s portfolio in the assessor pack: it is on the course line, on the day it was issued.' : 'This page is one trainee\'s malpractice warning, for the assessor to read: the warning, whether the trainee has signed it, and the Letter history under it.'; },
+      'There is nothing to do on this page but read it and, if wanted, print it.',
       function(){ return issued() ? 'This warning has been issued. The line under the course name gives the date and who issued it.' : 'This warning has not been issued. Until it is, it is the tutors\' draft and the trainee does not see it.'; },
       'The trainee signs the acknowledgement from their own link. Not signed yet means they have not.',
       'Letter history lists every version issued and any withdrawal, with the reason.',

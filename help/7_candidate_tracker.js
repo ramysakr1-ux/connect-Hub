@@ -10,6 +10,7 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
   var glance = function(){ return document.body.classList.contains('v-g'); };
   var primary = function(){ var a = h.firstSeen('#detail .act.primary'); return a ? (a.textContent || '').trim() : ''; };
   var ANY = '.t1 .cell';
+  var WAITING = '.t1 .cell.as.mark, .t1 .cell.tp.u';   /* dark blue: with the tutor */
   var TP_DONE = '.t1 .cell.tp.s, .t1 .cell.tp.a, .t1 .cell.tp.n';
   var TP_TAUGHT = '.t1 .cell.tp.s, .t1 .cell.tp.a, .t1 .cell.tp.n, .t1 .cell.tp.u';
   /* the strip is on a TP and offers its feedback (any primary button would do otherwise: an assignment's mark sheet) */
@@ -56,6 +57,15 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
         aim: '.t1 .c5 a.st', done: { click: '.t1 .c5 a.st' } }],
       end: 'The CELTA 5 opens at that stage. Help is on that page too.' }
   };
+  /* The whole job of the page (30 Nov 2026): one trainee, from their row to the work behind a square or a box. */
+  var anyDoor = '#detail a.act';
+  var checkOne = function(forWords, rowWords, noDoor){
+    return { for: forWords, avail: has(ANY), steps: [
+      { text: rowWords, aim: ANY, done: { all: [{ click: ANY }, { shown: '#detail .dk' }] }, skip: stripOpen },
+      { text: function(){ var a = h.firstSeen(anyDoor); return 'Read the strip under the tracker. Then press ' + (a ? (a.textContent || '').trim() : 'the button') + ', in its first part, to open the work itself.'; },
+        aim: anyDoor, done: { click: anyDoor }, skip: function(){ return !h.firstSeen(anyDoor); } }
+    ], end: function(){ return h.firstSeen(anyDoor) ? 'The work opens. Help is on that page too.' : noDoor; } };
+  };
   var glanceWalk = { for: 'See everyone in one table (At a glance, the overview, the summary).', avail: function(){ return !glance() && !!h.firstSeen('#vsw'); },
     steps: [{ text: { desktop: 'Press At a glance, at the top right of the tracker.', phone: 'Press At a glance, at the right, under Everyone.' }, aim: '#vsw button[data-v="g"]', done: { shown: '#glance' } }],
     end: function(){ return h.phone() ? 'Each trainee is a card now. Tracker, beside it, brings the rows back.' : 'Everyone is in one table now. Tracker, beside it, brings the rows back.'; } };
@@ -71,13 +81,22 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
   var tutor = {
     about: 'the Trainee tracker, the tutor\'s view of the whole course: one row per trainee with their TP squares, their assignment boxes and their CELTA 5 stages, and a strip with the details of whatever square or box is clicked',
     guide: {
+      check_trainee: checkOne('See how one trainee is doing and open their work, from start to finish (how do I use the tracker, how does this page work, where do I start, check on a trainee, where do they stand).',
+        'Find the trainee\'s row, and click one of their squares or boxes. A square is a TP; a box is an assignment.',
+        'The strip is open. This square or box has nothing to open yet. Where they stand, in the middle, has their standing and grades, and Records, on the right, has the CELTA 5.'),
+      whats_waiting: { for: 'Find the work that is waiting for me and open it, from start to finish (what do I need to do, what needs marking, which feedback is not returned, what do I do next).',
+        avail: function(){ return listVisible() && !!h.firstSeen(WAITING); }, steps: [
+        { text: 'Click a dark blue square or box. Dark blue is waiting for the tutor: a box that says To mark, or a TP whose feedback is not returned.', aim: WAITING,
+          done: { all: [{ click: WAITING }, { shown: anyDoor }] }, skip: function(){ var c = q('.t1 .cell.sel'); return stripOpen() && !!c && c.matches(WAITING) && !!h.firstSeen(anyDoor); } },
+        pressIn(anyDoor, 'the button')
+      ], end: 'The page for that work opens: the mark sheet for an assignment, the feedback for a TP. Help is on that page too.' },
       open_strip: common.open_strip, close_strip: common.close_strip,
-      tp_feedback: { for: 'Open the feedback for one TP (sign off feedback, the TP record, what they did in an earlier TP).', avail: has(TP_TAUGHT), steps: [
+      tp_feedback: { for: 'Give or read the feedback for one TP: open its feedback page (how do I give feedback on a TP, sign off feedback, the TP record, what they did in an earlier TP).', avail: has(TP_TAUGHT), steps: [
         { text: 'Click a colored square in the trainee\'s row. Each square is one TP, in order.', aim: TP_TAUGHT,
           done: { all: [{ click: TP_TAUGHT }, tpPrimary] }, skip: tpPrimary },
         pressIn('#detail .act.primary', 'the button')
       ], end: 'It opens on the feedback page. Help is on that page too.' },
-      mark: { for: 'Open the mark sheet for an assignment waiting to be marked.', avail: has('.t1 .cell.as.mark'), steps: [
+      mark: { for: 'Mark an assignment: open the mark sheet for one that is waiting to be marked (how do I mark an assignment from here, mark the work that came in, a box says To mark).', avail: has('.t1 .cell.as.mark'), steps: [
         openFrom('.t1 .cell.as.mark', 'Click a dark blue box that says To mark.', '#detail a.act[href^="10_tutor_assignment_marking"]'),
         pressIn('#detail a.act[href^="10_tutor_assignment_marking"]', 'Open the mark sheet')
       ], end: 'The mark sheet opens. Help is on that page too.' },
@@ -121,6 +140,13 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
       ], end: 'The page you came from opens. Help is on that page too.' }
     },
     facts: [
+      'This is the Trainee tracker: the whole course on one page, one row per trainee. It is for seeing where everyone stands and for opening the work. Read a row, click a square or a box, and the strip under the tracker has the button that opens that work.',
+      function(){ if (!h.firstSeen(ANY)) return 'No trainee is on the tracker yet. Trainees are added on Course admin, and the tracker fills itself as work comes in.';
+        var m = qa('.t1 .cell.as.mark').filter(seen).length, u = qa('.t1 .cell.tp.u').filter(seen).length, l = qa('.t1-row.flag').filter(seen).length;
+        return (m || u) ? 'Waiting for the tutor now, in dark blue: ' + m + ' assignment' + (m === 1 ? '' : 's') + ' to mark and ' + u + ' TP' + (u === 1 ? '' : 's') + ' with feedback not returned yet.' + (l ? ' ' + l + ' row' + (l === 1 ? ' has' : 's have') + ' a red edge: they need a look.' : '')
+          : 'Nothing is waiting for the tutor on the rows showing now: no dark blue square or box.' + (l ? ' ' + l + ' row' + (l === 1 ? ' has' : 's have') + ' a red edge: they need a look.' : ''); },
+      'Grades are not put in on the tracker: it only shows them. The provisional and final grades are chosen on the Grades report, opened from the tutor dashboard. A TP\'s grade is given on its feedback, and an assignment\'s result on its mark sheet.',
+      'Not done on this page: feedback is written on the TP feedback page and assignments are marked on the mark sheet; a square or box opens each. Trainees are added on Course admin. The TP points and the timetable are on the tutor dashboard.',
       'Nothing on the tracker is typed in. Each square and box is filled by the work it comes from: the submission, the mark sheet, the feedback returned and the CELTA 5.',
       'A TP square with S is To standard, S+ is Above standard, and a red N is Not to standard. A dark blue square with its number was taught and its feedback is not returned yet. A dashed square was not taught yet.',
       'The assignment boxes say Not yet, Due with its date, Due soon (inside three days), Late, To mark, To mark, second try, Pass, Pass, second try, Resubmit, Resubmit, late (the resubmission window has closed), Sent back or Fail. DM on a box means it was double-marked.',
@@ -159,12 +185,15 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
   var trainee = {
     about: 'the trainee\'s own tracker: one row with their TP squares, their assignment boxes and their CELTA 5 stages, read from what they submitted and what their tutor returned. Nothing on it can be changed',
     guide: {
+      my_progress: checkOne('See how I am doing and open my work, from start to finish (how do I use this page, where do I start, where are my grades, check my progress, what do I do here).',
+        'Click a square or a box in your row. A square is one of your TPs; a box is an assignment.',
+        'The strip is open. This square or box has nothing to open yet. The middle of the strip has your standing, and Records, on the right, has your CELTA 5.'),
       open_strip: common.open_strip, close_strip: common.close_strip,
       read_feedback: { for: 'Read the feedback on one of my TPs.', avail: has(TP_DONE), steps: [
         openFrom(TP_DONE, 'Click a green, gold or red square in your row.', '#detail a.act[href^="4_feedback_returned"]'),
         pressIn('#detail a.act[href^="4_feedback_returned"]', 'Read the feedback')
       ], end: 'Your returned feedback opens. Help is on that page too.' },
-      assignment: { for: 'Open one of my assignments (start it, hand it in, resubmit it).', avail: has('.t1 .cell.as'), steps: [
+      assignment: { for: 'Open one of my assignments, to write it or submit it (how do I submit my assignment, start it, hand it in, turn it in, resubmit it).', avail: has('.t1 .cell.as'), steps: [
         openFrom('.t1 .cell.as', 'Click the assignment\'s box in your row.', '#detail a.act[href^="9_assignment_submission"]'),
         pressIn('#detail a.act[href^="9_assignment_submission"]', 'the button')
       ], end: 'The assignment opens. Help is on that page too.' },
@@ -182,7 +211,12 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
       ], end: 'Your home page opens. Help is on that page too.' }
     },
     facts: [
-      'This page shows only your own row. Nothing on it can be typed or changed.',
+      'This is your tracker: your whole course in one row. Squares are your TPs, boxes are your assignments, and the Stage words are your CELTA 5. It is for seeing where you stand and for opening your work: click a square or a box, then the button in the strip.',
+      function(){ if (h.firstSeen('#gridwrap .empty')) return '';
+        var o = qa('.t1 .cell.as').filter(seen).filter(function(b){ return /^(Not yet|Due .+|Due soon|Late|Resubmit|Sent back)$/.test(((q('em', b) || {}).textContent || '').trim()); }).length, s = qa('.t1 .c5 .st.wait').filter(seen).length;
+        return 'What to do next: ' + ((o || s) ? 'waiting for you now are ' + o + ' assignment' + (o === 1 ? '' : 's') + ' not handed in yet or to hand in again, and ' + s + ' stage' + (s === 1 ? '' : 's') + ' of the CELTA 5 to sign.' : 'nothing on this page is waiting for you now.') + ' Dark blue is with your tutor: nothing to do there. Your lesson plans are on your home page.'; },
+      'Nothing is written or submitted on this page. An assignment is written and submitted on its own page: click its box, then the button in the strip. Lesson plans and self-evaluations are on your home page: Back, at the top left.',
+      'This page shows only your own row. No other trainee can see it. Nothing on it can be typed or changed.',
       'Each square is a TP. S is To standard, S+ is Above standard and N is Not to standard. A dashed square is a TP not taught yet.',
       'Your latest TP stays dark blue, with its number, until your tutor has returned the feedback and your self-evaluation for it is turned in. Then its grade shows.',
       'Dark blue means it is with your tutor. Soft orange means it is waiting for you. Red means not to standard, failed or late.',
@@ -209,8 +243,11 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
   var assessor = {
     about: 'the Trainee tracker as the assessor reads it: every trainee\'s TP squares, assignment boxes and CELTA 5 stages, with doors to each TP document, each marked record and each trainee\'s pack. Nothing can be changed from the assessor\'s link',
     guide: {
+      check_trainee: checkOne('Look at one trainee, from their row to the strip with their standing and the doors to their work (how do I use the tracker, how does this page work, where do I start, where do they stand).',
+        'Find the trainee\'s row, and click one of their squares or boxes. A square is a TP; a box is an assignment.',
+        'The strip is open. Where they stand, in the middle, has their standing and grades, and Records, on the right, has the CELTA 5.'),
       open_strip: common.open_strip, close_strip: common.close_strip,
-      tp_document: { for: 'Open a TP document (the feedback, the plan and the self-evaluation for one lesson).', avail: has(TP_DONE), steps: [
+      tp_document: { for: 'Read the feedback on one lesson: open its TP document (the tutor\'s feedback, the plan and the self-evaluation for one TP, read what the tutor wrote).', avail: has(TP_DONE), steps: [
         openFrom(TP_DONE, 'Click a green, gold or red square in a trainee\'s row.', '#detail a.act[href*="#tp"]'),
         pressIn('#detail a.act[href*="#tp"]', 'Open the TP document')
       ], end: 'It opens in the trainee\'s pack. Help is on that page too.' },
@@ -233,6 +270,9 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
       ], end: 'The assessor pack opens. Help is on that page too.' }
     },
     facts: [
+      'This is the Trainee tracker, as the assessor reads it: the whole course on one page, one row per trainee. Read a row, click a square or a box, and the strip under the tracker has the buttons that open the TP document, the marked record or the trainee\'s pack.',
+      'In the strip, Where they stand has the trainee\'s standing, latest TP grade, and provisional and final grade. The full grades, with strengths and areas for development, are on the Grades report, opened from the assessor pack.',
+      'Not on this page: joining a lesson, and the agreed grades. Back to the assessor pack, at the top left, has the online rooms and the Grades report. Nothing is approved or sent to Cambridge from the tracker.',
       'Nothing here can be changed from the assessor\'s link. The tracker is read from what the tutors returned and marked.',
       'A TP square with S is To standard, S+ is Above standard and a red N is Not to standard. Dark blue with its number was taught, with the feedback not returned yet. Dashed was not taught yet.',
       'The assignment boxes say Not yet, Due with its date, Due soon, Late, To mark, To mark, second try, Pass, Pass, second try, Resubmit, Resubmit, late (the resubmission window has closed), Sent back or Fail. DM on a box means it was double-marked.',

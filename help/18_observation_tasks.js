@@ -34,16 +34,34 @@ HubHelpGuides.add('18_observation_tasks', function(h){
     aim: '#app a.task', done: { click: '#app a.task' } };
   var writeStep = { text: 'Click a box on the sheet and write what you saw. It saves as you type.', aim: emptyBox,
     done: { typed: '#app .obscard textarea[data-f], #app .obscard input[data-f]', min: 8 }, settle: true };
+  var allAnswered = function(){ return !qa(boxes).filter(seen).some(function(b){ return !(b.value || '').trim(); }); };
+  var inAlready = function(){ return turnsInSheet() && turned() && !q('#turnIn'); };
   var trainee = {
     about: 'the trainee\'s Observation tasks page: a list of their observation sheets (peer observations of their own TP group, filmed lessons and live lessons by experienced teachers), and each sheet to write in. Filmed and live sheets are turned in; peer sheets are their own notes',
     guide: {
+      how_to: { for: 'Do an observation task from start to finish (how do I do this, where do I start, how does this page work, how do I do my observation, take me through it).',
+        avail: function(){ return onList() || (onSheet() && !!q(boxes)); },
+        steps: function(){
+          if (onList()) return [{ text: 'Click the sheet for the lesson you are watching. Peer observations are at the top; filmed and live lessons are under Experienced teachers.',
+            aim: '#app a.task', done: { click: '#app a.task' } }];
+          var s = [{ text: 'Click a box on the sheet and write what you saw. It saves as you type. Fill in the other boxes the same way.', aim: emptyBox,
+            done: { typed: '#app .obscard textarea[data-f], #app .obscard input[data-f]', min: 8 }, settle: true, skip: function(){ return turnsInSheet() && !!q('#turnIn') && allAnswered(); } }];
+          if (turnsInSheet()) s.push({ text: function(){ var b = q('#turnIn'); return b && /changes/.test(b.textContent || '') ? 'When you have finished, press Turn in your changes, at the bottom of the sheet.' : 'When the sheet is finished, press Turn in, at the bottom. It goes on your record with the date.'; },
+            aim: '#turnIn', done: { any: [{ hidden: '#turnIn' }, { text: '#app .turned', has: 'Turned in' }] }, skip: function(){ return !q('#turnIn'); } });
+          return s;
+        },
+        end: function(){
+          if (!onSheet()) return 'The sheet is open. Help is on the sheet too: ask it what to do next.';
+          if (peerSheet()) return 'It is saved. A peer sheet is your own notes and is not turned in. Press Back for the list.';
+          return inAlready() ? 'It is turned in, with the date. You can still add to it. Press Back for the list.' : 'It is saved, but not turned in yet. Press Turn in at the bottom when you have finished.';
+        } },
       open_sheet: { for: 'Open an observation sheet (a peer observation, a filmed lesson, a live lesson, an observation task).', avail: onList,
         steps: [openOne], end: 'The sheet is open. Help is on the sheet too.' },
-      write: { for: 'Write on an observation sheet (fill in the boxes, take notes while watching).',
+      write: { for: 'Write on an observation sheet (where do I write, how do I fill this in, fill in the boxes, take notes while watching).',
         avail: function(){ return onList() || (onSheet() && !!emptyBox()); },
         steps: function(){ return onList() ? [openOne] : [writeStep]; },
         end: function(){ return onSheet() ? 'It is saved on the sheet.' : 'The sheet is open. Help is on the sheet too.'; } },
-      turn_in: { for: 'Turn in a filmed or live observation sheet (hand it in, submit it, send it to the tutors).',
+      turn_in: { for: 'Turn in a filmed or live observation sheet (how do I submit this, hand it in, send it to the tutors).',
         avail: function(){ return (onList() && !!q(rows('filmed') + ', ' + rows('live'))) || (turnsInSheet() && !!q('#turnIn')); },
         steps: function(){
           if (onList()) return [{ text: 'Click a filmed or live lesson, under Experienced teachers. The peer sheets are not turned in.',
@@ -82,6 +100,15 @@ HubHelpGuides.add('18_observation_tasks', function(h){
         steps: [{ text: 'Press Back, at the top left. It goes to your home page.', aim: '#back', done: { click: '#back' } }], end: 'This is your home page. Help is there too.' }
     },
     facts: [
+      'This page holds your observation sheets. The order of the work: open the sheet for the lesson, write in its boxes while you watch, then turn in the filmed and live sheets. Peer sheets are your notes and are not turned in.',
+      function(){
+        if (onList()) return 'What to do next on the list: click the sheet for the lesson you are about to watch. Each sheet says where it stands.';
+        if (peerSheet()) return 'What to do next on this peer sheet: write in the boxes while you watch. Nothing is turned in. Back, at the top left, goes to the list.';
+        if (turnsInSheet()) return inAlready() ? 'This sheet is already turned in. Nothing more is needed. You can still add to it, and then Turn in your changes appears.' : 'What to do next on this sheet: write in the boxes, then press Turn in, at the bottom.';
+        return '';
+      },
+      'Nothing is attached or uploaded on an observation sheet. You write in the boxes on the sheet itself.',
+      'Help shows where to write and how the sheet works. What you write is your own work: Help does not write, check or judge it.',
       'There is no Save button. Every box saves as you type, and the line at the bottom says Saved.',
       'The peer observation sheets are your own notes, for the feedback after TP. They save as you go and are never turned in.',
       'Each peer task is done twice: TP1a and TP1b are the two halves of the TP day.',
@@ -125,20 +152,26 @@ HubHelpGuides.add('18_observation_tasks', function(h){
   /* ---- a tutor or the assessor: reading -------------------------------------------------------------------- */
   var staff = function(tutor){
     var g = {
-      open_sheet: { for: 'Open one of the trainee\'s observation sheets to read it.', avail: onList,
-        steps: [{ text: 'Click the sheet you want to read. Peer observations are at the top; the filmed and live lessons are under Experienced teachers.', aim: '#app a.task', done: { click: '#app a.task' } }],
-        end: 'The sheet is open. Help is on the sheet too.' },
+      open_sheet: { for: function(){ return param('trainee') ? 'Open a sheet to read it (read this trainee\'s observation sheets, check their observation tasks, where do I start, see what they wrote). Reading only: it is not for marking or for deadlines.'
+          : 'Look at a blank sheet and its questions. No trainee is named on this page, so there are no answers to read and no deadline to move: this walk does not do those.'; }, avail: onList,
+        steps: [{ text: function(){ return param('trainee') ? 'Click the sheet you want to read. Peer observations are at the top; the filmed and live lessons are under Experienced teachers.'
+            : 'No trainee is named, so the sheets show no answers. Click a sheet to see its questions. Peer observations are at the top.'; }, aim: '#app a.task', done: { click: '#app a.task' } }],
+        end: 'The sheet is open. Read it, then press Back, at the top left, for the list. Help is on the sheet too.' },
       to_list: { for: 'Go back to the list of the trainee\'s sheets.', avail: function(){ return onSheet(); },
         steps: [{ text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }], end: 'This is the list of sheets. Help is here too.' }
     };
     if (!tutor) g.to_pack = { for: 'Go back to the assessor pack.', avail: function(){ return onList() && !!param('trainee'); },
       steps: [{ text: 'Press Back, at the top left. It goes to the assessor pack.', aim: '#back', done: { click: '#back' } }], end: 'This is the assessor pack. Help is there too.' };
     if (tutor) {
-      g.deadline = { for: 'Give this trainee, or everyone, more time on a filmed or live sheet (a new deadline, an extension).', avail: function(){ return !!q('#obsExtAt'); },
-        steps: [
+      var lateRows = function(){ return qa(rows('filmed') + ', ' + rows('live')).filter(function(a){ return a.dataset.in !== '1'; }); };
+      g.deadline = { for: 'Give this trainee, or everyone, more time on a filmed or live sheet (a new deadline, an extension, move the due date).',
+        avail: function(){ return !!q('#obsExtAt') || (onList() && !!param('trainee') && lateRows().length > 0); },
+        steps: function(){ return onList() ? [{ text: 'Click the filmed or live sheet that needs more time, under Experienced teachers. The New deadline box is on the sheet.',
+            aim: function(){ return lateRows()[0] || null; }, done: { click: rows('filmed') + ', ' + rows('live') } }] : [
           { text: 'Choose the new day and time, in the box beside New deadline, near the top.', aim: '#obsExtAt', done: { edited: '#obsExtAt' } },
           { text: 'Press For and the trainee\'s first name, for this trainee only, or For everyone.', aim: '#obsExtOne:not([disabled]), #obsExtAll', done: { click: '#obsExtOne, #obsExtAll' } }
-        ], end: function(){ var s = q('.obsmore .extsaved'); return s && /Saved/.test(s.textContent || '') ? 'The new deadline is saved. Nothing locks either way.' : 'Nothing was changed yet.'; } };
+        ]; }, end: function(){ if (onList() || !q('.obsmore')) return 'The sheet is open. If it has a deadline and is not turned in, the New deadline box is near the top. Help is on the sheet too.';
+          var s = q('.obsmore .extsaved'); return s && /Saved/.test(s.textContent || '') ? 'The new deadline is saved. Nothing locks either way.' : 'Nothing was changed yet.'; } };
       g.deadline_back = { for: 'Put a moved deadline back to the one from the timetable.', avail: function(){ return !!q('#obsExtClear'); },
         steps: [{ text: 'Press Back to Lite\'s time, beside the deadline.', aim: '#obsExtClear', done: { click: '#obsExtClear' } }], end: 'The deadline is the timetable\'s again.' };
     }
@@ -146,6 +179,11 @@ HubHelpGuides.add('18_observation_tasks', function(h){
       about: 'a trainee\'s Observation tasks page, opened by ' + (tutor ? 'a tutor' : 'the assessor') + ' to read the trainee\'s observation sheets: the peer observations (notes, not turned in) and the filmed and live sheets, which are turned in and dated',
       guide: g,
       facts: [
+        'This page is for reading one trainee\'s observation sheets. The order: click a sheet on the list, read it, then press Back for the list. ' + (tutor ? 'On a filmed or live sheet a tutor can also move the deadline.' : 'Nothing here is changed by the assessor.'),
+        'How to mark an observation task: there is no marking here. Nothing on this page is marked, graded, signed or commented on. ' + (tutor ? 'Tutors' : 'The assessor') + ' only read the sheets.',
+        function(){ return param('trainee') ? '' : 'No trainee is named in the link, so the sheets on this page show the questions with no answers. ' + (tutor ? 'To read a trainee\'s sheets, open the trainee tracker and press Open their sheets, beside Observations.' : 'To read a trainee\'s sheets, press Open the sheets, beside Observation, in the assessor pack.'); },
+        function(){ return tutor && !param('trainee') ? 'More time cannot be given from this page as it is open now, because no trainee is named. Open the trainee from the trainee tracker with Open their sheets, then open the filmed or live sheet: the New deadline box is there.' : ''; },
+        function(){ return onSheet() ? 'A sheet is open now. Back, at the top left, goes to the list of sheets.' : ''; },
         'These are the trainee\'s own sheets, as they wrote them. Staff read them here and cannot type in them.',
         'The page opens on one trainee when the link names them, as it does from ' + (tutor ? 'the trainee tracker' : 'the assessor pack') + '. Without one, it says to name a trainee in the link.',
         'The peer observation sheets are the trainee\'s notes for the feedback after TP. They are not turned in and carry no date.',
@@ -155,7 +193,7 @@ HubHelpGuides.add('18_observation_tasks', function(h){
         'Experienced teachers, on the list, says how many of the filmed and live sheets are turned in.',
         'A filmed or live sheet can carry a deadline from the timetable: half an hour after the session ends. A sheet turned in after it says Turned in late. Nothing locks.'
       ].concat(tutor ? [
-        'On a filmed or live sheet not yet turned in, the New deadline box gives this trainee, or everyone, more time.',
+        'On a filmed or live sheet not yet turned in, the New deadline box gives this trainee, or everyone, more time. It shows only when the page is opened on a named trainee and the sheet has a deadline.',
         'The questions on the sheets, and the film each filmed sheet plays, are set on Observation task wording, from Course admin.',
         'A trainee can share a peer sheet with the classmate it is about, after the oral feedback. It goes only to that classmate.'
       ] : [
@@ -171,5 +209,19 @@ HubHelpGuides.add('18_observation_tasks', function(h){
       names: peopleNames
     };
   };
-  return { trainee: trainee, tutor: staff(true), assessor: staff(false) };
+  /* ---- a volunteer student: not their page ----------------------------------------------------------------- */
+  var volunteer = {
+    about: 'the Observation tasks page, which is for the trainee teachers on the course, opened by a volunteer student. There is nothing for a student to do on it',
+    guide: {
+      home: { for: 'Leave this page and go back (go back, go to my page, where is my class).',
+        steps: [{ text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }], end: 'You left the teachers\' page.' }
+    },
+    facts: [
+      'This page is for the trainee teachers. It holds the sheets they write on when they watch a lesson.',
+      'There is nothing for a student to do on this page. Press Back, at the top left.',
+      'Your class and your times are on your own student page, not here.'
+    ],
+    tips: [], screen: { on_the_list: onList, on_a_sheet: onSheet }
+  };
+  return { trainee: trainee, tutor: staff(true), assessor: staff(false), volunteer: volunteer };
 });

@@ -46,12 +46,37 @@ HubHelpGuides.add('13_grades_report', function(h){
     var sel = c && q('select.grade[data-grade="' + kind + '"]', c); return !!sel && sel.value !== s.v; }; };
   var amended = function(){ return !!h.firstSeen(OPEN + ' .amends input.need'); };
   var finalLabel = function(){ var b = inOpen('.frbtn'); return b ? (b.textContent || '').trim() : 'Open the final report'; };
+  /* The whole job (30 Nov 2026): one trainee's profile from the grade to the points, and the end of the course. */
+  var ptsIn = function(action){ var c = opened(); return c ? qa('.sec.fld' + (action ? '.action' : ':not(.action)') + ' .pt textarea', c) : []; };
+  var emptyPt = function(action){ return ptsIn(action).filter(function(t){ return !(t.value || '').trim(); })[0] || null; };
+  var addBtn = function(action){ return OPEN + ' .sec.fld' + (action ? '.action' : ':not(.action)') + ' [data-add]'; };
+  var jobAdd = function(action, words){ return { text: words, aim: addBtn(action), snap: points, ok: function(s){ return points() > s; }, skip: function(){ return ptsIn(action).length > 0; } }; };
+  var jobWrite = function(action, words){ return { text: words, aim: function(){ return emptyPt(action); }, done: { typed: OPEN + ' .pt textarea', min: 10 }, settle: true, skip: function(){ return !emptyPt(action); } }; };
+  var fieldVal = function(sel){ var e = inOpen(sel); return e ? String(e.value || '').trim() : ''; };
+  var gradeStep = function(kind, label){ return { text: { desktop: 'Choose the grade under ' + label + ', at the top right of their profile.', phone: 'Choose the grade under ' + label + ', under their name.' },
+    aim: OPEN + ' select.grade[data-grade="' + kind + '"]', snap: gradeSnap(kind), ok: gradeMoved(kind), skip: function(){ return !!gradeNow(kind); } }; };
+  var howTo = { for: 'Write a trainee\'s grades profile from start to finish (how do I fill in the grades report, how do I do the grades, where do I start, how does this page work, take me through it).', steps: [
+    openStep(),
+    gradeStep('provisional', 'Provisional grade'),
+    jobAdd(false, 'Press Add a strength, at the foot of a Strengths box, under Planning or under Teaching.'),
+    jobWrite(false, 'Write the strength in the new line.'),
+    jobAdd(true, 'Press Add an area for development, at the foot of an Areas for development box.'),
+    jobWrite(true, 'Write the area for development in the new line.')
+  ], end: 'That is the profile: the provisional grade, the strengths and the areas for development. Read each point and change it, or add more. The final grade comes at the end of the course.' };
+  var finishCourse = { for: 'Finish a trainee at the end of the course, from start to finish: the final grade, the hours attended, the overall comment and the final report (final grades, end of course).', steps: [
+    openStep(),
+    gradeStep('final', 'Final grade'),
+    { text: 'Type the hours in Hours attended, under Final course report, near the foot of their profile.', aim: OPEN + ' input[data-field="hoursAttended"]', done: { edited: OPEN + ' input[data-field="hoursAttended"]' }, skip: function(){ return !!fieldVal('input[data-field="hoursAttended"]'); } },
+    { text: 'Write the overall comment in the box under Hours attended. It is optional.', aim: OPEN + ' textarea[data-field="overall"]', done: { typed: OPEN + ' textarea[data-field="overall"]', min: 15 }, settle: true, skip: function(){ return !!fieldVal('textarea[data-field="overall"]'); } },
+    { text: function(){ return 'Press ' + finalLabel() + ', beside Hours attended.'; }, aim: OPEN + ' .frbtn', done: { click: OPEN + ' .frbtn' } }
+  ], end: 'The final report opens. Help is on that page too.' };
   var printWalk = { for: 'Print the grades report, or save it as a PDF (every trainee, open or closed).', steps: [
     { text: { desktop: 'Press Print / Save as PDF, at the top right.', phone: 'Press Print / Save as PDF, under the title.' }, aim: '#printBtn', done: { click: '#printBtn' } }
   ], end: 'In the print window, choose Save as PDF as the printer to keep a file. It prints every trainee and the Centre Grade Form.' };
-  var copyBox = { for: 'Copy one box to paste into Appian (a strength list, the areas for development, the evidence).', steps: [openStep(),
-    { text: 'Press copy, at the top right of the box. It says copied, and keeps a tick until its words change or the page is reloaded.', aim: OPEN + ' [data-seccopy]', done: { click: OPEN + ' [data-seccopy]' } }
-  ], end: 'Paste it into the same box in Appian. One point a line, each with its criterion in brackets.' };
+  var copyBox = { for: 'Copy a box and paste it into Appian, Cambridge\'s site (how do I get the grades into Appian, send the grades to Cambridge, copy a strength list, the areas for development, the evidence).', steps: [openStep(),
+    { text: 'Press copy, at the top right of the box. It says copied, and keeps a tick until its words change or the page is reloaded.', aim: OPEN + ' [data-seccopy]', done: { click: OPEN + ' [data-seccopy]' } },
+    { text: { desktop: 'Press Open Appian, at the top right of the page. It opens in a new tab.', phone: 'Press Open Appian, under the title. It opens in a new tab.' }, aim: '#appianLink', done: { click: '#appianLink' }, skip: function(){ return !h.firstSeen('#appianLink'); } }
+  ], end: function(){ return h.firstSeen('#appianLink') ? 'Paste it into the same box in Appian, in the other tab. Then come back for the next box: one box at a time.' : 'It is copied. Open Appian yourself and paste it into the same box there. Then come back for the next box: one box at a time.'; } };
   var copyProfile = { for: 'Copy one trainee\'s whole profile.', steps: [openStep(),
     { text: 'Press Copy this profile, at the foot of their profile.', aim: OPEN + ' [data-copyprofile]', done: { click: OPEN + ' [data-copyprofile]' } }
   ], end: 'Their grades and every box are copied, ready to paste.' };
@@ -68,6 +93,7 @@ HubHelpGuides.add('13_grades_report', function(h){
     { text: 'Press Open the Centre Grade Form, at the foot of the page.', aim: '#course details.cfold > summary', ok: formOpen, skip: formOpen }
   ], end: 'The four boxes are open. Each has its own copy button.' };
   var common = [
+    'This is the Grades report: the grades and the profile the tutors write for each trainee, in the shape of Cambridge\'s Centre Grade Form. The tutors write it, box by box, and it is copied from here into Appian.',
     'The Summary at the top lists every trainee with their provisional and final grade, as Appian has them. Not yet means no grade is chosen.',
     'Below it, each trainee has a profile: the two grades, then strengths and areas for development under Planning and under Teaching, then the final course report box.',
     'Provisional grade has seven grades, from Fail to Pass A with the in-between grades such as Pass / Pass B, then Withdrawn, Extension and Deferral. Final grade has Fail, Pass, Pass B and Pass A, then the same three.',
@@ -85,7 +111,9 @@ HubHelpGuides.add('13_grades_report', function(h){
   var tutor = {
     about: 'the "Grades report", Cambridge\'s Centre Grade Form as a screen: every trainee\'s provisional and final grade, their strengths and areas for development, the final course report box, and the course\'s own four boxes, written by the tutors and copied into Appian',
     guide: {
-      open_profile: { for: 'Open a trainee\'s profile to write it (see one trainee).', steps: [openStep()], end: 'Their profile is open. Open all, above the profiles, opens every one.' },
+      how_to: howTo,
+      finish_course: finishCourse,
+      open_profile: { for: 'Only open one trainee\'s profile, to read it (see one trainee, see their grades).', steps: [openStep()], end: 'Their profile is open. Open all, above the profiles, opens every one.' },
       provisional: { for: 'Choose or change a trainee\'s provisional grade.', steps: [openStep(),
         { text: { desktop: 'Choose the grade under Provisional grade, at the top right of their profile.', phone: 'Choose the grade under Provisional grade, under their name.' },
           aim: OPEN + ' select.grade[data-grade="provisional"]', snap: gradeSnap('provisional'), ok: gradeMoved('provisional') }
@@ -141,6 +169,10 @@ HubHelpGuides.add('13_grades_report', function(h){
       ], end: 'Help is on the tutor dashboard too.' }
     },
     facts: common.concat([
+      'The order of the work: open a trainee\'s profile, choose the provisional grade, and write the strengths and areas for development. After the grading meeting, keep a copy of the agreed grades. At the end of the course, choose the final grade, then write the hours and the overall comment.',
+      function(){ var n = qa('#cands section.cand').length; if (!n) return ''; var set = function(i){ return qa('#cohort tbody tr[data-open]').filter(function(r){ var c = r.children[i]; return c && !c.classList.contains('d'); }).length; };
+        var p = set(2), f = set(3); return p < n ? 'Next: ' + (n - p) + ' of ' + n + ' trainees have no provisional grade yet. The Summary says Not yet beside them.' : f < n ? 'Every trainee has a provisional grade. ' + (n - f) + ' of ' + n + ' have no final grade yet; that comes at the end of the course.' : 'Every trainee has a provisional and a final grade. What is left is copying each box into Appian, and the Centre Grade Form at the foot.'; },
+      'Not done on this page: TP feedback, marking and the CELTA 5 stages are on their own pages, from the tutor dashboard. Trainees are added on Course admin. The grades are not sent to Cambridge from here: each box is copied and pasted into Appian.',
       'It saves by itself a moment after anything is typed or chosen. The word beside Save says Saving, then Saved. Save writes at once, and leaving the page saves too.',
       'Profiles start closed. Opening one leaves the others as they are, so two can be read side by side.',
       'In an empty profile, the points come in already from the last three returned TPs, each with its criterion. They join the record when one is changed or Save is pressed.',
@@ -171,6 +203,9 @@ HubHelpGuides.add('13_grades_report', function(h){
   var assessor = {
     about: 'the "Grades report" through the assessor link, read only: every trainee\'s provisional and final grade, their strengths and areas for development, and the Centre Grade Form, each box with a copy button for Appian',
     guide: {
+      read_trainee: { for: 'Read one trainee\'s grades and profile (how do I see a trainee\'s grades, find a trainee, where do I start, how do I use this page).', avail: { exists: '#cohort .nm a' }, steps: [
+        { text: 'Press the trainee\'s name in the Summary, at the top. The page moves down to their profile.', aim: '#cohort .nm a', done: { click: '#cohort .nm a' } }
+      ], end: 'Their profile starts with the provisional and final grade. Under them are strengths and areas for development for Planning and for Teaching, then the final course report. Each box has copy.' },
       copy_box: copyBox,
       copy_profile: copyProfile,
       copy_all: copyAll,
@@ -183,6 +218,9 @@ HubHelpGuides.add('13_grades_report', function(h){
       ], end: 'Help is on the assessor pack too.' }
     },
     facts: common.concat([
+      'For the assessor, this page is for reading and copying. Read the Summary at the top for every grade, then each trainee\'s profile under it. Press a name in the Summary to jump to that profile. Each box has copy, for Appian.',
+      'Nothing is agreed, approved or sent to Cambridge on this page. The grades are agreed at the grading meeting; the tutors then keep a copy of the agreed grades here, with its date. The grades go to Cambridge through Appian.',
+      'The trainees\' TP documents, plans, assignments and CELTA 5 are not on this page. They are in the assessor pack: Back to the assessor pack, at the top left.',
       'The assessor link is read only: the grades and the boxes cannot be changed from it, but every box can be copied.',
       'Every trainee\'s profile is open, one under another, below the Summary.',
       'The tutors write this page. The grades update when a tutor changes them; reload the page to see the latest.',

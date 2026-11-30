@@ -43,8 +43,9 @@ HubHelpGuides.add('5_tutor_dashboard', function(h){
   var trRowText = function(label){ return { desktop: 'Press ' + label + ', at the right end of the trainee\'s row.', phone: 'Press ' + label + ', under the trainee\'s statuses.' }; };
   var OPENROW = '#rows .asec.open > button.ahead + .abody .rowbtn';   /* a section opened by its name; the A5 section is always open and has no name to press */
   var closedAsg = function(){ var all = qa('.ahead[data-asg]'); var busy = all.filter(function(b){ return !b.closest('.asec.open') && /waiting|marked|closed|back with/.test((q('.bits', b) || {}).textContent || ''); }); return busy[0] || all.filter(function(b){ return !b.closest('.asec.open'); })[0] || all[0]; };
+  var waitingNow = function(){ return num('tp') > 0 || num('assignments') > 0 || !!firstSeen('#dv6Btn[href="#queue"]') || !!firstSeen('#rows .rowbtn.go'); };
   var guide = {
-    write_feedback: { for: 'Write TP feedback for a trainee whose lesson is ready (give feedback, start the feedback form).', avail: function(){ return cardsShown() && (num('tp') > 0 || !!writeBtn()); }, steps: [
+    write_feedback: { for: 'Write TP feedback for a trainee whose lesson is ready (how do I give feedback on a lesson, start the feedback form, write up a TP I observed, grade a lesson).', avail: function(){ return cardsShown() && (num('tp') > 0 || !!writeBtn()); }, steps: [
       tpCard,
       /* Show may be on another group, which hides the rows that are ready */
       { text: 'Press All groups, beside Show, above the list.', aim: '.focusbar [data-focus=""]', done: { click: '.focusbar [data-focus=""]' },
@@ -57,7 +58,7 @@ HubHelpGuides.add('5_tutor_dashboard', function(h){
       { text: { desktop: 'Press the button at the right end of the trainee\'s row. It says Write feedback, Read it, View feedback or Open.', phone: 'Press the button beside the trainee\'s name. It says Write feedback, Read it, View feedback or Open.' },
         aim: '#rows .trc-tp .rowbtn', done: { click: '#rows .trc-tp .rowbtn' } }
     ], end: 'Their TP is open. Help is on that page too.' },
-    assignment: { for: 'Mark a written assignment, return it, or open one (FOL, LRT, LSRT, LFC; open the marking page).', avail: cardsShown, steps: [
+    assignment: { for: 'Mark a written assignment, return it, or open one (how do I mark an assignment, where do I mark, work the trainees submitted; FOL, LRT, LSRT, LFC; open the marking page).', avail: cardsShown, steps: [
       asgCard,
       { text: 'Press the name of the assignment, for example FOL, to open its list.', aim: closedAsg,
         done: { shown: OPENROW }, skip: { shown: OPENROW },
@@ -79,7 +80,7 @@ HubHelpGuides.add('5_tutor_dashboard', function(h){
       tpCard,
       { text: 'Press Their TP points, at the right of the group\'s name. It opens in a new tab.', aim: '.gdoor', done: { click: '.gdoor' } }
     ], end: 'The TP points open in a new tab, as that group\'s first trainee reads them. See it as, at the top, moves to the next trainee.' },
-    announce: { for: 'Make an announcement on the course noticeboard (post a notice to the whole course or one group).', avail: { shown: '#stream' }, steps: [
+    announce: { for: 'Send a message to all the trainees, or to one TP group: make an announcement on the course noticeboard (post a notice, tell the trainees something, message everyone).', avail: { shown: '#stream' }, steps: [
       { text: 'Press Make an announcement, at the top right of Course noticeboard.', aim: '#pinOpen', done: composing, skip: composing },
       /* Pin it does nothing but ask for the name while this browser has none */
       { text: 'First type or choose your name in the box at the top right. It signs the announcement.', aim: '#tutorName', done: hasName, skip: hasName, settle: true },
@@ -133,24 +134,28 @@ HubHelpGuides.add('5_tutor_dashboard', function(h){
       { text: 'Write the note in the box.', aim: '#shelf textarea[name="text"]', done: { typed: '#shelf textarea[name="text"]', min: 6 }, settle: true },
       { text: 'Press Post the note. It shows at the top of the students\' own page as soon as you press.', aim: '#shelf .shelf-form button[type="submit"]', done: { click: '.shelf-form button[type="submit"]' } }
     ], end: function(){ var n = shelfNote(); return /^Posted/.test(n) ? 'It is posted for the students.' : shelfForm('note') ? 'It is not posted yet. The line beside the title says why.' : 'It is on its way.'; } },
-    shelf_fold: { for: 'Hide the Shared with the students box, or show it again.', avail: { shown: '#shelf [data-fold]' }, steps: [
-      { text: 'Press Hide, or Show, at the right of Shared with the students.', aim: '#shelf [data-fold]', done: { click: '[data-fold]' } }
-    ], end: 'Done. Nothing is unshared: the students and the trainees still see what was shared.' },
     stop_sharing: { for: 'Stop sharing something with the students and the trainees (take it back, take a note down).', avail: { shown: '#shelf .shelf-row .rm' }, steps: [
       { text: 'Press Stop sharing at the right of the thing, or Take it down for a note.', aim: '#shelf .shelf-row .rm', done: function(){ return !!dialog(); }, skip: function(){ return !!dialog(); } },
       { text: 'Press Stop sharing in the box, if you are sure. The students and the trainees no longer see it. Cancel keeps it.', aim: '.confirm-overlay .confirm-action', done: confirmed,
         abort: function(){ return !dialog() && !confirmed() ? 'Nothing was changed. It is still shared.' : null; } }
     ], end: function(){ var n = shelfNote(); return /^Still there/.test(n) ? 'It is still shared. The line beside the title says why.' : /^Taken back/.test(n) ? 'It is no longer shared.' : 'It is on its way. The line beside the title says when it is done.'; } },
-    waiting: { for: 'Go to what is waiting on you (open what is waiting).', avail: { shown: '#dv6Btn[href="#queue"]' }, steps: [
-      { text: 'Press Open what is waiting, on the day\'s card at the top.', aim: '#dv6Btn', done: { click: '#dv6Btn' } }
-    ], end: 'Here is what waits on you, on the cards and in the list under them. What waits on you comes first, in mustard.' },
-    timetable: { for: 'Open the timetable (today and the week).', avail: function(){ return !!firstSeen('#navTT, #dv6Btn[href="23_timetable.html"], #dv6Alt'); }, steps: [
+    /* the whole job of this page: from the day's card to the form or the marking page that the thing waiting is done on */
+    waiting: { for: 'Do the next thing waiting on me, start to finish: find it, then open the feedback form or the marking page (where do I start, what do I do next, what do I do now, what do I do here, open what is waiting).',
+      avail: cardsShown, steps: function(){
+        if (!waitingNow()) return [];
+        var first = { text: 'Press Open what is waiting, on the day\'s card at the top. It goes down to the three cards.', aim: '#dv6Btn', done: { click: '#dv6Btn' },
+          skip: function(){ return !firstSeen('#dv6Btn[href="#queue"]'); } };
+        return [first].concat(num('tp') > 0 || (num('assignments') === 0 && !!writeBtn()) ? guide.write_feedback.steps : guide.assignment.steps);
+      },
+      end: function(){ return waitingNow() ? 'It is open. Help is on that page too. Come back here for the next one: what waits on you is first, in mustard.'
+        : 'Nothing is waiting on you now. A lesson shows on Teaching practice once the trainee turns in the self-evaluation. An assignment shows on Assignments once it is submitted.'; } },
+    timetable: { for: 'Open the timetable (today and the week, what is on today, when the sessions are, who teaches when).', avail: function(){ return !!firstSeen('#navTT, #dv6Btn[href="23_timetable.html"], #dv6Alt'); }, steps: [
       { text: 'Press Open the timetable, on the day\'s card at the top.', aim: '#navTT, #dv6Btn[href="23_timetable.html"], #dv6Alt', done: { click: '#navTT, #dv6Btn, #dv6Alt' } }
     ], end: 'The timetable is open. Help is on that page too.' },
     input_sessions: { for: 'Open the input sessions (every session in the library).', avail: { shown: '#inputDoor' }, steps: [
       { text: { desktop: 'Press Input sessions, at the left of the row of doors at the top.', phone: 'Press Input sessions, in the box of doors at the top, top left.' }, aim: '#inputDoor', done: { click: '#inputDoor' } }
     ], end: 'The input sessions are open.' },
-    tracker: { for: 'Open the trainee tracker (where each trainee stands).', avail: { shown: '.titleacts a[href="7_candidate_tracker.html"]' }, steps: [
+    tracker: { for: 'See how a trainee is doing, or how they all are: open the trainee tracker (where each trainee stands, their grades so far, progress, who is behind).', avail: { shown: '.titleacts a[href="7_candidate_tracker.html"]' }, steps: [
       { text: { desktop: 'Press Trainee tracker, in the row of doors at the top.', phone: 'Press Trainee tracker, in the box of doors at the top, top right.' }, aim: '.titleacts a[href="7_candidate_tracker.html"]', done: { click: '.titleacts a[href="7_candidate_tracker.html"]' } }
     ], end: 'The tracker is open. Help is on that page too.' },
     tp_points: { for: 'Open the TP points (the lessons the trainees teach).', avail: { shown: '#tpMenu' }, steps: [ tpMenu, go('tpMenu', '24_tp_points.html', 'TP points') ], end: 'The TP points are open. Help is on that page too.' },
@@ -158,10 +163,8 @@ HubHelpGuides.add('5_tutor_dashboard', function(h){
       tpMenu,
       { text: 'Press the one you want in the list.', aim: '#tpMenu .menu-list', done: { click: '#tpMenu .menu-list a' } }
     ], end: 'It is open. Help is on that page too.' },
-    course_admin: { for: 'Open Course admin (the course\'s settings, roster and links, dates, classes).', avail: { shown: '#courseMenu' }, steps: [ courseMenu, go('courseMenu', '6_centre_admin_dashboard.html', 'Course admin') ], end: 'Course admin is open. Help is on that page too.' },
-    grades: { for: 'Open the grades report.', avail: { shown: '#courseMenu' }, steps: [ courseMenu, go('courseMenu', '13_grades_report.html', 'Grades report') ], end: 'The grades report is open. Help is on that page too.' },
-    assessor_pack: { for: 'Open the assessor pack.', avail: { shown: '#courseMenu' }, steps: [ courseMenu, go('courseMenu', '12_assessor_pack.html', 'Assessor pack') ], end: 'The assessor pack is open. Help is on that page too.' },
-    course_menu: { for: 'Open something under Course: course feedback, interview notes, the last page, or Save the whole course.', avail: { shown: '#courseMenu' }, steps: [
+    course_admin: { for: 'Open Course admin (the course\'s settings, roster and links, dates, classes; add a trainee, send a trainee their link, set up the course).', avail: { shown: '#courseMenu' }, steps: [ courseMenu, go('courseMenu', '6_centre_admin_dashboard.html', 'Course admin') ], end: 'Course admin is open. Help is on that page too.' },
+    course_menu: { for: 'Open something under Course: the grades report, the assessor pack, course feedback, interview notes, the last page, or Save the whole course.', avail: { shown: '#courseMenu' }, steps: [
       courseMenu,
       { text: 'Press the one you want in the list.', aim: '#courseMenu .menu-list', done: { click: '#courseMenu .menu-list a' } }
     ], end: 'It is open.' },
@@ -174,9 +177,13 @@ HubHelpGuides.add('5_tutor_dashboard', function(h){
     ], end: 'Your name is set. It signs your feedback, your marking and your notices.' }
   };
   /* Help offers thirty walks at most, cut from the end: the name, which everything else needs, goes first */
-  guide = (function(g){ var out = { set_name: g.set_name }; Object.keys(g).forEach(function(k){ if (k !== 'set_name') out[k] = g[k]; }); return out; })(guide);
+  guide = (function(g){ var out = { set_name: g.set_name, waiting: g.waiting }; Object.keys(g).forEach(function(k){ if (!out[k]) out[k] = g[k]; }); return out; })(guide);
   var facts = [
-    'This is the tutors\' home. Trainees, the assessor and the volunteer students cannot open it.',
+    function(){ return 'This is the tutor\'s home: it shows what is waiting on you and opens the page each job is done on. The order is: read the day\'s card at the top, press the Teaching practice or Assignments card, then press the button on a mustard row.'
+      + (!cardsShown() ? '' : !waitingNow() ? ' Nothing is waiting on you now.' : ' What to do next: ' + num('tp') + ' ready for your feedback and ' + num('assignments') + ' to mark, so start with those.'); },
+    'Feedback is not written on this page, and assignments are not marked on it. Write feedback, on a trainee\'s row, opens the feedback form. Mark opens the marking page. A TP grade is given on the feedback form, and it is changed there too.',
+    'Trainees are added, and their links are sent, in Course admin: press Course, at the top, then Course admin. Dates, groups and tutors are set there too.',
+    'Only tutors can open this page. Trainees, the assessor and the volunteer students cannot.',
     'The day\'s card at the top says what is waiting on you, the day of the course and the TP. Open what is waiting goes down to the cards. Where Course admin gives you one group, it also sets Show to that group; All groups brings everyone back.',
     'The three cards under the noticeboard switch the list under them: Teaching practice, Assignments and Trainees. The one open has a gold edge.',
     'The number on Teaching practice is lessons ready for your feedback. On Assignments it is work waiting to be marked. Where Course admin says which group is whose, they count only your group\'s.',
@@ -184,6 +191,7 @@ HubHelpGuides.add('5_tutor_dashboard', function(h){
     'A gold row, or an amber word, is something waiting on you. A dotted Not in yet with a red light means most of the group have it and this trainee does not.',
     'Show, above the list, picks one TP group. It is a view only, kept in this browser. The card numbers stay the whole course\'s.',
     'The Course noticeboard is what the trainees see on their home. Make an announcement writes one; Pin it asks once who it goes to before it is posted. A notice needs your name at the top right, which signs it.',
+    'A message to all the trainees is an announcement, made with Make an announcement on the Course noticeboard. The notebook cannot write to the whole course: it writes to yourself, the other tutors or one trainee.',
     'Read by, under a notice, counts the trainees who pressed Got it on their home, and names who has not yet.',
     'Held back, on the noticeboard, is what the trainees do not see yet: a notice set to go out later, or one carried over from the last course. Show them opens them: Post now puts one up at once, Change the date moves it, Edit the words changes it.',
     'An announcement can wait: Show it from sets when trainees first see it, and Take it down at sets when it leaves the board. Left empty, it stays up until the next course day.',

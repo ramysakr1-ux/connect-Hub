@@ -149,7 +149,7 @@ async function walk(role, screen, id, query){
   try {
     await page.evaluate((id) => { window.__hhNext = (b) => b.event === 'said' ? { intent: 'start', task: id, say: ((window.HubHelp.steps(id).find(x => !x.skip) || {}).text) || 'start' } : { intent: 'answer', say: b.event }; window.HubHelp.heard('please walk me through it'); }, id);
     await page.waitForTimeout(500);
-    for (let n = 0; n < 8; n++) {
+    for (let n = 0; n < 12; n++) {
       const s = await st(page);
       if (!s) { out.result = (out.steps.at(-1) || {}).reloads ? 'reloaded' : 'help gone'; break; }
       if (!s.task) { out.result = n === 0 ? 'ended at once' : 'finished'; break; }
@@ -172,7 +172,7 @@ async function walk(role, screen, id, query){
         if (process.env.DEBUG) console.log('   try', tries, did, await page.evaluate(() => ({ cards: document.querySelectorAll('#mkPanel .mkn-card').length, on: document.querySelectorAll('#mkPanel .mkn-met.on, #mkPanel .mkn-not.on').length, lit: (document.querySelector('.hub-help-aim') || {}).className || null, panel: (document.querySelector('#mkPanel') || {}).className })).catch(() => null));
         for (let k = 0; k < 30; k++) {
           await page.waitForTimeout(200);
-          if (page.url() !== url0) { moved = 'navigated'; break; }
+          if (page.url().split('#')[0] !== url0.split('#')[0]) { moved = 'navigated'; break; }   /* a tab's own #hash is not leaving the page */
           const s2 = await st(page);
           if (!s2 && step.reload) { moved = 'reloaded'; break; }
           if (!s2 || !s2.task || s2.task.i !== s.task.i) { moved = true; break; }
@@ -214,7 +214,7 @@ async function modelPage(role, screen, query){
     if (!body) break;
     const got = await askModel(body).catch(e => ({ error: String(e).slice(0, 60) }));
     const chose = got.error ? 'ERROR ' + got.error : got.intent === 'start' ? got.task : got.intent;
-    const ok = chose === x.expect || (Array.isArray(x.expect) && x.expect.includes(chose)) || (x.expect === 'answer' && /^(answer|repeat|where)$/.test(chose)) || (x.expect === 'unknown' && chose === 'unknown');
+    const ok = chose === x.expect || (Array.isArray(x.expect) && (x.expect.includes(chose) || (x.expect.includes('answer') && /^(answer|repeat|where)$/.test(chose)))) || (x.expect === 'answer' && /^(answer|repeat|where)$/.test(chose)) || (x.expect === 'unknown' && chose === 'unknown');
     if (ok) right++;
     modelRows.push({ where: `${role} · ${screen}`, say: x.say, basic: !!x.basic, expect: x.expect, chose, said: got.say || '', ok });
   }

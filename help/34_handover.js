@@ -15,7 +15,19 @@ HubHelpGuides.add('34_handover', function(h){
     try { var s = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}; String(s.tutorNames || '').split(/[,;\n]/).forEach(function(n){ out.push(n); }); } catch (e) {}
     return out.filter(Boolean);
   };
+  var canEdit = function(){ return !!h.firstSeen('.tr .words[data-edit]'); };
+  var reading = function(){ return !!h.firstSeen('.tr .words.ro'); };
+  var sharedNow = function(){ return !!h.firstSeen('.share .done'); };
+  var waiting = function(){ return !q('.tr') && /has not shared the handover yet/.test((q('#app') || {}).textContent || ''); };
   var guide = {
+    hand_over: { for: 'Do the handover from start to finish: read the cards, change them, share them (how do I hand over my group, how do I write the handover, where do I start, what do I do here).', avail: function(){ return canEdit() || !!h.firstSeen('#share'); }, steps: [
+      { text: 'Read each card. To change one, click anywhere in its words. If they are all right as they are, say next.', aim: '.tr .words[data-edit]', done: { shown: '.tr .words textarea' }, settle: true, skip: function(){ return editing() || !canEdit(); } },
+      { text: 'Write in the box. First how the teaching is going, then an empty line, then what the next tutor should know about the person.', aim: '.tr .words textarea',
+        done: { typed: '.tr .words textarea', min: 5 }, settle: true, skip: function(){ return !editing(); } },
+      { text: 'Press Save, under the box.', aim: '.tr .words [data-save]', done: { any: [{ hidden: '.tr .words textarea' }, { text: '.tr .words .saved', has: 'Not saved' }] }, skip: function(){ return !editing(); } },
+      { text: function(){ return 'When every card is right, press ' + shareLabel() + ', above the cards. The next tutor can then read every card in this group.'; }, aim: '#share', done: { click: '#share' }, skip: { not: { shown: '#share' } } }
+    ], end: function(){ return sharedNow() ? 'The handover is shared. The line above the cards says who with, and the day. What you change now shows on their side too.'
+      : 'When it is shared, the line above the cards says Shared with, and the day. If it says Not shared, it says why.'; } },
     change_card: { for: 'Change or add to what a card says about a trainee (edit the handover, write it myself, add a note for the next tutor).', avail: has('.tr .words[data-edit]'), steps: [
       { text: 'Click anywhere in the words on a trainee\'s card.', aim: '.tr .words[data-edit]', done: { shown: '.tr .words textarea' }, skip: editing },
       { text: 'Write in the box. First how the teaching is going, then an empty line, then what the next tutor should know about the person.', aim: '.tr .words textarea',
@@ -36,13 +48,19 @@ HubHelpGuides.add('34_handover', function(h){
     ], end: 'The dashboard opens. Help is on that page too.' }
   };
   var facts = [
+    'This page is for the change of class, when a group goes to another tutor. The order of the work: read each trainee\'s card, change any that need it, then press Share once. Nothing reaches the next tutor before Share.',
+    function(){ return waiting() ? 'This group is coming to you, and its tutor has not shared the handover yet. There is nothing to do here until they share it. It comes after the Stage 2 tutorials.'
+      : reading() ? 'These cards were shared with you by the tutor who had this group. They are for reading. There is nothing to write, change or send here.'
+      : sharedNow() ? 'This handover is already shared. There is nothing more to do. A card can still be changed, and the change shows on the next tutor\'s side.'
+      : q('.tr') && !canEdit() ? 'No card on the page can be changed yet, because no TP feedback has been returned for these trainees. The cards fill in once feedback is returned. Share can still be pressed.' : ''; },
+    'The word at the top of a card and the lines in red cannot be changed on this page. They come from the record: the returned TP feedback, the CELTA 5, the warning letters and the assignments. Change the record, and the card follows.',
     'There is one card for each trainee in the group. A trainee who has withdrawn has no card.',
     'The word at the top of a card says how the trainee is doing, and the whole card takes its color: Doing very well is green, On track is white, Needs support is yellow and At risk is red. No lesson returned yet means there is nothing to go on.',
-    'At risk is Stage 2 not to standard, two lessons not to standard, or a fail or malpractice warning letter. Needs support is one lesson not to standard, an assignment failed or out for resubmission, late or absent without notice three times, or two criteria that each come back in the action points of three lessons.',
+    'At risk is Stage 2 not to standard, two lessons not to standard, or a fail or malpractice warning letter.',
+    'Needs support is one lesson not to standard, an assignment failed or out for resubmission, late or absent without notice three times, or two criteria that each come back in the action points of three lessons.',
     'Doing very well is above standard at Stage 2. Before Stage 2, it is two lessons above standard.',
     'The lines in red are taken from the record: lessons not to standard, Stage 2, warning letters, failed assignments, resubmissions and absences. Special needs on the candidate agreement shows too, not in red.',
-    'Lite writes the two paragraphs from the returned TP feedback and the tutors\' notes in the CELTA 5, the first time the tutor handing over opens the page, and again after a new lesson is returned. Feedback that has not been returned is not read.',
-    'Words a tutor has changed are never written over by Lite.',
+    'Lite writes the two paragraphs from the returned TP feedback and the tutors\' notes in the CELTA 5, the first time the tutor handing over opens the page, and again after a new lesson is returned. Feedback not yet returned is not read. Lite never writes over words a tutor has changed.',
     'A card with no lesson returned yet cannot be changed. On the others, clicking anywhere in a card\'s words opens a box. The first paragraph is the teaching. After an empty line comes what the next tutor should know about the person. Save keeps it.',
     'If a card says Lite could not write it just now, click it and write it yourself.',
     'The next tutor sees nothing until Share is pressed. Share shares every card in the group at once. After that, what you change shows on their side too.',

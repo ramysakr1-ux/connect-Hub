@@ -49,8 +49,26 @@ HubHelpGuides.add('1_trainee_plan_and_analysis', function(h){
   };
   var openLA = { text: 'Press Language Analysis, under the lesson procedure, to open it.', aim: '#laToggle', done: laOpen, skip: laOpen };
 
+  /* THE WHOLE JOB (Ramy, 30 Nov 2026: "the basic questions should be covered"): the parts of the plan, top to bottom.
+     A part already written is passed over. Seven steps at most; the analysis and Turn in have their own walks. */
+  var anyIn = function(sel){ return qa(sel).some(function(e){ return !empty(e); }); };
+  var part = function(sel, text, min){ return { text: text, aim: function(){ return firstEmpty(sel); }, done: { typed: sel, min: min || 8 }, settle: true, skip: function(){ return anyIn(sel) || !firstEmpty(sel); } }; };
+  var planSteps = [
+        part('#fMain', 'Start with the aim. Write the main aim of the lesson in the box under Main Aims.'),
+        part('#fPers', 'Write your personal aims in the box under Personal Aims. They are what you are working on yourself.'),
+        part('#probGrid .p-prob', 'Write a problem the learners may have, in the first box under Anticipated Problems and Solutions. The Solution box next to it is for what you will do.'),
+        part('#fProfile', 'Write who the learners are, in the box under Class Profile.'),
+        part('#fMats', 'List your materials in the box under Materials. Attach material, in the same card, adds the files or a link.'),
+        part('#procBody .t-stage', 'Now the Lesson Procedure. Type a name for the first stage in its first box, Name this stage.', 3),
+        part('#procBody .t-proc', { desktop: 'Write what happens in that stage, in the wide box to its right.', phone: 'Write what happens in that stage, in the box under its buttons.' })
+  ];
   var guide = {
-    turn_in: { for: 'Turn in the plan so your tutor has it (submit it, send it, hand it in).', avail: function(){ return seen(q('#turnInBtn')); },
+    write_plan: { for: 'Write the lesson plan from start to finish (how do I write my plan, how do I fill this in, how do I do this, where do I start, what do I do here, take me through the page).',
+      avail: function(){ return !matOnly() && seen(q('#fMain')); },
+      steps: function(){ return turnedIn() ? [] : planSteps; },
+      end: function(){ return turnedIn() ? 'This plan is already turned in, so it is locked. To change it, press Take it back, at the top of the page. Then turn it in again.'
+        : 'Those are the parts of the plan. Give each stage its minutes, and press + Add stage for more stages. Language Analysis is under the procedure. When it is all written, press Turn in, at the bottom left.'; } },
+    turn_in: { for: 'Turn in the plan so your tutor has it (submit it, send it, hand it in, I have finished my plan).', avail: function(){ return seen(q('#turnInBtn')); },
       steps: [
         { text: function(){ var b = (q('#turnInBtn') || {}).textContent || 'Turn in'; return 'Press ' + b + ', at the bottom left. A box says what happens before anything is sent.'; },
           aim: '#turnInBtn', done: function(){ return !!dialog() || turnedIn(); } },
@@ -109,7 +127,7 @@ HubHelpGuides.add('1_trainee_plan_and_analysis', function(h){
         var c = q('#matsLinkCheck'), t = c && seen(c) ? (c.textContent || '') : '';
         if (/^Only (you|the trainee) can open|not a whole link|does not exist/.test(t)) return 'It is attached, but the red line under it says your tutor cannot open it. Fix that first, or the plan will not turn in.';
         return linkOn() ? 'It is attached, as a line with Open and Remove. Lite checks that your tutor can open it, and says so under it.' : 'No link was attached.'; }) },
-    attach_file: { for: 'Attach a file from this computer or phone, or from your own Google Drive (upload a worksheet, a handout).', avail: { shown: '#matsAttach' },
+    attach_file: { for: 'Attach your materials as a file from this computer or phone, or from your own Google Drive (upload a worksheet, a handout, slides).', avail: { shown: '#matsAttach' },
       steps: writes([
         { text: function(){ return 'Press ' + ((q('#matsAttach') || {}).textContent || 'Attach material') + ', in the Materials card.'; }, aim: '#matsAttach',
           done: { shown: '#matsMenu' }, skip: { shown: '#matsMenu' } },
@@ -197,7 +215,7 @@ HubHelpGuides.add('1_trainee_plan_and_analysis', function(h){
         { text: 'You have written in the analysis, and switching clears it. Press Switch anyway, or Cancel to keep it.', aim: '.confirm-overlay .confirm-action',
           done: function(){ return !dialog(); }, skip: function(){ return !dialog(); } }
       ]), end: after(function(){ return 'The analysis is set to ' + (((q('#typeSel') || {}).selectedOptions || [])[0] || {}).textContent + '.'; }) },
-    analysis_write: { for: 'Write in the language analysis (the structure, marker sentence, meaning, form, pronunciation, vocabulary items).', avail: { shown: '#laToggle' },
+    analysis_write: { for: 'Write the language analysis (how do I do the analysis, where is it: the structure, marker sentence, meaning, form, pronunciation, vocabulary items).', avail: { shown: '#laToggle' },
       steps: writes([
         openLA,
         { text: function(){ return vocab() ? 'Click the first empty box in the vocabulary table. The heading of each column says what goes in it.' : 'Click the first empty box in the analysis. Its label is above it, and most boxes say inside what goes there.'; },
@@ -205,12 +223,6 @@ HubHelpGuides.add('1_trainee_plan_and_analysis', function(h){
           done: { focus: '#laSection textarea' }, skip: { focus: '#laSection textarea' } },
         { text: 'Write it in your own words.', aim: function(){ return focusIn('#laSection textarea') ? active() : null; }, done: { typed: '#laSection textarea', min: 8 }, settle: true }
       ]), end: after('It is in, and it saves by itself.') },
-    analysis_main_aim: { for: 'Answer whether the language is the main aim of the lesson (the Yes or No in the analysis).', avail: { shown: '#laToggle' },
-      steps: writes([
-        openLA,
-        { text: function(){ return 'Click Yes or No beside ' + (((q('#aimQ') || {}).textContent) || 'the question') + ', at the top of the analysis.'; },
-          aim: '.mainaim label', done: { any: [{ edited: 'input[name="mainaim"]' }, { click: '.mainaim label' }] } }
-      ]), end: after('It is answered.') },
     add_block: { for: 'Add another structure, function or vocabulary item to the analysis.', avail: { shown: '#laToggle' },
       steps: writes([
         openLA,
@@ -229,6 +241,12 @@ HubHelpGuides.add('1_trainee_plan_and_analysis', function(h){
   };
 
   var facts = [
+    function(){ return matOnly() ? 'For this TP this page is where you send your tutor the material for your lesson. Attach it under Materials, then press Send to your tutor, at the bottom left.'
+      : 'This page is where you write the lesson plan and the language analysis for one TP. Work down the page: aims, problems, class profile, materials, then the stages. Language Analysis is under them. Last, press Turn in.'; },
+    function(){ return turnedIn() ? 'This plan is turned in, so there is nothing more to do on this page. After you teach, the self-evaluation is next, from your home page.'
+      : 'What to do next is any part not written yet. When every part is written, the last thing is Turn in, at the bottom left. Your tutor is not told it is ready until then.'; },
+    'Your tutor\'s feedback is not on this page. It is on your home page, under Teaching practice feedback. The self-evaluation is on your home page too. Back, at the top left, goes there.',
+    'The analysis asks at its top whether the language is the main aim of the lesson. Click Yes or No beside the question.',
     'There is no Save button. The plan saves by itself a moment after you type, and Saved automatically shows in the bottom bar.',
     'Turn in, at the bottom left, opens a box that says what it does and what is not filled in yet. Nothing is sent until you press the button in that box.',
     'A turned-in plan is locked. Take it back, at the top, makes it a draft again until the first teaching practice of that day starts. After that, ask your tutor to give it back to you.',

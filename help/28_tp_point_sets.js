@@ -15,13 +15,28 @@ HubHelpGuides.add('28_tp_point_sets', function(h){
   var menuOpen = function(){ var d = q('.addmenu'); return !!(d && d.open); };
   var addMenu = { text: 'Press + Add a set, at the end of the tabs.', aim: '.addmenu > summary', done: menuOpen, skip: menuOpen };
 
+  /* the whole job (30 Nov 2026): start a set, name it, write the first lesson of a TP */
+  var writeSet = { for: 'Write a set of your own from start to finish: start it, name it, then write a TP\'s lessons (how do I write a set, how do I write the TP points, where do I start, what do I do here, take me through it).',
+    avail: function(){ return own() || !!firstSeen('#make, .addmenu > summary'); },
+    steps: [
+      { text: 'Press Your own set, at the right.', aim: '#make', done: { shown: '.head' }, skip: function(){ return own() || !firstSeen('#make'); } },
+      { text: addMenu.text, aim: addMenu.aim, done: menuOpen, skip: function(){ return own() || !!firstSeen('#make') || menuOpen(); } },
+      { text: 'Press Write your own set, in the menu.', aim: '#addset', done: { click: '#addset' }, skip: function(){ return own() || !!firstSeen('#make'); } },
+      { text: 'Write the set\'s name in the box beside This set is.', aim: '#setname', done: { edited: '#setname' }, settle: true },
+      { text: 'Write the coursebook in the box beside Coursebook. Level, under it, is chosen from the list.', aim: '#book', done: { edited: '#book' }, settle: true },
+      openTp,
+      { text: 'Now the first lesson. Choose its type under Lesson type, in the slot of the lesson.', aim: inBody('select[data-sl$="|type"]'), done: { edited: '.sbody select[data-sl$="|type"]' } },
+      { text: 'Write the main aim in the box beside Main aim, in the same slot.', aim: inBody('textarea[data-sl$="|aim"]'), done: { edited: '.sbody textarea[data-sl$="|aim"]' }, settle: true }
+    ],
+    end: 'That is one lesson begun. Sub aim, Pages and Add a stage are in the same slot. Each TP has three lessons. It saves by itself. When the set is written, deal it on TP points.' };
   var guide = {
-    start_own: { for: 'Start a set of your own (write your own TP points against your coursebook).', avail: function(){ return !!firstSeen('#make, .addmenu > summary'); },
+    write_whole_set: writeSet,
+    start_own: { for: 'Start a new, empty set of your own (begin a set, add a set).', avail: function(){ return !!firstSeen('#make, .addmenu > summary'); },
       steps: function(){
         if (firstSeen('#make')) return [{ text: 'Press Your own set, at the right.', aim: '#make', done: { shown: '.head' } }];
         return [addMenu, { text: 'Press Write your own set, in the menu.', aim: '#addset', done: { click: '#addset' } }];
       }, end: 'A new set is open, with every TP empty. Write it a TP at a time. It saves by itself.' },
-    take_library: { for: 'Take a set from Lite\'s library, the TP Point Pool (sets already written for a coursebook).', avail: function(){ return !!firstSeen('#takelib, .addmenu > summary'); },
+    take_library: { for: 'Take a set from Lite\'s library, the TP Point Pool (sets already written for a coursebook, use a ready-made set).', avail: function(){ return !!firstSeen('#takelib, .addmenu > summary'); },
       steps: function(){
         if (firstSeen('#takelib')) return [{ text: 'Press Lite\'s library, at the left.', aim: '#takelib', done: { click: '#takelib' } }];
         return [addMenu, { text: 'Press Browse the TP Point Pool, in the menu.', aim: '#addlib', done: { click: '#addlib' } }];
@@ -86,6 +101,10 @@ HubHelpGuides.add('28_tp_point_sets', function(h){
       end: 'The page before opens. Help is there too.' }
   };
   var facts = [
+    'The order of the work on this page: start a set of your own, or take one from Lite\'s library. Name it and write its coursebook. Open a TP and write its three lessons. Then deal the set on TP points.',
+    function(){ return !editor() ? 'What to do next: no set is open. Choose Lite\'s library, at the left, for a set already written, or Your own set, at the right, to write one.' : lites() ? 'This set is Lite\'s and is ready as written. What to do next: deal it on TP points.' : 'What to do next: open a TP that is not written yet and write its three lessons. Each TP\'s line says whether it is written.'; },
+    'A set is not given to the trainees from this page. To give it to them, go to TP points: choose the set for each group there, deal the TP points, and release them.',
+    'This page is for tutors only. Trainees cannot open it. They read their lessons on their own TP points page.',
     'A set is the course\'s TP points written once against a coursebook: a TP at a time, each taught twice because the group teaches on alternate days, and three lessons in each.',
     'The set says what each lesson is. TP points deals the trainees into the lessons, and nothing reaches a trainee until it is dealt and released there.',
     'There is no Save button. A box saves when you leave it, and a choice saves at once. The line at the foot says Saved.',
@@ -116,5 +135,10 @@ HubHelpGuides.add('28_tp_point_sets', function(h){
   };
   var tutor = { about: 'the TP point sets page, where a tutor takes a set of teaching practice lessons from Lite\'s library or writes the course\'s own, a TP at a time: each lesson\'s type, aims, pages, audio, scans and stages',
     guide: guide, facts: facts, tips: tips, screen: screen, names: function(){ return []; } };
-  return { tutor: tutor };
+  /* a trainee or the assessor who opens this page sees only "This is a tutor's page" */
+  var trainee = { about: 'the TP point sets page, which is a tutor\'s page: a trainee sees only a line saying so',
+    guide: {}, facts: ['This is a tutor\'s page, where tutors write the course\'s TP points. There is nothing for a trainee to do here.', 'A trainee\'s own TP points are on the course home. Open the course link again to go there.'], tips: [], screen: {} };
+  var assessor = { about: 'the TP point sets page, which is a tutor\'s page: the assessor sees only a line saying so',
+    guide: {}, facts: ['This is a tutor\'s page, where tutors write the course\'s TP points. There is nothing for the assessor to read here.', 'The lesson dealt to each trainee for each TP is on the TP points page, which opens from the assessor pack.'], tips: [], screen: {} };
+  return { tutor: tutor, trainee: trainee, assessor: assessor };
 });

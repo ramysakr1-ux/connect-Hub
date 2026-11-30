@@ -10,7 +10,18 @@ HubHelpGuides.add('24_tp_points', function(h){
 
   /* ---- the trainee ---- */
   var openDay = function(){ return firstSeen('section.day:not(.past) .mine-block'); };
+  var matOpen = function(){ return !!firstSeen('#lsSheet .ls-panel'); };
+  var printBtn = function(){ return firstSeen('section.day:not(.past) .ls-primary.printme') || firstSeen('.printme[onclick^="printTP"]'); };
   var traineeGuide = {
+    /* the whole job (30 Nov 2026): read the lesson, open a material, print it */
+    read_tp: { for: 'Read your TP point from start to finish: what you teach, when, the aims, the procedure and the materials, then print it (how do I see my lesson, what am I teaching, where do I start, what do I do here).',
+      avail: function(){ return !!openDay() && !!printBtn(); },
+      steps: [
+        { text: 'Your lesson is the open card. Read When, the aims, the procedure and Before you teach. Then press a card under Your materials, at the right, to open a page.', aim: '.ls-mat', done: { shown: '#lsSheet .ls-panel' }, skip: function(){ return matOpen() || !firstSeen('.ls-mat'); } },
+        { text: 'Press Close, at the top of the page, when you have read it. The other cards open the same way.', aim: '#lsSheet .ls-close', done: { hidden: '#lsSheet .ls-panel' }, skip: function(){ return !matOpen(); } },
+        { text: function(){ return firstSeen('.ls-mat') ? 'Press Print my TP point, at the top right of your lesson, to print it or keep it as a PDF.' : 'Your lesson is the open card: When, the aims, the procedure and Before you teach. To print it, press Print my TP point, at the top right.'; },
+          aim: printBtn, done: { click: '.printme[onclick^="printTP"]' } }
+      ], end: 'That is your TP point. Before you teach, on the card, says what to write for it. The lesson plan is on its own page: press Back, then open it from your home.' },
     print_tp: { for: 'Print the TP point, or save it as a PDF (print my lesson).', avail: function(){ return !!firstSeen('.mine-block .ls-primary.printme, .mine-block .printme'); },
       steps: [{ text: 'Press Print my TP point, at the top right of your lesson.', aim: function(){ return firstSeen('section.day:not(.past) .ls-primary.printme') || firstSeen('.printme[onclick^="printTP"]'); }, done: { click: '.printme[onclick^="printTP"]' } }],
       end: 'In the print window, choose Save as PDF as the printer to keep a file. On an iPad, if the button says the pages are ready, press it again.' },
@@ -34,6 +45,11 @@ HubHelpGuides.add('24_tp_points', function(h){
     back_home: { for: 'Go back (to the page before, or the course home).', steps: [{ text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }], end: 'The page you came from opens, or your home. Help is there too.' }
   };
   var traineeFacts = [
+    'This page is for reading the next TP point: what to teach, when, the aims, the procedure and the materials. Nothing is written or turned in here. The order: read it, print it, then write the lesson plan on its own page.',
+    'The lesson plan and the language analysis are not written or turned in on this page. They are on their own page: press Back, at the top left, then open the lesson plan from your home.',
+    'What to do next: read the TP point, look at Before you teach for what to write and by when, then go to the lesson plan page from your home.',
+    function(){ return firstSeen('.ls-mat') ? 'The book pages for the lesson are the cards under Your materials, at the right of the lesson. Press a card to open the page. Print my pages prints them.' : 'This TP point has no book pages added under Your materials, so there are no pages to open or print here. Ask your tutor which pages the lesson uses.'; },
+    'Can a trainee change their lesson? No. A trainee cannot change or swap a TP point on this page. Only a tutor can change it, so ask your tutor.',
     'This page shows the trainee\'s own TP point: the lesson, its aims, the procedure, the materials and when it is.',
     'Only the next TP is open. The ones already taught fold away at the top and can be opened again. The ones after the next are not shown yet.',
     'The next TP point opens by itself, by the course\'s rule: usually when the day\'s teaching ends, or the day before at a set time. A tutor can also send it by hand.',
@@ -60,6 +76,17 @@ HubHelpGuides.add('24_tp_points', function(h){
 
   /* ---- the tutor ---- */
   var tutorGuide = {
+    /* the whole job (30 Nov 2026): choose the lessons, deal, check, release */
+    set_up_points: { for: 'Give the trainees their TP points from start to finish: choose the lessons, deal them, check them, release them to each group (how do I do the TP points, where do I start, how do I set this up, take me through it).',
+      avail: function(){ return !!firstSeen('#typesOnly, [data-openpool], #build, #cbdeal, [data-rel]'); },
+      steps: [
+        { text: 'First choose the lessons under Step 1: Open the library, for a set written for a coursebook, or Or deal lesson types only.', aim: function(){ return firstSeen('#typesOnly') || firstSeen('[data-openpool]'); },
+          done: function(){ var b = q('#build'); return !!(b && !b.disabled); }, skip: function(){ var b = q('#build'); return dealt() || !b || !b.disabled; } },
+        { text: function(){ return firstSeen('#cbdeal') ? 'Press ' + label(q('#cbdeal'), 'Deal TP points') + ', under Lesson length. Every trainee gets a lesson for each TP.' : 'Press Deal the TP points, under Step 2. Every trainee gets a lesson for each TP.'; }, aim: '#cbdeal, #build', done: { click: '#cbdeal, #build' },
+          skip: function(){ return dealt() || !firstSeen('#cbdeal, #build'); } },
+        { text: function(){ return 'Check the lessons under each group. Then press ' + label(relBtn(1), 'Release to Group') + ', at the top. The trainees in that group then see their own TP points.'; }, aim: function(){ return relBtn(1); }, done: { click: '[data-rel][data-on="1"]' },
+          skip: function(){ return !relBtn(1); } }
+      ], end: function(){ return relBtn(1) ? 'A group still says Not released. Press its Release button, at the top, when its lessons are right.' : relBtn(0) ? 'That is the whole job: the lessons are dealt and released. Any lesson can still be changed: swap two trainees, Earlier, Later, or Materials.' : 'When the lessons are dealt, check them and release them to each group, at the top.'; } },
     take_set: { for: 'Take a TP point set from Lite\'s library, the TP Point Pool (choose a book for a group, Lite\'s library).',
       avail: function(){ return !!firstSeen('[data-openpool], #poolin'); },
       steps: [
@@ -138,11 +165,14 @@ HubHelpGuides.add('24_tp_points', function(h){
     back_dashboard: { for: 'Go back to the tutor dashboard.', steps: [{ text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }], end: 'The page you came from opens. Help is there too.' }
   };
   var tutorFacts = [
+    'The order of the work on this page: first choose the lessons, then deal the TP points, then check and change any lesson, then release them to each group. Trainees see nothing until a group is released.',
+    function(){ return !dealt() ? 'What to do next: the TP points are not dealt yet. Choose the lessons under Step 1, then press Deal the TP points under Step 2.' : relBtn(1) ? 'What to do next: a group is not released yet. Check its lessons, then press its Release button, at the top.' : 'Nothing is waiting here: the TP points are dealt and released. Any lesson can still be changed.'; },
+    'Lesson plans, TP feedback and marking are not on this page. They open from the tutor dashboard: press Back, at the top left.',
     'This page has two steps: choose the lessons (a set from Lite\'s library, your own set, or lesson types only), then deal a lesson to every trainee.',
     'Dealing keeps the rotation balanced: nobody in a teaching set teaches the same type on the same day, and nobody meets a type twice within a level.',
     'Nothing reaches a trainee until the points are released to their group. The chip says Not released, and only tutors can see it.',
     'There is no Save button. Every change on this page saves by itself.',
-    'Any lesson can be changed by hand: swap two trainees, move a lesson Earlier or Later, or open Materials. Lite keeps what was changed, and any make-up, when it deals again.',
+    function(){ return (dealt() ? 'Any lesson can be changed by hand' : 'There are no lessons to change yet, because the TP points are not dealt. Once they are dealt, any lesson can be changed by hand') + ': swap two trainees, move a lesson Earlier or Later, or open Materials. Lite keeps what was changed, and any make-up, when it deals again.'; },
     'On a phone, tap a trainee\'s initials, then tap the lesson to swap with. On a laptop, drag the initials onto the other lesson.',
     'Materials holds the lesson\'s main aim, sub aim, lesson shape, coursebook link, materials lines, audio, scanned pages, and Missed it, teaches it later for a make-up.',
     'The checks under each group read what is on the page: no language-focus lesson, the same type on the same day, or the same type twice in one level.',
@@ -177,6 +207,7 @@ HubHelpGuides.add('24_tp_points', function(h){
       { text: 'Press Back to the assessor pack, at the top left.', aim: '#hubAkBack, #back', done: { click: '#hubAkBack, #back' } }], end: 'The assessor pack opens. Help is there too.' }
   };
   var assessorFacts = [
+    'The assessor reads here and changes nothing. Under each group, The same, as a table of lesson types shows every trainee\'s TPs, and Materials in a cell shows that lesson\'s aims and pages.',
     'This page shows the TP point set each group uses and the lesson dealt to each trainee for each TP. It is read-only on the assessor\'s link.',
     'The rotation keeps a balance: nobody in a teaching set teaches the same type on the same day, and nobody meets a type twice within a level.',
     'Grammar, vocabulary and functional language are the language-focus types. The checks under each group say if a trainee has none.',

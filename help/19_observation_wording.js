@@ -17,11 +17,20 @@ HubHelpGuides.add('19_observation_wording', function(h){
   /* The list is drawn again on every click, so the button pressed is gone by the time a click is looked at: a task is
      chosen when the highlighted one changes. */
   var guide = {
+    how_to: { for: 'Change the words of the observation sheets by hand, from start to finish (how do I use this page, where do I start, how do I edit the observation tasks, take me through it). It changes words only. NEVER for "how do I add a new task" or "delete a task": answer those from the facts. Not for bringing in the center\'s own sheets from a file (use our own sheets, upload ours): that is import.',
+      avail: function(){ return !!q('#list button[data-id]') && !!q(field) && !reviewing(); },
+      steps: [
+        { text: function(){ return (window.innerWidth <= 900 ? 'Click the task you want in the list, above its wording.' : 'Click the task you want in the list on the left.') + ' The highlighted one is open already: to change that one, click one of its boxes.'; },
+          aim: '#list button[data-id]:not(.active)', snap: current, ok: function(s){ return current() !== s || inField(); }, skip: inField },
+        { text: 'Click the box you want to change: the title, the brief or the questions.', aim: '#editor [data-f="title"]', done: { focus: field }, skip: inField },
+        { text: 'Change the words. In Observation focus or Questions, one line is one row.', aim: function(){ return inField() ? h.active() : q('#editor [data-f="title"]'); }, done: { edited: field }, settle: true },
+        saveStep
+      ], end: 'The wording is saved, and the trainees\' sheets show it. Do the same for each task you want to change. A task you leave alone keeps the center\'s sheet.' },
     pick: { for: 'Open another observation task to change its words (choose a task, find TP3, find the live demo sheet).', avail: { exists: '#list button[data-id]' },
       steps: [{ text: function(){ return (dirty() ? 'The changes here are not saved yet: press Save wording first, or they are lost. ' : '') + (window.innerWidth <= 900 ? 'Click the task in the list, above its wording.' : 'Click the task in the list on the left.'); }, aim: '#list button[data-id]:not(.active)',
         snap: current, ok: function(s){ return current() !== s; } }],
       end: 'Its wording is open. Change any box, then press Save wording.' },
-    reword: { for: 'Change the words of a task: retitle it, rewrite a question, change the brief, add or drop a row.', avail: function(){ return !!q(field) && !reviewing(); },
+    reword: { for: 'Change the words of the task that is open: retitle it, rewrite a question, change the brief, add or drop a row, then save it.', avail: function(){ return !!q(field) && !reviewing(); },
       steps: [
         { text: 'Click the box you want to change: the title, the brief or the questions.', aim: '#editor [data-f="title"]', done: { focus: field }, skip: inField },
         { text: 'Change the words. In Observation focus or Questions, one line is one row.', aim: function(){ return inField() ? h.active() : q('#editor [data-f="title"]'); }, done: { edited: field }, settle: true },
@@ -43,7 +52,7 @@ HubHelpGuides.add('19_observation_wording', function(h){
     reset: { for: 'Put a task back to the center\'s original sheet (undo all my changes to it).', avail: { exists: '#resetOne' },
       steps: [{ text: 'Press Back to the center\'s sheet, at the bottom left of the task. It asks first, and then your wording for this task is dropped.', aim: '#resetOne', done: { click: '#resetOne' } }],
       end: 'If you said yes, the task is the center\'s sheet again.' },
-    import: { for: 'Import the center\'s own observation sheets from a Word or text file (upload our tasks).', avail: { exists: '#importBtn' },
+    import: { for: 'Use our own observation sheets: bring the center\'s own tasks in from a Word or text file (import, upload our tasks, replace these with ours).', avail: { exists: '#importBtn' },
       steps: [
         { text: 'Choose which group the file holds, in the box beside Import from a file, at the top.', aim: '#importGroup', done: { edited: '#importGroup' } },
         { text: 'Press Choose a Word or text file, then pick the file.', aim: '#importBtn', done: { click: '#importBtn' } }
@@ -55,6 +64,10 @@ HubHelpGuides.add('19_observation_wording', function(h){
       end: 'This is Course admin. Help is there too.' }
   };
   var facts = [
+    'This page sets the words on the observation sheets the trainees fill in. The order: choose a task in the list, change its title, brief or questions, then press Save wording. Do the same for each task you want to change.',
+    'Nothing has to be changed. Every task already carries the center\'s sheet, ready for the trainees to use.',
+    'How to add a new task: there is no button to add or delete one task. Import from a file replaces a whole group of tasks, or adds a live sheet.',
+    'The trainees\' own filled-in sheets are not read on this page. They are on Observation tasks, opened for one trainee from the trainee tracker.',
     'Nothing saves by itself on this page. Press Save wording to keep the changes to a task.',
     'Changes not saved are lost when another task is chosen in the list, or when the page is left or reloaded.',
     'A box changed but not saved says not saved, and the button counts them: Save wording (2 changes).',

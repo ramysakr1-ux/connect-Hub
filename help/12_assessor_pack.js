@@ -32,9 +32,9 @@ HubHelpGuides.add('12_assessor_pack', function(h){
 
   /* ---- the pack itself ---- */
   var listWalks = {
-    open_portfolio: { for: 'Open one trainee\'s portfolio: their lessons, CELTA 5, written work and observations (read a candidate file).', avail: onList('#app .docrow a[href*="?trainee="]'), steps: [
+    open_portfolio: { for: 'Read one trainee\'s portfolio: their lessons with the feedback, CELTA 5, written work and observations (how do I see a trainee\'s work, where do I start, read a candidate file).', avail: onList('#app .docrow a[href*="?trainee="]'), steps: [
       { text: 'Press Open portfolio, at the right of the trainee\'s name.', aim: '#app .docrow a[href*="?trainee="]', done: { click: '#app .docrow a[href*="?trainee="]' } }
-    ], end: 'Their portfolio opens on this same page. Help is there too.' },
+    ], end: 'Their portfolio opens on this same page. Ask me there how to read it.' },
     jump: { for: 'Go to one part of the pack (jump to a section).', avail: onList('#ap9Jump a'), steps: [
       { text: function(){ return 'Press a section\'s name in the dark welcome card: ' + sectionNames() + '.'; }, aim: '#ap9Jump a', done: { click: '#ap9Jump a' } }
     ], end: 'The section opens and the page moves to it.' },
@@ -50,7 +50,15 @@ HubHelpGuides.add('12_assessor_pack', function(h){
   };
 
   /* ---- one trainee's portfolio ---- */
+  var PILLS = '#pf-c5 a.pf-pill, #pf-asg a.pf-pill, #pf-obs a.pf-pill';
   var oneWalks = {
+    read_portfolio: { for: 'Read this trainee\'s portfolio from start to finish: a lesson\'s feedback, then the CELTA 5, the written work and the observations (how do I read this, where do I start, what do I do here).',
+      avail: function(){ return one() && (!!h.firstSeen('button.pf-tp[data-doc]') || !!h.firstSeen(PILLS)); }, steps: [
+        { text: { desktop: 'Press a lesson on the course line under the name, for example TP1. Its feedback opens under the line.', phone: 'Press a lesson on the course line, for example TP1. Its feedback opens under the line.' },
+          aim: 'button.pf-tp[data-doc]:not(.on)', snap: openId, ok: function(s){ var n = openId(); return !!n && n !== s; }, skip: function(){ return docOpen() || !h.firstSeen('button.pf-tp[data-doc]:not(.on)'); } },
+        { text: 'Read it. Then press Close, in the bar above the document.', aim: '[data-pfclose]', ok: function(){ return !docOpen(); }, skip: function(){ return !docOpen(); } },
+        { text: 'Under the line are CELTA 5, Written work and Observation. Press the status word beside the line you want to read.', aim: PILLS, done: { click: PILLS }, skip: function(){ return !h.firstSeen(PILLS); } }
+      ], end: function(){ return h.firstSeen(PILLS) ? 'It opens on its own page. Help is there too.' : 'That is the portfolio. Next, on the dark card, goes to the next trainee.'; } },
     read_tp: { for: 'Read a TP\'s feedback (or a plan) as the trainee received it.', avail: onOne('button.pf-tp[data-doc]:not(.on)'), steps: [
       { text: { desktop: 'Press a lesson on the course line under the name, for example TP1.', phone: 'Press a lesson on the course line, for example TP1.' }, aim: 'button.pf-tp[data-doc]:not(.on)', snap: openId, ok: function(s){ var n = openId(); return !!n && n !== s; } }
     ], end: 'It opens under the course line. Close, in its bar, puts it away.' },
@@ -89,12 +97,13 @@ HubHelpGuides.add('12_assessor_pack', function(h){
     'The double-marking record lists only what was double-marked. The heading says how many of each assignment Handbook 9.2.3 asks for.',
     'Course documents lists what Lite keeps (the timetable, the register, a sample final report, the pre-course task, and the candidate agreements when the center keeps them in Lite) and the documents the center has added on Course admin.',
     'Grades, Open the grades, opens the grades report: the provisional and final grades in Cambridge\'s own fields, to copy into Appian.',
-    'A trainee\'s link cannot see this page.'
+    'A trainee\'s link cannot see this page.',
+    'A grade cannot be changed on this page, and nothing else can. A final grade is changed on the grades report: Open the grades, under Grades, goes there. TP feedback, assignment marks and the CELTA 5 are each written on their own page.'
   ];
   var tutor = {
     about: 'the assessor pack, which a tutor reads as "Portfolio": every trainee\'s portfolio, read only, the way the assessor sees it, plus the tutors\' own Before the visit list',
     guide: merge(listWalks, oneWalks, {
-      visit_check: { for: 'Fix something on the Before the visit list (choose trainees for the visit, add course documents, the visit date).', avail: onList('.vcheck a'), steps: [
+      visit_check: { for: 'Get the pack ready for the assessor: fix what the Before the visit list says is still to do (choose trainees for the visit, add course documents, the visit date, what do I still need to do).', avail: onList('.vcheck a'), steps: [
         { text: 'Press Open, at the right of the line in Before the visit, at the top.', aim: function(){ return h.firstSeen('.vcheck li:not(.ok) a') || h.firstSeen('.vcheck a'); }, done: { click: '.vcheck a' } }
       ], end: 'The page where that is set opens. Help is there too.' },
       back: { for: 'Go back to the tutor dashboard (tutor home).', avail: { shown: '#backLink' }, steps: [
@@ -107,7 +116,11 @@ HubHelpGuides.add('12_assessor_pack', function(h){
       'The trainees the assessor will observe are chosen on Course admin. Until then the pack shows every trainee and says the center has not chosen.',
       'The visit date comes from Course admin, or from the Assessor tile on the timetable when that is empty.',
       'Course documents are added as links on Course admin. Only the ones added show here.',
-      'The assessor\'s own link opens this pack, read only. It stops working at the end of the course\'s last day.'
+      'The assessor\'s own link opens this pack, read only. It stops working at the end of the course\'s last day.',
+      function(){ return one() ? 'This page is one trainee\'s portfolio, as the assessor reads it. A way to read it: press a lesson on the course line for its feedback, then the status words under CELTA 5, Written work and Observation. Nothing is written here.'
+        : 'This page is the assessor pack, which a tutor reads as Portfolio. What a tutor does here: check Before the visit, at the top, and fix what is Still to do; then press Open portfolio beside a trainee to read their record as the assessor will.'; },
+      function(){ if (one()) return ''; var n = qa('.vcheck li:not(.ok)').length; return q('.vcheck') ? (n ? 'Right now Before the visit has ' + n + ' still to do. Each line\'s Open goes to the page where it is set.' : 'Right now everything on Before the visit is Ready.') : ''; },
+      'The pack is not sent from this page. The assessor opens it with their own link, which is kept on Course admin.'
     ]),
     tips: [
       { id: 'ap-tutor-same', text: 'The assessor reads this same pack, without Before the visit: a quick look before a visit shows what they will find.' },
@@ -147,7 +160,10 @@ HubHelpGuides.add('12_assessor_pack', function(h){
       'Trainees you are observing are the ones the center chose for the visit. Every other trainee is below them, and any of them can be read.',
       'Open Appian, at the top, opens Cambridge\'s Appian in a new tab. If the center gave a course notification reference, it shows beside it.',
       'Take a tour of Lite, at the foot, opens the rest of the course read only: the tracker, the TP points, the input sessions and the shared materials.',
-      'A Lite page opened from the pack has Back to the assessor pack at the top left. Appian, the visit timetable and the center\'s own documents open in a new tab instead.'
+      'A Lite page opened from the pack has Back to the assessor pack at the top left. Appian, the visit timetable and the center\'s own documents open in a new tab instead.',
+      function(){ return one() ? 'This page is one trainee\'s portfolio. A way to read it: press a lesson on the course line for its feedback as the trainee received it, then the status words under CELTA 5, Written work and Observation.'
+        : 'This page is the assessor pack: everything the course holds for the visit. A way to start: press Open portfolio beside a trainee you are observing, then come back for the grades, the double-marking record, the registers and the course documents.'; },
+      'The assessor\'s report is not written on this page, or anywhere in Lite. The pack is only for reading the course. Open Appian, at the top, goes to Cambridge\'s own site.'
     ]),
     tips: [
       { id: 'apa-appian', text: 'Open Appian opens a new tab: the grades report here and Appian there, side by side.', when: has('.or-appian a') },

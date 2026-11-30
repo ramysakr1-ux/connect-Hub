@@ -15,11 +15,11 @@ HubHelpGuides.add('23_timetable', function(h){
   var unlockedBtn = function(sel){ var b = firstSeen(sel); return b && !b.disabled ? b : null; };
 
   /* ---- reading: every role ---- */
-  var openSession = { for: 'Open a session to see what it is, when, who teaches it, what to prepare and its links (session details).', avail: function(){ return !editing() && !!tileAim(); },
+  var openSession = { for: 'Read the timetable: open a session to see what it is, when, who teaches it, what to prepare and its links (how do I use the timetable, how do I read it, what do I prepare, session details).', avail: function(){ return !editing() && !!tileAim(); },
     steps: [
-      { text: 'Click the session on the board.', aim: tileAim, done: function(){ return !!drawer(); }, skip: function(){ return !!drawer(); } },
-      { text: 'Press the cross at the top right of the panel when you have read it.', aim: '.ttpop.drawer [data-closepop]', done: function(){ return !drawer(); } }
-    ], end: 'The panel is closed.' };
+      { text: 'Find the day on the board, then click a session on it.', aim: tileAim, done: function(){ return !!drawer(); }, skip: function(){ return !!drawer(); } },
+      { text: 'Read the panel: the time, who teaches it, and Preparation, which is what to read or bring. Then press the cross at the top right.', aim: '.ttpop.drawer [data-closepop]', done: function(){ return !drawer(); } }
+    ], end: 'The panel is closed. Every session opens the same way. The strip of days at the top goes to another week.' };
   var jumpDay = { for: 'Go to another day or week of the course (jump to a day, next week, last week).', avail: function(){ return !!firstSeen('.tv2-seg'); },
     steps: [{ text: { desktop: 'Press the day\'s number in the strip of days at the top. Today is marked.', phone: 'Press the day in the strip of bars at the top, one bar for each day of the course. Today is marked.' }, aim: '.tv2-seg:not(.today)', done: { click: '.tv2-seg' } }],
     end: 'That day\'s week is on the board.' };
@@ -41,19 +41,19 @@ HubHelpGuides.add('23_timetable', function(h){
     ], end: function(){ var m = firstSeen('#bkMsg'); var t = m ? m.textContent || '' : ''; return /Booked/.test(t) ? t : firstSeen('#bkFree') ? 'You have a place on this one already. Cancel my place, in the panel, gives it up.' : !firstSeen('#bkGo') && drawer() ? 'This one cannot be booked here. The panel says why.' : 'The panel says whether a place was booked.'; } };
 
   /* ---- the tutor ---- */
-  var editSession = { for: 'Change a session: its title, day, times, tutor, group, what trainees prepare, or its links.', avail: function(){ return editing() && !!tileAim(); },
+  var editSession = { for: 'Change one session: its title, day, times, tutor, group, what trainees prepare, or its links (edit a session).', avail: function(){ return editing() && !!tileAim(); },
     steps: [
       { text: 'Click the session on the board.', aim: tileAim, done: function(){ return !!form(); }, skip: function(){ return !!form(); } },
       { text: 'Make the change in the panel. Preparation, lit up, is what trainees read or bring. The title, the date, the times and the tutor are above it.', aim: '#sesForm textarea[name="d"]', done: { edited: '#sesForm' }, settle: true },
       { text: 'Press Save draft, at the bottom of the panel.', aim: '#tOk', done: function(){ return !form(); } }
     ], end: function(){ return firstSeen('#tErr') && (q('#tErr').textContent || '') ? 'Not saved: the line above the buttons says why.' : 'Saved as a draft. The course sees it once you publish.'; } };
-  var addSession = { for: 'Add a session to the timetable (a new session, your own input session).', avail: function(){ return editing() && !!firstSeen('#addSes'); },
+  var addSession = { for: 'Add a session to the timetable (how do I add a session, a new session, your own input session).', avail: function(){ return editing() && !!firstSeen('#addSes'); },
     steps: [
       { text: 'Press + Session, above the board.', aim: '#addSes', done: function(){ return !!form(); }, skip: function(){ return !!form(); } },
       { text: 'Write its title under Session title.', aim: '#sesForm input[name="t"]', done: { typed: '#sesForm input[name="t"]', min: 3 }, settle: true, skip: function(){ var t = q('#sesForm input[name="t"]'); return !t || t.readOnly; } },
       { text: 'Check the date and the times, then press Save draft, at the bottom of the panel.', aim: '#tOk', done: function(){ return !form(); } }
     ], end: 'It is on the board as a draft. Drag it to move it.' };
-  var publishWalk = { for: 'Publish the timetable, or the changes, so the course sees them (show it to the trainees).', avail: function(){ return !!firstSeen('#pubBtn, #setBtn, #ttPublish, #pbGo'); },
+  var publishWalk = { for: 'Publish the timetable, or the changes, so the course sees them (show it to the trainees, send it out).', avail: function(){ return !!firstSeen('#pubBtn, #setBtn, #ttPublish, #pbGo'); },
     steps: [
       { text: function(){ return firstSeen('#pubBtn') ? 'Press Publish changes, above the board.' : firstSeen('#setBtn') ? 'Press Publish, above the board.' : 'Press Publish to the course, in the Draft bar above the board.'; },
         aim: function(){ return firstSeen('#pubBtn') || firstSeen('#setBtn') || firstSeen('#ttPublish'); },
@@ -61,8 +61,19 @@ HubHelpGuides.add('23_timetable', function(h){
       { text: function(){ var b = q('#pbGo'), t = b ? b.textContent.trim() : 'Publish changes'; return 'Read the checks in the panel, then press ' + t + ' at the bottom. Every trainee, tutor and the assessor then sees it' + (/changes/.test(t) ? ', and the trainees get a short note of what moved.' : '.'); }, aim: '#pbGo',
         done: { click: '#pbGo' }, skip: function(){ return !firstSeen('#pbGo'); } }
     ], end: function(){ return firstSeen('#pubBtn, #ttPublish, #setBtn') ? 'It is not published yet.' : 'Published. The course sees it now.'; } };
+  /* the whole job (30 Nov 2026): change a session, save the draft, publish. The first three steps are edit_session's own. */
+  var pubShown = function(){ return !!firstSeen('#pubBtn, #setBtn, #ttPublish'); };
+  var changeTimetable = { for: 'Change a timetable that is already on the board, from start to finish: change a session, save the draft, then publish so the course sees it (how do I change the timetable, how do I edit it, take me through changing it).',
+    avail: function(){ return editing() && !!tileAim(); },
+    steps: editSession.steps.concat([
+      { text: function(){ return firstSeen('#pubBtn') ? 'The change is a draft. Press Publish changes, above the board.' : firstSeen('#setBtn') ? 'The change is a draft. Press Publish, above the board.' : 'The change is a draft. Press Publish to the course, in the Draft bar above the board.'; },
+        aim: function(){ return firstSeen('#pubBtn') || firstSeen('#setBtn') || firstSeen('#ttPublish'); },
+        done: { any: [{ shown: '#pbGo' }, { click: '#ttPublish' }] }, skip: function(){ return !!firstSeen('#pbGo') || !pubShown(); } },
+      { text: function(){ var b = q('#pbGo'), t = b ? b.textContent.trim() : 'Publish changes'; return 'Read the checks in the panel, then press ' + t + ' at the bottom. Every trainee, tutor and the assessor then sees the change.'; }, aim: '#pbGo',
+        done: { click: '#pbGo' }, skip: function(){ return !firstSeen('#pbGo'); } }
+    ]), end: function(){ return firstSeen('#sesForm') ? 'It is not saved: the line above the buttons in the panel says why.' : pubShown() ? 'The change is saved as a draft. The course does not see it yet: Publish changes, above the board, shows it to them.' : 'That is the whole job. The change is saved, and the course sees the timetable as it is now.'; } };
   var guideTutor = {
-    edit_session: editSession, add_session: addSession, publish: publishWalk,
+    change_timetable: changeTimetable, edit_session: editSession, add_session: addSession, publish: publishWalk,
     undo: { for: 'Undo the last change (take it back, put it back as it was).', avail: function(){ return !!unlockedBtn('#ttUndo'); },
       steps: [{ text: 'Press Undo, above the board.', aim: '#ttUndo', done: { click: '#ttUndo' } }], end: 'The last change is taken back. Press Undo again for the one before.' },
     discard: { for: 'Throw away every change the course has not seen, back to the published timetable (discard the draft).', avail: function(){ return !!firstSeen('#ttDiscard'); },
@@ -84,7 +95,7 @@ HubHelpGuides.add('23_timetable', function(h){
     who_teaches: { for: 'Say which tutor teaches which input sessions (Who teaches what).', avail: function(){ return editing() && !!firstSeen('#whoBtn, #whoPanel'); },
       steps: [{ text: 'Press Who teaches what, above the board.', aim: '#whoBtn', done: { shown: '#whoPanel' }, skip: { shown: '#whoPanel' } }],
       end: 'The panel is open above the board. Done closes it.' },
-    set_up: { for: 'Set up the timetable: a template, a blank board, a sheet of your own, or change the dates only.', avail: function(){ return editing() && !!firstSeen('#setupBtn'); },
+    set_up: { for: 'Make the timetable for a course, or start it again: from a template, a blank board or a sheet of your own, or change the dates only (how do I make the timetable, create it, build it, set it up, import my own).', avail: function(){ return editing() && !!firstSeen('#setupBtn'); },
       steps: [{ text: 'Press Set up the timetable, above the board.', aim: '#setupBtn', done: { click: '#setupBtn' } }],
       end: 'Set up the timetable is open. Choose how to start, set the dates, and press the gold button. The course sees nothing until you publish.' },
     how: { for: 'Read how the timetable works, step by step.', avail: function(){ return !!firstSeen('#howBtn'); },
@@ -125,6 +136,10 @@ HubHelpGuides.add('23_timetable', function(h){
     back: { for: 'Go back to the page before.', steps: [{ text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }], end: 'The page before opens. Help is there too.' }
   };
   var tutorFacts = [
+    'This page is the course timetable. The order of the work: set it up once with Set up the timetable, change or add sessions, then publish. Until a tutor publishes, the course sees only the last published timetable.',
+    function(){ return !editing() ? 'What to do next: this is the read-only view. Edit timetable, at the top, goes back to editing.' : firstSeen('#pubBtn, #ttPublish') ? 'What to do next: there are changes the course has not seen. Publish changes, above the board, shows them.' : firstSeen('#setBtn') ? 'What to do next: the timetable is not published yet. Publish, above the board, shows it to the course.' : 'What to do next: nothing is waiting. Every change is published, and the course sees the timetable as it is on the board. To change something, click a session.'; },
+    function(){ return 'Trainees see the timetable once it is published. ' + (firstSeen('#pubBtn, #ttPublish, #setBtn') ? 'There is something they have not seen yet: the Publish button, above the board, shows it to them.' : 'Nothing is waiting to be published now, so the trainees already see the timetable as it is on the board. Trainee view, at the top, shows it their way.'); },
+    'Marking, TP points, TP feedback and the roster are not on this page. They open from the tutor dashboard: press Back.',
     'A tutor edits a draft. The chip at the top says Editing, the course sees the published one, and the course sees nothing new until Publish changes.',
     'Publish changes shows only when there is something to publish. It runs the checks first and says who will see it. Trainees get a short note of what moved.',
     'Before the first publish the trainees and the assessor see that the timetable is not ready yet.',
@@ -148,6 +163,8 @@ HubHelpGuides.add('23_timetable', function(h){
     'Print week prints the timetable a week to a page, and no day is split across a page.'
   ];
   var readerFacts = [
+    'This page is the course timetable: what happens each day, and when. There is nothing to fill in or turn in here. Find the day, click a session, and read what to prepare.',
+    'There is no next step on this page. It is for reading. Come back when Timetable updated shows at the top: the tutors have moved something.',
     'The timetable shows every day of the course, a week at a time. The strip of numbers at the top jumps to any day; today is marked.',
     'Clicking a session opens what it is, when, who teaches it, what to prepare, and its links: Open the session, Open the materials or Join.',
     'The teaching practice tile says who is teaching that day, by letter. Assignment deadlines are marked on the day they fall.',
@@ -193,8 +210,8 @@ HubHelpGuides.add('23_timetable', function(h){
     tutor: { about: 'the course timetable, where a tutor edits a draft of every day\'s sessions (click a session to change it, add, move, publish) while the course sees the published one',
       guide: guideTutor, facts: tutorFacts, tips: tutorTips, screen: screen, names: names },
     trainee: { about: 'the course timetable, where a trainee reads every day of the course, a week at a time, and opens a session to see what it is and what to prepare',
-      guide: readerGuide, facts: readerFacts, tips: traineeTips, screen: screen, names: names },
+      guide: readerGuide, facts: readerFacts.concat(['TP points, the lesson plan, assignments and feedback are not on this page. They open from your home: press Back, at the top left.']), tips: traineeTips, screen: screen, names: names },
     assessor: { about: 'the course timetable, read-only on the assessor\'s link: every day of the course, a week at a time, with each session and each group\'s teaching practice',
-      guide: assessorGuide, facts: readerFacts.concat(['Teaching practice shows one group at a time. The group buttons above the board switch it.']), tips: [traineeTips[1], traineeTips[2]], screen: screen, names: names }
+      guide: assessorGuide, facts: readerFacts.concat(['Teaching practice shows one group at a time. The group buttons above the board switch it.', 'The assessor reads here and changes nothing. The other records of the course open from the assessor pack: Back to the assessor pack, at the top left.']), tips: [traineeTips[1], traineeTips[2]], screen: screen, names: names }
   };
 });

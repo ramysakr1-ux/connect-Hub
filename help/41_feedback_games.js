@@ -10,7 +10,15 @@ HubHelpGuides.add('41_feedback_games', function(h){
   var startStep = function(g, label, name){
     return { text: 'Press ' + name + ', on its card.', aim: '[data-g="' + g + '"]', done: { shown: open(label) }, skip: { shown: open(label) } };
   };
+  var crits = function(){ return !!q('.crits span'); };
   var walks = {
+    play: { for: 'Play a feedback game with the group, from the start (how do we play, how do I start a game, how do we use this page, where do we start, what do we do here, pick a game).', avail: function(){ return !gameOpen() && !!h.firstSeen('.game-card'); }, steps: [
+      { text: function(){ return 'Press the card of the game you want. ' + (crits() ? 'Any of the five works.' : 'Roll for it is a good first one. It needs no criteria.'); },
+        aim: function(){ return h.firstSeen('[data-g="dice"]') || h.firstSeen('.game-card'); }, ok: gameOpen },
+      { text: function(){ var w = which(); return w === 'Roll for it' ? 'Press Roll, under the die.' : w === 'Spin the criteria' ? 'Press Spin, under the wheel.' : w === 'Flip a card' ? 'Tap a card to turn it over.' : 'Tap a square on the board.'; },
+        aim: function(){ return h.firstSeen('#dcRoll') || h.firstSeen('#whSpin') || h.firstSeen('.wheel-back .fc:not(.up)') || h.firstSeen('.wheel-back .board3 .sq'); },
+        done: { click: '#dcRoll, #whSpin, [data-fc], .wheel-back .sq' }, skip: function(){ return !gameOpen(); } }
+    ], end: function(){ return gameOpen() ? 'Now the group talks about what came up, with one real moment from today\'s lessons. Go on the same way. The cross at the top right closes the game.' : 'That game did not open. Roll for it and Flip a card always open.'; } },
     bingo: { for: 'Play Criteria bingo: nine criteria on a card, each marked went well or next time (bingo game).', steps: [
       startStep('bingo', 'Criteria bingo', 'Criteria bingo'),
       { text: 'Tap a square on the card when the group finds a moment for that criterion.', aim: '.wheel-back .board3 .sq', done: { exists: '.wheel-back .sq.at' } },
@@ -72,10 +80,18 @@ HubHelpGuides.add('41_feedback_games', function(h){
   var block = function(about, pfx, extra){ return { about: about, guide: walks, facts: common.concat(extra || []), tips: tips(pfx), screen: screen }; };
   return {
     trainee: block('the "Feedback games" page, where trainees play a game together after teaching practice to talk about the lessons against this week\'s criteria: Spin the criteria, Criteria bingo, XO, Roll for it and Flip a card', 'fg-t', [
-      'Your tutor has the same games on the TP feedback screen.']),
+      'Your tutor has the same games on the TP feedback screen.',
+      'This page is for talking about the lessons after teaching practice, in your TP group. The order: one person shares their screen, presses a game\'s card and taps for everyone. The group talks. The cross closes the game at the end.',
+      'There is nothing to write, turn in or finish on this page. Nothing here is marked or kept, and no tutor sees what was tapped.',
+      'To read your TP feedback, go to your home page and open the card called Teaching practice feedback. Self-evaluation is a card on the home page too. Neither is on this games page.']),
     tutor: block('the trainees\' "Feedback games" page, the same five games a tutor has on the TP feedback screen, for trainees to play in a group after teaching practice', 'fg-tu', [
-      'This is the trainees\' own copy of the games on the tutor\'s TP feedback screen. The two are the same games.']),
+      'This is the trainees\' own copy of the games on the tutor\'s TP feedback screen. The two are the same games.',
+      'This page is for the trainees to talk about the lessons after teaching practice. The order: one person shares their screen, presses a game\'s card and taps for everyone. The group talks. A tutor can open any game here to try it.',
+      'A tutor\'s own page for the feedback talk is called Oral feedback. To open it, go to the tutor dashboard and press Oral feedback, or open the feedback session on the timetable. It has the trainees\' cards and these same games.',
+      'Nothing is written, graded or returned on this page, and nothing tapped is kept. The written TP feedback is written on the TP feedback form, from the tutor dashboard.']),
     assessor: block('the "Feedback games" page, where trainees play a game together after teaching practice to talk about the lessons against this week\'s criteria', 'fg-a', [
-      'The assessor sees the same page as the trainees. Nothing on it is a record.', 'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.'])
+      'The assessor sees the same page as the trainees. Nothing on it is a record.', 'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.',
+      'This page is where trainees play a game after teaching practice to talk about the lessons. For the assessor there is nothing to do here: it shows what the trainees have. Any game can be opened and tried, and nothing is kept.',
+      'The trainees\' grades, written TP feedback and portfolios are not on this page. They are in the assessor\'s pack.'])
   };
 });

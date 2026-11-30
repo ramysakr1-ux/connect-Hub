@@ -10,10 +10,10 @@ HubHelpGuides.add('16_final_report', function(h){
   var noGrade = function(){ var e = q('.missing h2'); return !!(e && seen(e) && /no final grade yet/.test(e.textContent || '')); };
   var outcome = function(){ var e = q('.missing h2'); return !!(e && seen(e) && /(withdrew|extension|deferred)/.test(e.textContent || '')); };
   var PRINT = '.bar button.btn';
-  var print = { for: 'Print the final report, or save it as a PDF.', avail: report, steps: [
+  var print = { for: 'Print the final report, or save it as a PDF (keep a copy, download it).', avail: report, steps: [
     { text: 'Press Print / Save as PDF, at the top of the page.', aim: PRINT, done: { click: PRINT } }
   ], end: 'In the print window, choose Save as PDF as the printer to keep a file. The cover and the full report each take one A4 page.' };
-  var toGrades = { for: 'Go to the grades report (where the final grade, hours attended and the overall comment are written).', steps: [
+  var toGrades = { for: h.who === 'assessor' ? 'Open the grades report, to see every trainee\'s grades (show me the grades, where are the grades).' : 'Go to the grades report, where the final grade, hours attended and the overall comment are written (change what the report says).', steps: [
     { text: function(){ return h.who === 'assessor' ? 'Press Grades report, at the top left, just under Back to the assessor pack.' : 'Press Grades report, at the top left.'; }, aim: '#backLink', done: { click: '#backLink' } }
   ], end: 'Help is on the grades report too.' };
   var choose = { for: 'Open another trainee\'s final report (choose a trainee).', avail: choosing, steps: [
@@ -49,11 +49,11 @@ HubHelpGuides.add('16_final_report', function(h){
     guide: {
       print: print,
       grades: toGrades,
-      record_grade: { for: 'Give this trainee a final grade, so the report fills itself in.', avail: noGrade, steps: [
+      record_grade: { for: 'Get this trainee\'s final report made: it needs a final grade first, chosen on the grades report (how do I make the report, how do I write it, where do I start, why is it empty).', avail: noGrade, steps: [
         { text: 'This trainee has no final grade yet. Press grades report, in the line under the heading.', aim: '.missing a[href="13_grades_report.html"]', done: { click: '.missing a[href="13_grades_report.html"]' } }
       ], end: 'Choose the final grade in their profile on the grades report. Help is on that page too.' },
       choose: choose,
-      email: { for: 'Email the report to the trainee (send it to them).', avail: { shown: '#mailReport' }, steps: [
+      email: { for: 'Give the trainee their final report from start to finish: save it as a PDF, then email it (how do I send the report, how do I do this, what do I do here).', avail: { shown: '#mailReport' }, steps: [
         { text: 'First press Print / Save as PDF, at the top of the page, and save the report as a PDF.', aim: PRINT, done: { click: PRINT } },
         { text: 'Press Email it to the trainee, at the top right. Your mail app opens with their address and the subject filled in.', aim: '#mailReport', done: { click: '#mailReport' } }
       ], end: 'Attach the PDF you saved, then send it from your mail app. Lite sends nothing itself.' }
@@ -61,7 +61,12 @@ HubHelpGuides.add('16_final_report', function(h){
     facts: common.concat([
       'Email it to the trainee shows only when the roster has the trainee\'s email address. It opens your own mail app with the address and the subject; Lite sends nothing.',
       'Save the report as a PDF before pressing Email it to the trainee, then attach the file to the message.',
-      'The assessor can read and print this report from the assessor pack. They cannot change it.'
+      'The assessor can read and print this report from the assessor pack. They cannot change it.',
+      'This page is one trainee\'s final course report. The order of the work: on the grades report, choose the final grade and write the hours attended and the overall comment. Then here, press Print / Save as PDF, and send the file to the trainee.',
+      function(){ return noGrade() ? 'What is next here: this trainee has no final grade yet, so there is no report to print or send. Choose the final grade on the grades report; the report then fills itself in.'
+        : report() ? 'What is next here: the report is ready. Press Print / Save as PDF, at the top, to keep it as a file' + (h.firstSeen('#mailReport') ? ', then Email it to the trainee.' : '. There is no Email button because the roster has no email address for this trainee.')
+        : choosing() ? 'What is next here: choose a trainee from the list to open their report.' : ''; },
+      'The report is not written on this page, and Help does not write it. The tutors write the overall comment on the grades report.'
     ]),
     tips: [
       { id: 'fr-pdf-first', text: 'Save the PDF first: Email it to the trainee opens a message ready for the file, but does not attach it.', when: { shown: '#mailReport' } },
@@ -83,9 +88,10 @@ HubHelpGuides.add('16_final_report', function(h){
       ], end: 'Help is on the assessor pack too.' }
     },
     facts: common.concat([
-      'The assessor link is read only. The report cannot be changed from it.',
+      'The assessor cannot change this report or the grade on it. Only the tutors can, on the grades report.',
       'The assessor pack\'s Course documents opens this page as the sample end-of-course report: it is the form every trainee\'s report is written on.',
-      'Back to the assessor pack, at the top left, goes back to the pack. Grades report, just under it, opens the grades.'
+      'Back to the assessor pack, at the top left, goes back to the pack. Grades report, just under it, opens the grades.',
+      'This page is one trainee\'s final course report, for the assessor to read. There is nothing to do here but read it and, if wanted, print it. The grades themselves are on the grades report.'
     ]),
     tips: [
       { id: 'fra-grades', text: 'Grades report, at the top left, has every trainee\'s grades in Cambridge\'s own fields, ready to copy into Appian.' },

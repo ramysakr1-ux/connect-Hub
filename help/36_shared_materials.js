@@ -9,11 +9,11 @@ HubHelpGuides.add('36_shared_materials', function(h){
   var items = function(k){ return qa(card(k) + ' .row a').length; };
   var openCard = function(k, name){ return { text: 'Press ' + name + ', to open the card.', aim: card(k) + ' > summary', done: { open: card(k) }, skip: { open: card(k) } }; };
   var walks = function(peerName){ return {
-    open_tutors: { for: 'Open something the tutors shared (the demo lesson, an activity, a handout from the tutors).', avail: function(){ return items('tutors') > 0; }, steps: [
+    open_tutors: { for: 'Open something the tutors shared (how do I see the tutors\' materials, open a file, the demo lesson, an activity, a handout from the tutors).', avail: function(){ return items('tutors') > 0; }, steps: [
       openCard('tutors', 'Shared by the tutors'),
       { text: 'Press the name of the item. It opens in a new tab.', aim: card('tutors') + ' .row a', done: { click: card('tutors') + ' .row a' } }
     ], end: 'It is open in a new tab. This page is still here in the first tab.' },
-    open_peers: { for: 'Open a handout that ' + peerName + ' shared for a lesson.', avail: function(){ return items('peers') > 0; }, steps: [
+    open_peers: { for: 'Open a handout that ' + peerName + ' shared for a lesson (how do I open a handout, how do I see the materials, look at a file, download it).', avail: function(){ return items('peers') > 0; }, steps: [
       openCard('peers', 'Shared by ' + peerName),
       { text: 'Find the TP, then the name, and press the handout\'s name. It opens in a new tab.', aim: card('peers') + ' .row a', done: { click: card('peers') + ' .row a' } }
     ], end: 'It is open in a new tab. This page is still here in the first tab.' },
@@ -30,6 +30,9 @@ HubHelpGuides.add('36_shared_materials', function(h){
     tutors_card_open: { open: card('tutors') }, trainees_card_open: { open: card('peers') }, my_shared: { count: '[data-rm]' }
   };
   var shared = [
+    'What to do here: press the name of an item to open it. That is all this page does. Nothing is added, uploaded or attached here.',
+    function(){ return 'There is no next step on this page. When you have looked, press ' + (h.who === 'assessor' ? 'Back to the assessor pack' : 'Back') + ', at the top left.'; },
+    'There is no download button. An item opens in a new tab on the website it is kept on, and can be saved or printed from there.',
     'This page is other people\'s material, to look at. Nothing here is written or saved, except Stop sharing on a trainee\'s own handout.',
     'Each item opens in a new tab. This page stays open in the first one.',
     'Shared by the tutors lists what the tutors put up for the students and the trainees, newest first: the demo lesson, getting-to-know-you activities, anything else.',
@@ -52,7 +55,7 @@ HubHelpGuides.add('36_shared_materials', function(h){
       facts: shared.concat([
         'Shared by your classmates shows the handouts your classmates shared with the volunteer students. They are there to look at.',
         'Your own handouts are marked you, with Stop sharing beside them. Stop sharing takes one down for your classmates and the students.',
-        'To share a handout, use Share with the volunteer students in your lesson plan for that TP. Help is on that page too.',
+        'A file cannot be attached, uploaded or added on this page. To share a handout of your own, open your lesson plan for that TP and use Share with the volunteer students. Help is on that page too.',
         'What a tutor shared for the students only does not show here.',
         'Your tutors and the assessor see the handouts you share, as well as your classmates and the volunteer students.',
         function(){ return q('[data-rm]') ? '' : 'None of your own handouts are shared, so there is nothing of yours to stop sharing here.'; },
@@ -80,7 +83,7 @@ HubHelpGuides.add('36_shared_materials', function(h){
     assessor: { about: 'the "Shared materials" page: what the tutors shared with the trainees and the volunteer students, and the handouts the trainees shared for their lessons', guide: walks('the trainees'), screen: screen,
       facts: shared.concat([
         'The assessor sees what the trainees see. What a tutor shared for the students only is not on this list.',
-        'Nothing on this page can be changed by the assessor.',
+        'The assessor cannot add, upload, share or change anything on this page. It is read only.',
         'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.'
       ]),
       tips: [

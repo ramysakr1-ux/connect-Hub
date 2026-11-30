@@ -41,7 +41,27 @@ HubHelpGuides.add('3_tutor_feedback', function(h){
   /* A walk that writes cannot start on a returned form: it becomes "reopen it first". */
   var writes = function(steps){ return function(){ return returned() ? reopenSteps : steps; }; };
   var reopenEnd = function(e){ return function(){ return returned() ? 'The form is open again.' : (typeof e === 'function' ? e() : e); }; };
+  var wholeSteps = [
+      { text: 'First look at the plan. Press Show, on What they planned.', aim: function(){ return q('#seenToggle'); }, ok: planOpen, skip: function(){ return !planIn() || planOpen() || !seen(q('#seenToggle')); } },
+      { text: 'Write a strength on the empty line under Teaching, Strengths. A strength about the plan goes under Planning.', aim: function(){ return emptyLine('lST', 'lSP'); },
+        snap: function(){ return chars(['lST', 'lSP']); }, ok: function(s){ return chars(['lST', 'lSP']) >= s + 12; }, skip: function(){ return rows(['lST', 'lSP']) > 0; }, settle: 3000 },
+      { text: 'Write an action point on the empty line under Teaching, Action points. It is something for the trainee to work on.', aim: function(){ return emptyLine('lAT', 'lAP'); },
+        snap: function(){ return chars(['lAT', 'lAP']); }, ok: function(s){ return chars(['lAT', 'lAP']) >= s + 12; }, skip: function(){ return rows(['lAP', 'lAT']) > 0; }, settle: 3000 },
+      { text: 'Click the star at the right of the action point that matters most. A starred point goes to the trainee\'s next TP.',
+        aim: function(){ var s = qa('#lAT .pt, #lAP .pt').filter(function(p){ return words(q('.pt-text', p)) && q('.star:not(.on)', p); })[0]; return s ? q('.star', s) : q('#lAT'); },
+        snap: stars, ok: function(s){ return stars() > s; }, skip: function(){ return stars() > 0 || rows(['lAP', 'lAT']) === 0; } },
+      { text: 'Click the grade under Lesson grade: Above standard, To standard or Not to standard. The grade is your decision.', aim: function(){ return q('#gv2'); },
+        snap: function(){ return val('fGrade'); }, ok: function(s){ var v = val('fGrade'); return !!v && v !== s; }, skip: function(){ return !!val('fGrade') || !seen(q('#gv2')); } },
+      { text: 'Write the overall comment in the box under Overall comment.', aim: function(){ return q('#tOverall'); },
+        snap: function(){ return val('tOverall').length; }, ok: function(s){ return val('tOverall').length >= s + 15; }, skip: function(){ return val('tOverall').trim().length > 0; }, settle: 3000 }
+  ];
   var guide = {
+    /* THE WHOLE JOB (Ramy, 30 Nov 2026: "the most basic question ... how do I mark this ... it doesn't give the full answer"):
+       read the plan, a strength, an action point, its star, the grade, the overall comment. Return is its own walk. */
+    how_to_feedback: { for: 'Write the feedback on this trainee\'s lesson, start to finish: what to fill in, in what order (how do I do the feedback, fill in this form, where do I start, what do I do here). Not for returning it, and not for another trainee.',
+      steps: function(){ return returned() ? [] : wholeSteps; },
+      end: function(){ return returned() ? 'This feedback is already written and returned to the trainee. To change it, press Reopen for edits, at the top of the page.'
+        : 'Those are the parts of the form. Add more points as you need. When it is ready, press Return, at the bottom left. Nothing reaches the trainee before that.'; } },
     strength: { for: 'Write a strength: something the trainee did well, in the plan or in the lesson.',
       steps: writes(writeSteps('lST', 'lSP', 'Strengths')), end: reopenEnd('The strength is in. It saves by itself.') },
     action: { for: 'Write an action point: something for the trainee to work on.',
@@ -69,7 +89,7 @@ HubHelpGuides.add('3_tutor_feedback', function(h){
       { text: 'Click the box under Overall comment.', aim: function(){ return q('#tOverall'); }, ok: function(){ return active() === q('#tOverall'); }, skip: function(){ return active() === q('#tOverall'); } },
       { text: 'Write your comment.', aim: function(){ return q('#tOverall'); }, snap: function(){ return val('tOverall').length; }, ok: function(s){ return val('tOverall').length >= s + 15; }, settle: 3000 }
     ]), end: reopenEnd('The overall comment is in.') },
-    send: { for: 'Return the feedback to the trainee (send it, release it, finish).', avail: function(){ return !returned(); }, steps: [
+    send: { for: 'Give the finished feedback back to the trainee: return it (send it, hand it back, submit it, release it, I have finished).', avail: function(){ return !returned(); }, steps: [
       { text: 'Press Return, at the bottom left. The button carries the trainee\'s first name.', aim: function(){ return q('#returnBtn'); }, ok: function(){ return !!dialog() || returned() || pastTP() && !seen(q('#returnBtn')); } },
       { text: 'Something is not filled in, and the box says what. Press Return anyway, or Cancel to go back and fill it in.', aim: function(){ return q('.confirm-overlay .confirm-action'); },
         ok: function(){ var b = q('#returnBtn'); return !dialog() && (returned() || (seen(b) && !/Returning/.test(b.textContent || ''))); }, skip: function(){ var a = q('.confirm-overlay .confirm-action'); return !a || !/Return anyway/.test(a.textContent || ''); } }
@@ -100,6 +120,10 @@ HubHelpGuides.add('3_tutor_feedback', function(h){
     ], end: function(){ return railOff() ? 'The list is hidden. The buttons above the boxes bring it back.' : 'The Criteria list is back.'; } }
   };
   var facts = [
+    'This form is where a tutor writes the feedback on one trainee\'s TP lesson. The order: read the plan, write strengths and action points, star an action point, choose the grade, write the overall comment, then press Return.',
+    function(){ return returned() ? 'This feedback is already returned, so the trainee can read it and the form is locked. To change it, press Reopen for edits, at the top.'
+      : 'What is left to do shows on the form: an empty Strengths or Action points box, no grade chosen, or an empty Overall comment. The last thing is Return, at the bottom left.'; },
+    'This form is for one trainee and one TP. For another trainee, press Back to dashboard, at the top, and press Write feedback on their row. Written assignments are not marked on this form.',
     'There is no Save button. The form saves by itself a moment after anything is typed or chosen, and Saved automatically shows in the bottom bar.',
     'Nothing reaches the trainee until Return is pressed.',
     function(){ return pastTP() ? 'This is an earlier TP, open for edits. The trainee still sees the version that was returned, until it is returned again.'

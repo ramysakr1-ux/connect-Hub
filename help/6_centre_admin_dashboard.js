@@ -31,7 +31,24 @@ HubHelpGuides.add('6_centre_admin_dashboard', function(h){
   var badEmail = function(){ return qa('#rosterRows .temail').some(function(e){ return e.validity && e.validity.customError; }); };
   var statusText = function(){ return ((q('#storeAddStatus') || {}).textContent || '') + '|' + ((q('#storeBulkStatus') || {}).textContent || ''); };
 
+  var filled = function(sel){ return qa(sel).some(function(e){ return !!(e.value || '').trim(); }); };
+  var hasRows = function(){ return qa(row).length > 0; };
+  var sendable = function(){ return !!(h.firstSeen('[data-send]') || h.firstSeen('#sendLinksAll')); };
   var guide = {
+    /* ---- the whole job (30 Nov 2026): the course set up, in the order of the tabs ---- */
+    set_up: { for: 'Set the course up from start to finish (how do I set up my course, where do I start, what do I do first, how does this page work, get the course ready, take me through it).', steps: [
+      tab('settings'),
+      { text: 'Write the course\'s name in Course name, under The course.', aim: '#courseName', done: { edited: '#courseName' }, settle: true, skip: function(){ return !!h.val('#courseName').trim(); } },
+      { text: 'Press Add a tutor, under Contacts. Each tutor on the course gets a line.', aim: '#addTutorContact', snap: count('#tutorContacts .tc-name'), ok: function(s){ return qa('#tutorContacts .tc-name').length > s; },
+        skip: function(){ return qa('#tutorContacts .tc-name').length > 0; } },
+      { text: 'Write the tutor\'s name in the empty Tutor box. Their email goes on the same line.', aim: emptyIn('#tutorContacts .tc-name'), done: { typed: '#tutorContacts .tc-name', min: 3 }, settle: true,
+        skip: function(){ return filled('#tutorContacts .tc-name') || !q('#tutorContacts .tc-name'); } },
+      { text: 'Press Assignments, in the tabs at the top. The four assignments are ready as they are; a card opens its wording if you want to change it.', aim: '.tab[data-tab="assignments"]', done: function(){ return shown('assignments'); } },
+      { text: 'Press Roster and links, the last tab. The trainees go in here.', aim: '.tab[data-tab="roster"]', done: function(){ return shown('roster'); } },
+      { text: 'Press Add trainee, beside Trainees.', aim: '#toggleAdd', done: { shown: '#addBox' }, skip: function(){ return hasRows() || !!h.firstSeen('#addBox'); } },
+      { text: 'Write the trainee\'s name in the box.', aim: '#storeAddName', done: { typed: '#storeAddName', min: 3 }, settle: true, skip: hasRows },
+      { text: 'Press Add. Add several at once, under it, takes a whole class list.', aim: '#storeAddForm button[type="submit"]', snap: statusText, ok: function(s){ return isDialog() || statusText() !== s; }, skip: hasRows }
+    ], end: 'That is the set-up on this page. Before the links go out, on this tab, says what is still to do, such as the timetable and the TP points. When it says All set, send the trainees their links.' },
     /* ---- Settings ---- */
     course_name: { for: 'Change the course\'s name.', steps: [tab('settings'),
       { text: 'Write the name in Course name, under The course.', aim: '#courseName', done: { edited: '#courseName' }, settle: true }
@@ -78,10 +95,6 @@ HubHelpGuides.add('6_centre_admin_dashboard', function(h){
     assessor_watch: { for: 'Choose which trainees the assessor will watch teach (the assessor\'s visit, the portfolios read in full).', avail: { exists: '.avpick' }, steps: [tab('settings'),
       { text: 'Tick the trainees under Who they will watch, near the foot of Settings.', aim: '#avPick .avpick', done: { edited: '.avpick' } }
     ], end: 'It saves by itself. The assessor\'s pack opens with them.' },
-    assessor_rooms: { for: 'Choose the online rooms the assessor joins.', steps: [tab('settings'),
-      { text: 'Press Choose the assessor\'s rooms, at the foot of Settings.', aim: '#avRoomsGo', done: { click: '#avRoomsGo' } },
-      { text: 'Switch on Assessor beside each room the assessor will sit in on.', aim: '#onlineRooms .sw.short', done: { edited: '.or-assessor' } }
-    ], end: 'It saves by itself. The assessor sees only those rooms.' },
     save: { for: 'Save the settings now (press Save).', steps: [tab('settings'),
       { text: function(){ return window.innerWidth > 560 ? 'Press Save, at the bottom of the window.' : 'Press Save, at the very foot of the Settings tab.'; }, aim: '#saveSettings', done: { text: '#settingsStatus', has: 'Saved at' } }
     ], end: 'Saved. The time is beside the button. Settings also saves by itself.' },
@@ -114,14 +127,18 @@ HubHelpGuides.add('6_centre_admin_dashboard', function(h){
       { text: 'Press Copy link on the trainee\'s row.', aim: row + ' [data-copy]', done: { click: row + ' [data-copy]' } },
       confirmStep('Something on the checklist is still open, and the box says what. Press Send anyway to copy it, or Go back.')
     ], end: 'If it was copied, the button says so. Paste it in your message.' },
-    send_link: { for: 'Have Lite email a trainee their link (send the links, invite the trainees).', avail: { any: [{ exists: '[data-send]' }, { exists: '#sendLinksAll' }] }, steps: [tab('roster'),
+    send_link: { for: 'Send the trainees their links by email, from start to finish (how do I send the links, invite the trainees, give a trainee their link, how do trainees get in).', avail: { any: [{ exists: '[data-send]' }, { exists: '#sendLinksAll' }, { exists: '#rosterRows .temail' }] }, steps: [tab('roster'),
+      /* Send it is grey until the row has an email: the email first, where no row can be sent yet */
+      { text: 'Write the trainee\'s email in the Email box on their row. Send it stays grey until an email is there.', aim: emptyIn('#rosterRows .temail'), done: { typed: '#rosterRows .temail', min: 5 }, settle: true, skip: sendable },
+      { text: 'Press Tab, or click anywhere outside the box. That saves the email.', aim: function(){ return qa('#storeRoster h2').filter(function(e){ return /^Trainees/.test((e.textContent || '').trim()); })[0] || null; },
+        done: function(){ var a = h.active(); return !(a && a.classList && a.classList.contains('temail')) || badEmail(); }, skip: sendable },
       /* Send it on a row emails at once, with no box (one already sent asks first); Send the links always asks */
       { text: function(){ return h.firstSeen('#sendLinksAll') ? 'Press Send the links, above the list, for every trainee with an email who has not had theirs. A box asks first. Or press Send it on one row: that emails them their link at once.' : 'Press Send it on the trainee\'s row. Lite emails them their link at once, from lite@ in the center\'s name.'; },
-        aim: function(){ return h.firstSeen('#sendLinksAll') || h.firstSeen('[data-send]'); }, done: { click: '[data-send], #sendLinksAll' } },
+        aim: function(){ return h.firstSeen('#sendLinksAll') || h.firstSeen('[data-send]'); }, done: { click: '[data-send], #sendLinksAll' }, skip: function(){ return !sendable(); } },
       /* up to two boxes: first, once a visit, what is still open on the checklist (Send anyway or Go back); then Send the links asks */
       confirmStep('Read the box. Press its button to send: Lite emails the link from lite@ in the center\'s name. Or press Cancel, or Go back.'),
       confirmStep('One more box: press Send to email the links now, or Cancel.')
-    ], end: function(){ return isDialog() ? 'Nothing is sent until you press the button in the box.' : 'The row says Sent, with the day, once it has gone.'; } },
+    ], end: function(){ return isDialog() ? 'Nothing is sent until you press the button in the box.' : badEmail() ? 'That is not an email address, so it was not saved. Correct it, then press Tab.' : !sendable() ? 'Once the email is saved, Send it on that row turns on. Press it, and Lite emails them their link. Copy link, beside it, is for sending it yourself.' : 'The row says Sent, with the day, once it has gone.'; } },
     trainee_email: { for: 'Add or change a trainee\'s email on the roster.', avail: { exists: '.temail' }, steps: [tab('roster'),
       { text: 'Write the address in the Email box on the trainee\'s row.', aim: emptyIn('#rosterRows .temail'), done: { typed: '#rosterRows .temail', min: 5 }, settle: true },
       /* it is saved on change, when the box is left */
@@ -144,13 +161,14 @@ HubHelpGuides.add('6_centre_admin_dashboard', function(h){
       { text: 'Click the trainee to swap places with, or the heading of the set to move to. Two trainees swap their letters and sets.', aim: function(){ var r = qa(row).filter(function(x){ return seen(x) && !x.classList.contains('rpick'); })[0]; return r ? q('.name .avi', r) || r : null; },
         done: function(){ return !picking(); } }
     ], end: function(){ return isDialog() ? 'Teaching practice has started, so Lite asks first: it changes who teaches on which day. Press Move only if you mean it.' : ((q('#rosterMoveMsg') || {}).textContent || 'Done. The line under Trainees says what happened.'); } },
-    mix: { for: 'Let Lite mix the trainees into groups (mix the groups, balance the groups).', avail: { exists: '#mixOpen' }, steps: [tab('roster'),
-      { text: 'Press Or let Lite mix the groups, above the list.', aim: '#mixOpen', done: { shown: '#mixHost' }, skip: { shown: '#mixHost' } }
-    ], end: 'Choose how many groups, then press Mix. Nothing moves until you press the button to use them.' },
     remove: { for: 'Take a trainee off the course (remove them from the roster).', avail: { exists: '[data-remove]' }, steps: [tab('roster'),
       { text: { desktop: 'Press Remove, at the right of the trainee\'s row.', phone: 'Press Remove, at the end of the trainee\'s row.' }, aim: row + ' [data-remove]', done: isDialog },
       confirmStep('Their link stops working; their records stay. Press Remove in the box if you mean it, or Cancel.')
     ], end: 'If you pressed Remove, they are off the roster. With a Course admin PIN set, Lite asks for it first.' },
+    tutor_link: { for: 'Give the other tutors the course: copy the tutor link to send them (share the course with my co-tutor, how do the other tutors get in, where is the tutor link).', avail: { exists: '#storeRotateKey' }, steps: [tab('roster'),
+      { text: 'Press Copy link, beside Tutor link, under Course links.', aim: function(){ var r = q('#storeRotateKey'); r = r && r.closest('.linkrow'); return r ? q('[data-copy]', r) : null; }, done: { click: '.linkrow [data-copy]' } },
+      confirmStep('Something on the checklist is still open, and the box says what. Press Send anyway to copy the link, or Go back.')
+    ], end: 'If it was copied, paste it in a message to the tutors. Every tutor opens the same link and the same course. Keep it to tutors.' },
     rotate_tutor: { for: 'Change the tutor link (rotate it, because it got out).', avail: { exists: '#storeRotateKey' }, steps: [tab('roster'),
       { text: 'Press Rotate, beside Tutor link.', aim: '#storeRotateKey', done: isDialog },
       confirmStep('Every tutor link in circulation stops working, and the new one shows here. Trainees\' links are not affected. Press Rotate in the box, or Cancel.')
@@ -171,14 +189,16 @@ HubHelpGuides.add('6_centre_admin_dashboard', function(h){
 
   var facts = [
     'Everything on the Settings tab saves by itself a moment after a change. The line beside Save, at its foot, says Saving, then Saved automatically and the time. Save is there to press as well.',
-    'The four tabs are in the order a course is set up: Settings, Assignments, Observations, then Roster and links. A filled number on a tab means that part is done.',
+    'This is Course admin, where a course is set up. The order of the work is the order of the tabs: Settings (the name, dates and contacts), Assignments, Observations, then Roster and links, where the trainees are added and their links are sent. A filled number on a tab means that part is done.',
+    function(){ if (locked()) return 'Course admin is locked now. Type the Course admin PIN to open it; everything else here comes after that.';
+      var n = qa('.readylist li:not(.ok)').length; return q('.readylist') ? (n ? 'Next: Before the links go out, on Roster and links, has ' + n + ' line' + (n === 1 ? '' : 's') + ' that say Still to do. Open, beside each, goes to where it is done.' : 'Before the links go out, on Roster and links, says All set. What is left is sending the trainees their links.') : ''; },
+    'Not done on this page: the timetable and the TP points are built on their own pages, and marking, feedback, the tracker and the grades are on the tutor dashboard. Back to dashboard, at the top left, goes there. The assignments\' dates are set on the timetable.',
     'Settings is in four parts. The four buttons at its top jump to each: The center and the course, Running the course, The trainees before day one, and Cambridge.',
     'Worth a look, under the tabs, shows only when something on the course does not match: a group\'s size, the classes, the assessor\'s day.',
     'Starts is fixed once the timetable is built; Ends can still move. The assessor\'s link stops at the end of the last day.',
     'The number of TPs is worked out on the timetable, from the length of a TP lesson. It is read here, not set.',
     'Contacts are the tutors\' addresses for Email your tutor on the trainees\' home. A trainee sees their group\'s tutor first. Nothing shows until an address is in. A tutor\'s Zoom link, on the same line, is for tutorials held online.',
-    'Who the volunteer students contact is one name and address, shown on their page under Email the center.',
-    'Who signs the volunteers\' certificates is one name and a drawn signature: Make the signature opens the box to draw it.',
+    'Who the volunteer students contact is one name and address, shown on their page under Email the center. Who signs the volunteers\' certificates is one name and a drawn signature: Make the signature opens the box to draw it.',
     'Ask Connect can be switched off for the course. Off, the TP feedback form has no While you watch card. The CELTA 5 is not affected.',
     'The candidate agreement is Connect\'s wording, or the center\'s own document as a link. Refunds and Facilities are the center\'s own, and Cambridge requires both (Handbook 6.3).',
     'The Appian entry form button, under Cambridge, makes the Excel file Appian takes: given name, family name, date of birth and email. The dates of birth go only into that file; Lite does not keep them.',
@@ -186,14 +206,14 @@ HubHelpGuides.add('6_centre_admin_dashboard', function(h){
     'The Assignments tab has one card per assignment, and A5, the center\'s plagiarism sanction. A card opens its wording. The dates are set on the timetable.',
     'Who marks what, on the Assignments tab, sends each assignment to one tutor\'s list for each group; the other tutor is the second marker. It shows once tutors are under Contacts on Settings and the trainees are in groups.',
     'The Observations tab has the fifteen observation sheets. Edit the wording, on a card, opens that sheet\'s words. Each filmed lesson has a Film box for the recording\'s title or link, and arrows to change their order.',
-    'Who they will watch, at the foot of Settings, is two trainees teaching and two portfolios read in full. The assessor\'s pack opens with the ones ticked.',
-    'The assessor link is on Roster and links, under Course links. It only reads, and stops at the end of the course. Rotate, beside it, gives a new one.',
+    'Who they will watch, at the foot of Settings, is two trainees teaching and two portfolios read in full. The assessor\'s pack opens with the ones ticked. Choose the assessor\'s rooms, under it, goes to Online rooms: switch on Assessor beside each room the assessor joins.',
+    'The tutor link and the assessor link are on Roster and links, under Course links, each with Copy link. Every tutor uses the same tutor link. The assessor link only reads, and stops at the end of the course. Rotate gives a new one.',
     'A Course admin PIN, set on Roster and links, keeps this room locked: each device types the four numbers once. Removing a trainee, a new link and rotating a link ask for it too. A forgotten one is cleared by the course\'s owner.',
     'Before the links go out, on Roster and links, is advice only. Nothing on it stops a link being sent.',
     'Send it emails a trainee their own link from lite@ in the center\'s name. It is grey until their email is on the row. An email typed on a row saves when the box is left.',
     'Remove takes a trainee off the course: their link stops working and their records stay. Rotate gives the tutors a new link, and every old copy stops working.',
     'With PINs on, each trainee chooses their own and the tutors share one. Volunteers and the assessor have none. A forgotten PIN is not reset: New link, on the trainee\'s row, gives them a new link.',
-    'A teaching practice group is at most six trainees, in Groups 1 to 4. To move a trainee, drag them, or click them and then click where they go.',
+    'A teaching practice group is at most six trainees, in Groups 1 to 4. To move a trainee, drag them, or click them and then click where they go. Or let Lite mix the groups, above the list, makes balanced groups; nothing moves until you press the button to use them.',
     'Links, on a trainee\'s row, keeps links for that trainee alone, and a staff file the trainee never receives.'
   ];
   var tips = [

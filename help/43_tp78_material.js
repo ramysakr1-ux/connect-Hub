@@ -32,14 +32,33 @@ HubHelpGuides.add('43_tp78_material', function(h){
         aim: function(){ return firstSeen('.ls [data-use="' + tps()[k] + '"]'); }, done: { click: '.ls [data-use="' + tps()[k] + '"]' } }],
       end: function(){ var s = statusText(); return /Could not save/.test(s) ? 'It was not saved. The line at the foot of the page says why.' : /Taken off/.test(s) ? 'It is off that TP now.' : 'It is on your planning grid. Now choose the main aim and the sub aim there.'; } };
   };
+  /* the whole job (30 Nov 2026): look, choose one for each TP, then the aims on the planning grid */
+  var yours = function(k){ return !!firstSeen('.ls [data-use="' + tps()[k] + '"].yes'); };
+  var useStep = function(k){ var u = useFor(k).steps[0];
+    return { text: function(){ var t = k ? tpB() : tpA(); return 'Press Use for ' + t + ', at the bottom of the card you choose for ' + t + (k ? '. It must be a different card.' : '. It goes onto your row of the planning grid.'); },
+      aim: function(){ return qa('.ls:not(.on) [data-use="' + tps()[k] + '"]').filter(seen)[0] || u.aim(); }, done: u.done, skip: function(){ return yours(k); } }; };
+  var chooseLessons = { for: function(){ return 'Choose your ' + tpA() + ' and ' + tpB() + ' lessons from start to finish: look at the pages, choose one card for each TP, then put the aims on the planning grid (how do I choose, what do I do here, where do I start).'; },
+    avail: function(){ return !!firstSeen('.ls [data-use]'); },
+    steps: [
+      { text: 'Press Open the pages and audio, on a card, and look at the lesson. Each card opens the same way.', aim: '.ls .open', done: { shown: '.viewer' }, skip: function(){ return !!firstSeen('.viewer') || (yours(0) && yours(1)); } },
+      useStep(0), useStep(1),
+      { text: 'The aims go on the planning grid. Press the link under the cards, add it to the planning grid, to go there.', aim: '.own a', done: { click: '.own a' } }
+    ], end: 'The planning grid opens. Choose the main aim and the sub aim there. Help is on that page too.' };
   var traineeGuide = {
-    open_pages: openPages, play_track: playTrack, use_first: useFor(0), use_second: useFor(1),
+    choose_lessons: chooseLessons, open_pages: openPages, play_track: playTrack, use_first: useFor(0), use_second: useFor(1),
     to_grid: { for: 'Go to the planning grid to choose the aims, or to add material of your own.', avail: function(){ return !!firstSeen('.own a'); },
       steps: [{ text: 'Press add it to the planning grid, under the cards.', aim: '.own a', done: { click: '.own a' } }],
       end: 'The planning grid opens. Help is on that page too.' },
     back_home: { for: 'Go back (to the page before, or the course home).', steps: [{ text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }], end: 'The page you came from opens, or your home. Help is there too.' }
   };
+  var loading = function(){ var e = q('#app .empty'); return !!(e && /Getting the lessons/.test(e.textContent || '')); };
   var traineeFacts = [
+    function(){ return 'The order of the work on this page: open the pages of each lesson and look, choose one card for ' + tpA() + ' and one for ' + tpB() + ' with the Use for buttons, then choose the main aim and the sub aim on the planning grid.'; },
+    function(){ if (loading()) return 'The page is still getting the lessons, so there is nothing to choose yet. If it stays like that, reload the page.';
+      if (!cards()) return 'There are no lessons to choose on the page now. The line on the page says why.';
+      return yours(0) && yours(1) ? 'Both lessons are chosen. What to do next: choose the main aim and the sub aim on the planning grid.' : 'What to do next: look at the cards, then press Use for ' + (yours(0) ? tpB() : tpA()) + ' on the card you choose.'; },
+    'A choice can be changed: press Use for on another card and it takes the place of the first one.',
+    'Nothing is turned in on this page, and the lesson plan is not written here. The lesson plan is on its own page, opened from your home.',
     function(){ return 'This page offers lessons for ' + tpA() + ' and ' + tpB() + ', the trainee\'s own two TPs: three for a language main aim and three for a skill not taught yet, from other books at the class\'s level.'; },
     'The cards carry the book, the pages, the copies and the audio, and no aims. The trainee decides the main aim and the sub aim, and puts them on the planning grid.',
     'One of the two lessons has a language main aim and the other a skills main aim. The sub aim can be anything.',
@@ -67,11 +86,20 @@ HubHelpGuides.add('43_tp78_material', function(h){
     end: 'Their six lessons are on screen.' };
   var nextWalk = { for: 'Go to the next trainee.', avail: function(){ var b = firstSeen('.who [data-step="1"]'); return !!(b && !b.disabled); },
     steps: [{ text: 'Press Next, to the right of the list.', aim: '.who [data-step="1"]', done: { click: '.who [data-step="1"]' } }], end: 'The next trainee\'s lessons are on screen.' };
+  /* the whole job for a reader (30 Nov 2026): one trainee, their six cards, what they chose */
+  var reviewWalk = { for: 'See what one trainee was offered and what they chose, from start to finish (how do I check a trainee\'s lessons, what do I do here, where do I start).', avail: function(){ return !!firstSeen('#whoSel'); },
+    steps: [
+      { text: 'Choose the trainee in the list at the top.', aim: '#whoSel', done: { edited: '#whoSel' } },
+      { text: 'Read the six cards. A card that says Chosen for a TP is the one they took. Press Open the pages and audio on a card to see the lesson.', aim: '.ls .open', done: { shown: '.viewer' }, skip: function(){ return !firstSeen('.ls .open') || !!firstSeen('.viewer'); } }
+    ], end: 'The pages are open under the card. Could be, on each card, is what the main aim could be. Next, beside the list, goes to the next trainee.' };
   var tutorGuide = {
-    pick_trainee: pickWalk, next_trainee: nextWalk, open_pages: openPages, play_track: playTrack,
+    review_trainee: reviewWalk, pick_trainee: pickWalk, next_trainee: nextWalk, open_pages: openPages, play_track: playTrack,
     back_grid: { for: 'Go back (to the page before, or the planning grid).', steps: [{ text: 'Press Back, at the top left.', aim: '#back', done: { click: '#back' } }], end: 'The page you came from opens, or the planning grid. Help is there too.' }
   };
   var staffFacts = [
+    'A tutor or the assessor reads here and chooses nothing. The order: choose a trainee in the list at the top, read their six cards, and look for Chosen for a TP on the cards they took.',
+    function(){ var e = q('#app .empty'), t = e ? e.textContent || '' : ''; return /Getting the lessons/.test(t) ? 'The page is still getting the lessons. If it stays like that, reload the page.' : /No lessons offered yet/.test(t) ? 'There is nothing to read here yet: no lessons are offered. Lite makes them when a tutor opens the planning grid.' : 'There is no next step on this page. It is for reading.'; },
+    'Opening the grid to a group, and a trainee\'s aims and place, are on the planning grid, not here. Back, at the top left, goes there.',
     function(){ return 'This page shows the six lessons Lite offered each trainee for ' + tpA() + ' and ' + tpB() + ': three for a language main aim and three for a skill they have not taught yet, from other books at their class\'s level.'; },
     'A TP that was not to standard brings its aim back into the offer.',
     'Trainees see only the pages, the copies and the audio. The aims under Could be are for tutors and the assessor, to check what a trainee chose.',
@@ -88,7 +116,7 @@ HubHelpGuides.add('43_tp78_material', function(h){
     { id: 'm-t-next', after: 'pick_trainee', text: 'Next and Previous, beside the list, walk through the trainees without opening the list.' }
   ];
   var assessorGuide = {
-    pick_trainee: pickWalk, next_trainee: nextWalk, open_pages: openPages, play_track: playTrack,
+    review_trainee: reviewWalk, pick_trainee: pickWalk, next_trainee: nextWalk, open_pages: openPages, play_track: playTrack,
     back: { for: 'Go back to the assessor pack.', avail: function(){ return !!firstSeen('#hubAkBack'); }, steps: [{ text: 'Press Back to the assessor pack, at the top left.', aim: '#hubAkBack', done: { click: '#hubAkBack' } }], end: 'The assessor pack opens. Help is there too.' },
     back_grid: { for: 'Go back to the planning grid (Back, under the green pill).', avail: function(){ return !!firstSeen('#back'); }, steps: [{ text: 'Press Back, under Back to the assessor pack.', aim: '#back', done: { click: '#back' } }], end: 'The page you came from opens, or the planning grid. Help is there too.' }
   };
