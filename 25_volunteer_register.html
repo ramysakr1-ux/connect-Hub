@@ -39,7 +39,7 @@
 <title>Connect Lite — Volunteer register</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202611301724">
+<link rel="stylesheet" href="hub-tokens.css?v=202611301734">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:1080px; margin:0 auto; padding:26px 20px 80px;}
@@ -101,7 +101,10 @@
      tick says the link has not been opened, or the note was not agreed. */
   .agreed{display:block; font-size:0.72rem; color:var(--grey); margin-top:3px;}
   .agreed.yes{color:var(--teal);} .agreed.no{color:var(--faint);}
-  .ordbar{font-size:0.78rem; color:var(--grey); margin:6px 0 10px;} .ordbar button{background:none; border:0; padding:0; color:var(--teal); font-weight:700; text-decoration:underline; cursor:pointer; font:inherit;}
+  /* the order switch: two buttons, the one in use dark (Ramy, 30 Nov 2026: "not clear which is which") */
+  .ordbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:0.82rem; font-weight:700; color:var(--grey); margin:6px 0 12px;}
+  .ordbar button{font-family:'Karla',sans-serif; font-size:0.82rem; font-weight:700; min-height:36px; padding:6px 14px; border-radius:999px; border:1.5px solid var(--sand-line); background:var(--paper); color:var(--ink); cursor:pointer;}
+  .ordbar button[aria-pressed="true"]{background:var(--a-forest, var(--teal)); border-color:var(--a-forest, var(--teal)); color:var(--paper);}
   .acc{display:flex; align-items:center; gap:6px; justify-content:flex-end; margin:4px 0;} .acc select{font-size:0.75rem; padding:2px 4px;}
   .acc-s{font-size:0.72rem; font-weight:700; color:var(--teal);} .acc-s.paused{color:#a8803f;} .acc-s.off{color:#a3332b;}
   .carried input{width:62px; font-size:0.78rem; padding:2px 6px; border:1px solid var(--sand-line); border-radius:6px;
@@ -168,21 +171,21 @@
   @media(max-width:560px){ .vr9-coming{grid-template-columns:1fr auto;} .vr9-coming .split{grid-column:1 / -1;} .vr9-coming .num{border:0; padding:0;} .vr9-now small{margin-left:0; flex-basis:100%;} }
   @media print{ .vr9-now{display:none;} .seg.vr9-today{box-shadow:none;} .vr9-coming{border:1px solid #bbb;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202611301724">
+<link rel="stylesheet" href="hub-house.css?v=202611301734">
 </head>
 <body class="hub-grid hub-paper hub-course">
 <div class="board">
   <a class="back" id="back" href="5_tutor_dashboard.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="hub-due.js?v=202611301724"></script>
-<script src="hub-shared.js?v=202611301724"></script>
-<script src="hub-timetable-parse.js?v=202611301724"></script>
-<script src="hub-xlsx.js?v=202611301724"></script>
-<script src="hub-attendance.js?v=202611301724"></script>
-<script src="hub-store.js?v=202611301724"></script>
-<script src="hub-say.js?v=202611301724"></script>
-<script src="hub-sync.js?v=202611301724"></script>
+<script src="hub-due.js?v=202611301734"></script>
+<script src="hub-shared.js?v=202611301734"></script>
+<script src="hub-timetable-parse.js?v=202611301734"></script>
+<script src="hub-xlsx.js?v=202611301734"></script>
+<script src="hub-attendance.js?v=202611301734"></script>
+<script src="hub-store.js?v=202611301734"></script>
+<script src="hub-say.js?v=202611301734"></script>
+<script src="hub-sync.js?v=202611301734"></script>
 <script type="text/x-hub-app">
 const MODE = window.HubMode;
 /* The register is the tutors' room and the assessor reads it (Handbook 14.1
@@ -457,7 +460,7 @@ function render(){
   if (!ATT) { ATT = {}; list.forEach(st => { ATT[st.token || st.name] = { score: scoreNow(st), state: accessOf(st).state }; }); }
   const att = st => ATT[st.token || st.name] || { score: scoreNow(st), state: accessOf(st).state };
   const byAtt = (a, b) => att(b.st).score - att(a.st).score || byName(a, b);
-  const ordBar = !IS_TUTOR ? '' : `<p class="ordbar">${order === 'att' ? 'In order of attendance, most first' : 'In order of who has joined'} · <button type="button" data-order="${order === 'att' ? 'join' : 'att'}">${order === 'att' ? 'Show who has joined' : 'Show by attendance'}</button></p>`;
+  const ordBar = !IS_TUTOR ? '' : `<div class="ordbar" role="group" aria-label="Order of the list"><span>Order</span><button type="button" data-order="att" aria-pressed="${order === 'att'}">By attendance</button><button type="button" data-order="join" aria-pressed="${order !== 'att'}">Who has joined</button></div>`;
   const group = (label, rows) => rows.length ? `<div class="grp">${label}<small>${rows.length}</small></div>` + rows.map(x => rowOf(x.st, x.i)).join('') : '';
   const rowsHTML = !IS_TUTOR ? shown.map(x => rowOf(x.st, x.i)).join('') : order === 'att' ? (() => {
     const open = shown.filter(x => att(x.st).state === 'open').sort(byAtt), paused = shown.filter(x => att(x.st).state === 'paused').sort(byAtt), off = shown.filter(x => att(x.st).state === 'off').sort(byName);

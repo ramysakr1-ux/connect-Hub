@@ -65,7 +65,7 @@ HubHelpGuides.add('25_volunteer_register', function(h){
       { text: { desktop: 'Choose Automatic, Keep open or Off, in the box at the right of their row.', phone: 'Choose Automatic, Keep open or Off, in the box under their hours.' }, aim: 'select[data-acc]', done: { edited: 'select[data-acc]' } }
     ], end: 'It is saved. The word beside the box says what their page does now.' },
     order: { for: 'Change the order of the list: by attendance, or by who has joined.', avail: has('.ordbar button'), steps: [
-      { text: function(){ return 'Press ' + txt('.ordbar button') + ', above the list.'; }, aim: '.ordbar button', snap: function(){ return txt('.ordbar'); }, ok: function(s){ return txt('.ordbar') !== s; } }
+      { text: function(){ return 'Press ' + txt('.ordbar button[aria-pressed="false"]') + ', above the list. The dark button is the order you are in.'; }, aim: '.ordbar button[aria-pressed="false"]', snap: function(){ return txt('.ordbar button[aria-pressed="true"]'); }, ok: function(s){ return txt('.ordbar button[aria-pressed="true"]') !== s; } }
     ], end: 'The list is in the other order for this visit.' },
     level_tab: levelTab,
     remove: { for: 'Take a student off the register (delete a volunteer).', avail: has('[data-rm]'), steps: [
@@ -134,7 +134,7 @@ HubHelpGuides.add('25_volunteer_register', function(h){
       screen: {
         students_showing: { count: '.reg .who' }, level_tabs: { count: '.lvtabs button' }, add_boxes_open: panelOpen,
         not_yet_agreed: function(){ return qa('.agreed.no').length; }, invitations_to_send: has('#sendAllNow'),
-        order: function(){ return /attendance/.test(txt('.ordbar')) ? 'by attendance' : txt('.ordbar') ? 'by who has joined' : ''; },
+        order: function(){ var o = txt('.ordbar button[aria-pressed="true"]'); return /attendance/i.test(o) ? 'by attendance' : o ? 'by who has joined' : ''; },
         paused: { count: '.acc-s.paused' }, off: { count: '.acc-s.off' }, center_link_ready: has('#centerCopy'),
         no_teaching_days: function(){ return /no teaching days yet/.test(txt('#app')); }, nobody_yet: function(){ return /Nobody on the register yet/.test(txt('#app')); }
       }
