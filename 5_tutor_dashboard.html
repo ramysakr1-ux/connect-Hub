@@ -23,7 +23,7 @@
 <title>Connect Lite — Tutor dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202611301155">
+<link rel="stylesheet" href="hub-tokens.css?v=202611301254">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand); padding:0 20px 90px;}
@@ -756,7 +756,7 @@
   #dv6Tut li{font-size:.84rem; padding:5px 10px; border-radius:999px; background:color-mix(in oklch, var(--a-forest) 9%, var(--paper));}
   #dv6Tut li b{margin-right:4px;} #dv6Tut li.free{background:none; border:1px dashed var(--sand-line); color:var(--grey);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202611301155">
+<link rel="stylesheet" href="hub-house.css?v=202611301254">
 </head>
 <body>
 <div class="board">
@@ -888,27 +888,27 @@
 
 </div>
 
-<script src="hub-due.js?v=202611301155"></script>
-<script src="observation-defaults.js?v=202611301155"></script>
-<script src="hub-rotation.js?v=202611301155"></script>
-<script src="hub-peers.js?v=202611301155"></script>
-<script src="hub-shared.js?v=202611301155"></script>
+<script src="hub-due.js?v=202611301254"></script>
+<script src="observation-defaults.js?v=202611301254"></script>
+<script src="hub-rotation.js?v=202611301254"></script>
+<script src="hub-peers.js?v=202611301254"></script>
+<script src="hub-shared.js?v=202611301254"></script>
 <script src="hub-notes.js?v=202611101919"></script>
 <script src="input-sessions/library.js?v=202611101919"></script>
-<script src="hub-store.js?v=202611301155"></script>
-<script src="hub-say.js?v=202611301155"></script>
-<script src="hub-hand.js?v=202611301155"></script>
-<script src="hub-ink.js?v=202611301155"></script>
-<script src="hub-shelf.js?v=202611301155"></script>
+<script src="hub-store.js?v=202611301254"></script>
+<script src="hub-say.js?v=202611301254"></script>
+<script src="hub-hand.js?v=202611301254"></script>
+<script src="hub-ink.js?v=202611301254"></script>
+<script src="hub-shelf.js?v=202611301254"></script>
 <!-- This screen shows no assignment wording. It loads the defaults so the
      tutor's LANDING page is where a course still on the superseded criteria
      adopts the corrected ones and heals the store (hub-sync's plan()), rather
      than waiting for someone to open the tracker or the wording editor. -->
-<script src="assignment-defaults.js?v=202611301155"></script>
-<script src="hub-sync.js?v=202611301155"></script>
-<script src="hub-notebook.js?v=202611301155"></script>
-<script src="hub-tracker.js?v=202611301155"></script>
-<script src="hub-feedback.js?v=202611301155"></script>
+<script src="assignment-defaults.js?v=202611301254"></script>
+<script src="hub-sync.js?v=202611301254"></script>
+<script src="hub-notebook.js?v=202611301254"></script>
+<script src="hub-tracker.js?v=202611301254"></script>
+<script src="hub-feedback.js?v=202611301254"></script>
 <script type="text/x-hub-app">
 /* the course's mismatches, above the working list; drawn once the course is in this browser, and again when it changes */
 function paintCourseNotes(){
@@ -1079,6 +1079,26 @@ function myAssignmentRows(){
   return all.filter(r => r.stage === 'second' || (r.key === 'a5' && a5By(r) ? a5By(r) === me : who(r.key, String(r.tr.group || '')) === me));
 }
 function myPeople(){ const all = people(), g = myGroups(); return g ? all.filter(t => g.includes(String(t.group || ''))) : all; }
+/* A TP IS ITS OWN TUTOR'S, WHATEVER THE DAY (Ramy, 30 Nov 2026, the morning the groups changed class: "it's taking me to
+   group 2 ... Up to TP4, I'm group 1 ... one self-evaluation to read, this is Belma"). What waits from a TP belongs to
+   the tutor of the class that group taught THAT TP in (Course admin > Classes, hubClassAtTp), not to whoever has the
+   group today: on the day of the change, the other group's last lessons before it were counted as this tutor's. With no
+   classes, or a TP whose number cannot be read, it falls back on the tutor today, as before. */
+function tpNumOf(tr){
+  const t = tr.tp || {}, pl = t.plan || {}, fb = t.feedback || {}, se = t.selfeval || {};
+  const m = String(((pl.state || {}).meta || {}).tp || (((fb.state || {}).f) || {}).fTP || pl.label || se.label || fb.label || '').match(/\d+/);
+  return m ? parseInt(m[0], 10) : 0;
+}
+function mineAtTp(tr, n){
+  let me = ''; try { me = (localStorage.getItem('chub:tutorName') || '').trim().toLowerCase(); } catch (e) {}
+  const g = myGroups(); if (!me || !g) return true;                 /* no name, or no group of their own: everyone, as before */
+  let cs = {}; try { cs = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}; } catch (e) {}
+  const k = n && window.hubClassAtTp ? hubClassAtTp(cs, tr.group, n) : null;
+  if (k && k.tutor) return String(k.tutor).trim().toLowerCase() === me;
+  return g.includes(String(tr.group || ''));
+}
+function myTpPeople(){ return people().filter(t => mineAtTp(t, tpNumOf(t))); }
+const myToRead = () => people().reduce((n, t) => n + selfToRead(t).filter(x => mineAtTp(t, x.n || tpNumOf(t))).length, 0);
 function people(){
   /* A, B, C, D, E, F within each group, not alphabetical (Ramy, 21 Oct 2026) */
   const list = Object.values(loadRoster().trainees||{});
@@ -1134,7 +1154,7 @@ function assignmentRows(list){
 }
 
 function paintQueue(){
-  const list=people(), mineList=myPeople();
+  const list=people(), mineList=myTpPeople();
   const tpWaiting=mineList.filter(t=>tpState(t).act).length;
   const aRows=myAssignmentRows();
   const aWaiting=aRows.filter(r=>r.s.act).length, aReturn=aRows.filter(r=>r.s.ret).length;
@@ -1771,9 +1791,9 @@ function paintBrief(){
     if (open) chips.push('<span class="dv6-chip due' + (open.st.soon ? ' soon' : '') + '">' + esc(ASSIGN_NAMES[open.k] || open.k) + ' due \u00b7 <b>' + esc(open.st.text) + '</b></span>');
   } catch (e) {}
   /* nothing waiting on the tutor */
-  const list = myPeople();
+  const list = myTpPeople();
   const waiting = list.filter(t => tpState(t).act).length + myAssignmentRows().filter(r => r.s.act || r.s.ret).length;
-  const toRead = list.reduce((n2, t) => n2 + selfToRead(t).length, 0);
+  const toRead = myToRead();
   if (list.length && !waiting && !toRead && !stage1DueList().length) chips.push('<span class="dv6-chip clear">\u2713 Nothing waiting on you</span>');
   if (toRead) chips.push('<a class="dv6-chip wait" href="#rows"><b>' + toRead + '</b> ' + (toRead === 1 ? 'self-evaluation to read' : 'self-evaluations to read') + '</a>');
   /* something waiting: a mustard pill, Lite's color for "waiting for the
@@ -1971,9 +1991,13 @@ window.HUB_REDRAW = () => { const a = document.activeElement; if (a && (/^(INPUT
 /* "Open what is waiting" and the waiting pill show this tutor's own group's rows (18 Nov 2026) */
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href="#queue"]'); if (!a) return;
-  const g = myGroups(); if (!g || g.length !== 1) return;
-  FOCUS = g[0]; try { localStorage.setItem('chub:focusGroup', FOCUS); } catch (er) {}
-  const mine = myPeople(), tpN = mine.filter(t => tpState(t).act).length;
+  const g0 = myGroups(); if (!g0) return;
+  /* the group whose work is waiting on this tutor, which on the days after a change of class is not today's group */
+  const mine = myTpPeople(), acts = mine.filter(t => tpState(t).act || selfToRead(t).some(x => mineAtTp(t, x.n || tpNumOf(t))));
+  const gs = [...new Set((acts.length ? acts : mine).map(t => String(t.group || '')).filter(Boolean))];
+  if (gs.length !== 1) return;
+  FOCUS = gs[0]; try { localStorage.setItem('chub:focusGroup', FOCUS); } catch (er) {}
+  const tpN = mine.filter(t => tpState(t).act).length;
   TAB = tpN || !myAssignmentRows().some(r => r.s.act) ? 'tp' : 'assignments'; FILTER = null; paint();
 });
 document.getElementById('queue').addEventListener('click', e=>{

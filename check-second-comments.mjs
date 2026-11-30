@@ -122,12 +122,14 @@ r1 === 'done' ? ok('highlight and Comment work on the second marker\'s page') : 
 const s1 = mine('Selin Yilmaz');
 s1.length === 1 && s1[0].role === 'second' && s1[0].tone === 'fix' ? ok('the store has it as the second marker\'s') : bad('store: ' + JSON.stringify(STORE[TOK][key].margin));
 const card = await selin.page.evaluate(() => [...document.querySelectorAll('.mcard .mc-crit')].map(x => x.textContent).join(' | '));
-/SY/.test(card) ? ok('the card carries SY: ' + card) : bad('no initials on the card: ' + card);
+!/SY/.test(card) ? ok('no initials on the card: ' + card) : bad('initials still on the card: ' + card);
 JSON.stringify(STORE[TOK][key].criteriaMarks.sub1) === JSON.stringify(Array(nCrit).fill(true)) && STORE[TOK][key].markers.first === 'Olivia Hart' ? ok('the 1st marker\'s marks and name untouched') : bad('marks or name changed');
 await selin.page.screenshot({ path: join(HERE, '../c2-second-' + WIDTH + '.png') });
 /* 2 */
 const r2 = await comment(olivia.page, 'Good choice of example.');
 r2 === 'done' ? ok('the 1st marker\'s old tab comments') : bad('1st marker: ' + r2);
+await olivia.page.reload(); await olivia.page.waitForTimeout(2500);
+/Selin Yilmaz/.test(await olivia.page.evaluate(() => [...document.querySelectorAll('.mcard .mc-by')].map(x => x.textContent).join('|'))) ? ok('the 1st marker sees the second marker\'s name under the comment') : bad('no name under the second marker\'s comment on the 1st marker\'s page');
 mine('Olivia Hart').length === 1 && mine('Selin Yilmaz').length === 1 ? ok('the store keeps both comments') : bad('after the 1st marker saved: ' + JSON.stringify(STORE[TOK][key].margin.sub1.map(c => c.by)));
 /* 3 */
 await selin.page.reload(); await selin.page.waitForTimeout(2500);

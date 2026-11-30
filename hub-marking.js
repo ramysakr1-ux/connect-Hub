@@ -177,7 +177,7 @@
         }
         placed.sort(function (x, y) { return (x.at < 0 ? 1e9 : x.at) - (y.at < 0 ? 1e9 : y.at); });
         gut.innerHTML = placed.map(function (w) {
-          var c = w.c, head = [w.first ? 'First round' : '', c.crit != null && c.crit !== '' ? 'Criterion ' + (+c.crit + 1) : '', c.tone === 'good' ? 'Good' : c.tone === 'fix' ? 'To work on' : '', c.role === 'second' && c.by && window.hubInitials ? hubInitials(c.by) : ''].filter(Boolean).join(' \u00b7 ') || 'Comment';
+          var c = w.c, head = [w.first ? 'First round' : '', c.crit != null && c.crit !== '' ? 'Criterion ' + (+c.crit + 1) : '', c.tone === 'good' ? 'Good' : c.tone === 'fix' ? 'To work on' : ''].filter(Boolean).join(' \u00b7 ') || 'Comment';
           return '<div class="mcard' + (c.tone ? ' tone-' + c.tone : '') + (c.role === 'second' ? ' by-second' : '') + (w.first ? ' is-first' : '') + '" data-mcard="' + c.id + '">' +
             '<span class="mc-crit">' + head + '</span><p>' + esc(c.text) + '</p>' +
             (c.by && c.by !== CTX.me ? '<span class="mc-by">' + esc(c.by) + '</span>' : '') +

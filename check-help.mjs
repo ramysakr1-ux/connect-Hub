@@ -204,7 +204,8 @@ const modelRows = [];
 async function modelPage(role, screen, query){
   const file = join(HERE, 'tools', 'help-questions', screen.replace(/\.html$/, '') + '.json');
   if (!existsSync(file)) return;
-  const qs = JSON.parse(readFileSync(file, 'utf8')).filter(x => x.who === role);
+  /* BASIC=1 asks only the questions marked basic: the first things a reader asks on this page (30 Nov 2026) */
+  const qs = JSON.parse(readFileSync(file, 'utf8')).filter(x => x.who === role && (process.env.BASIC !== '1' || x.basic));
   if (!qs.length) return;
   const { ctx, page } = await openPage(role, screen, query);
   let right = 0;
@@ -213,9 +214,9 @@ async function modelPage(role, screen, query){
     if (!body) break;
     const got = await askModel(body).catch(e => ({ error: String(e).slice(0, 60) }));
     const chose = got.error ? 'ERROR ' + got.error : got.intent === 'start' ? got.task : got.intent;
-    const ok = chose === x.expect || (x.expect === 'answer' && /^(answer|repeat|where)$/.test(chose)) || (x.expect === 'unknown' && chose === 'unknown');
+    const ok = chose === x.expect || (Array.isArray(x.expect) && x.expect.includes(chose)) || (x.expect === 'answer' && /^(answer|repeat|where)$/.test(chose)) || (x.expect === 'unknown' && chose === 'unknown');
     if (ok) right++;
-    modelRows.push({ where: `${role} · ${screen}`, say: x.say, expect: x.expect, chose, said: got.say || '', ok });
+    modelRows.push({ where: `${role} · ${screen}`, say: x.say, basic: !!x.basic, expect: x.expect, chose, said: got.say || '', ok });
   }
   console.log(`${role} · ${screen}: ${right} of ${qs.length} as expected`);
   await ctx.close();
