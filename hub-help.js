@@ -9,10 +9,9 @@
  * tips, live in help/<page>.js; what is true on every page lives in help/common.js. A page with no guide of its own
  * still has the common one.
  *
- * ON FOR ONE BROWSER ONLY. Every person on a course opens a shared link, so a link cannot say whose browser this is.
- * A Help pass can: Command Center hands one to a browser (help-on.html keeps it under 'hub:o:help', a name hub-sync's
- * clean-ups leave alone and the store never sees). hub-store.js loads this file only when a pass is there, so for
- * everyone else nothing is loaded at all. The pass is checked again here, and again by Connect on every question.
+ * ON FOR EVERYONE (Ramy, 30 Nov 2026: "should be for everyone"). For its first two days Help was on only in a browser
+ * holding a pass from Command Center (help-on.html, kept under 'hub:o:help'). hub-store.js now loads this file on every
+ * page for every reader. What holds the spending is Connect's own ceiling of turns a day, and its door answering Lite only.
  *
  * WHAT LEAVES THE PAGE. The words said to Help (with the names this browser knows taken out), the page's own guide,
  * and the state of the page as counts and yes or no answers. Never what is written in a box.
@@ -31,10 +30,9 @@
     var PASS_KEY = 'hub:o:help';
     var pass = '';
     try { pass = window.localStorage.getItem(PASS_KEY) || ''; } catch (e) { pass = ''; }
-    if (!pass) return;                                             /* everyone without a pass stops here */
-    if (!/^\d{8}\.[0-9a-f]{64}$/.test(pass)) return;
-    var today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    if (pass.slice(0, 8) < today) return;                          /* a pass has a last day */
+    /* FOR EVERYONE (Ramy, 30 Nov 2026): no pass is needed any more. A browser that still holds one from the days of the
+       switch sends it as before, and Connect no longer asks for it. */
+    if (!/^\d{8}\.[0-9a-f]{64}$/.test(pass)) pass = '';
 
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     var ua = navigator.userAgent || '';

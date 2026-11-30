@@ -387,12 +387,12 @@ window.HubStore = (function(){
   document.addEventListener('hub:ready', function(){ sweep(document); });
 })();
 
-/* HELP, THE VOICE GUIDE (Ramy, 30 Nov 2026: "help is help on every page"). hub-help.js is loaded here, at this file's ?v=,
-   only in a browser holding a Help pass (switched on from Command Center): for everyone else nothing is loaded at all. */
+/* HELP, THE VOICE GUIDE (Ramy, 30 Nov 2026: "help is help on every page"). hub-help.js is loaded here, at this file's ?v=.
+   FOR EVERYONE (Ramy, later on 30 Nov 2026: "should be for everyone"). It was loaded only in a browser holding a Help
+   pass from Command Center, which was a misunderstanding: a second tutor on the course could not see it at all. It is
+   now loaded for every reader of every page; hub-help.js itself still stays out of a browser that cannot listen. */
 (function(){
   try {
-    var p = window.localStorage.getItem('hub:o:help') || '';
-    if (!/^\d{8}\.[0-9a-f]{64}$/.test(p)) return;
     if (document.querySelector('script[src*="hub-help.js"]')) return;
     var v = (document.querySelector('script[src^="hub-store.js"]') || {}).src || '';
     var sc = document.createElement('script');
