@@ -45,6 +45,25 @@
   var COURSE_KEYS = { 'connect_assignment_wording_v2':'wording', 'connect_course_settings':'settings', 'connect_observation_wording_v1':'observations', 'connect_timetable_v1':'timetable', 'connect_tp_points_v1':'tppoints', 'connect_volunteers_v1':'volunteers', 'connect_marking_guidance_v1':'guidance' };
   var origSet = localStorage.setItem.bind(localStorage), origRemove = localStorage.removeItem.bind(localStorage);
   var origGet = localStorage.getItem.bind(localStorage);
+  /* WHAT DOES NOT FIT IS KEPT IN THE PAGE (Ramy, 30 Nov 2026: Lite would not open in Safari). Safari lets a site keep
+     about 5 MB in the browser and Chrome about 10. C/21's roster alone is 2.4 MB of text, the course another 0.6, and
+     Safari counts every character twice: the course did not fit, the write threw, and the page stayed on "Checking your
+     link..." for good. A value that does not fit is now kept in this page's memory, and read back from there by Lite
+     and by the page, so the page opens and works as usual. Only that value is not in the browser's own copy, so the
+     next open asks the store for it again. */
+  var MEM = {};
+  var full = function(e){ return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || /quota/i.test(String(e.message || ''))); };
+  var rawSet = origSet, rawRemove = origRemove, rawGet = origGet;
+  origSet = function(k, v){
+    try { rawSet(k, v); delete MEM[k]; }
+    catch (e) { if (!full(e)) throw e; MEM[k] = String(v); try { rawRemove(k); } catch (e2) {} }   /* never an older copy left to be read */
+  };
+  origRemove = function(k){ delete MEM[k]; rawRemove(k); };
+  origGet = function(k){ return Object.prototype.hasOwnProperty.call(MEM, k) ? MEM[k] : rawGet(k); };
+  (function(){
+    var pGet0 = Storage.prototype.getItem;
+    Storage.prototype.getItem = function(k){ if (this === localStorage && Object.prototype.hasOwnProperty.call(MEM, k)) return MEM[k]; return pGet0.call(this, k); };
+  })();
   var snapshot = {};   // tutor mode: token -> kind -> json, what the store holds
   var pill;
 
@@ -617,8 +636,13 @@
      prototype, for this one storage object only, which every engine honours;
      the stray keys an earlier load left behind are cleared. */
   var pSet = Storage.prototype.setItem, pRemove = Storage.prototype.removeItem;
-  Storage.prototype.setItem = function(k, v){ pSet.call(this, k, v); if (this === localStorage) route(k, v); };
-  Storage.prototype.removeItem = function(k){ pRemove.call(this, k); if (this === localStorage) route(k, null); };
+  Storage.prototype.setItem = function(k, v){
+    if (this !== localStorage) return pSet.call(this, k, v);
+    try { pSet.call(this, k, v); delete MEM[k]; }
+    catch (e) { if (!full(e)) throw e; MEM[k] = String(v); try { pRemove.call(this, k); } catch (e2) {} }   /* too big for the browser: kept in the page */
+    route(k, v);
+  };
+  Storage.prototype.removeItem = function(k){ if (this === localStorage) delete MEM[k]; pRemove.call(this, k); if (this === localStorage) route(k, null); };
   try { ['setItem', 'removeItem'].forEach(function(k){ if (Object.prototype.hasOwnProperty.call(localStorage, k) || origGet(k) !== null) pRemove.call(localStorage, k); }); } catch (e) {}
 
   // ---- preload ------------------------------------------------------------------
@@ -1457,5 +1481,7 @@
     status('Could not reach the course \u2014 ' + (err && err.message || err), 'error');
     if (WAIT) staleLine();
   })
+    /* whatever went wrong after the answer came, the page is shown, never left under the cover (30 Nov 2026) */
+    .catch(function(e){ try { status('Could not lay out the course \u2014 ' + (e && e.message || e), 'error'); } catch (e2) {} })
     .then(function(gated){ if (gated !== 'gated') { uncover(); start(); } });
 })();
