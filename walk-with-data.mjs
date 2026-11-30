@@ -248,6 +248,13 @@ const PARAMS = {
   '22_fail_letter.html': '?trainee=' + T0,
   '27_volunteer_certificate.html': '?who=c1-v1',
 };
+/* EXPORT_SEED=<file> writes the course this walk stands on (every role's browser, the store's two reads and the link
+   each screen is opened with) to a JSON file and stops, so another check can stand on the same course (check-help.mjs,
+   30 Nov 2026). */
+if (process.env.EXPORT_SEED) {
+  writeFileSync(process.env.EXPORT_SEED, JSON.stringify({ SEED, PARAMS, ROOMS, SCREENS, course: { settings: SETTINGS, timetable: TIMETABLE, volunteers: VOLUNTEERS, shared: SHARED, observations: {} }, roster }));
+  process.exit(0);
+}
 
 /* ---- serve the copy ---------------------------------------------------- */
 const TYPES = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',

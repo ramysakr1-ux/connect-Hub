@@ -387,6 +387,20 @@ window.HubStore = (function(){
   document.addEventListener('hub:ready', function(){ sweep(document); });
 })();
 
+/* HELP, THE VOICE GUIDE (Ramy, 30 Nov 2026: "help is help on every page"). hub-help.js is loaded here, at this file's ?v=,
+   only in a browser holding a Help pass (switched on from Command Center): for everyone else nothing is loaded at all. */
+(function(){
+  try {
+    var p = window.localStorage.getItem('hub:o:help') || '';
+    if (!/^\d{8}\.[0-9a-f]{64}$/.test(p)) return;
+    if (document.querySelector('script[src*="hub-help.js"]')) return;
+    var v = (document.querySelector('script[src^="hub-store.js"]') || {}).src || '';
+    var sc = document.createElement('script');
+    sc.src = 'hub-help.js' + (v.indexOf('?v=') !== -1 ? v.slice(v.indexOf('?v=')) : '');
+    (document.head || document.documentElement).appendChild(sc);
+  } catch (e) {}
+})();
+
 /* LITE'S OWN AUTOCORRECT FOR TUTORS (Ramy, 18 Nov 2026): hub-autocorrect.js, loaded here so every page a tutor types on has
    it, at the same ?v= as this file. Trainees and students never load it. */
 (function(){

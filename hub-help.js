@@ -1,35 +1,37 @@
-/* Help, the voice guide (Ramy, 29 Nov 2026).
+/* Help, the voice guide (Ramy, 29 and 30 Nov 2026: "help is help on every page").
  *
- * A tutor presses Help (in the bottom bar, beside Dictate), asks out loud how to do something on this screen, and hears the answer: one step at a time,
- * with the thing to press lit up. Help waits until the page shows the step was done, then gives the next one. It
- * stays on until Help is pressed again, and turns itself off after a quiet minute.
+ * Press Help, ask out loud how to do something on the page, and hear the answer: one step at a time, with the thing to
+ * press lit up. Help waits until the page shows the step was done, then gives the next one. It stays on until Help is
+ * pressed again, and turns itself off when nothing is asked for a while. Now and then, after it has answered, it adds a
+ * written tip under its line: never spoken, at most one a page, never twice the same.
  *
- * ON FOR ONE BROWSER ONLY. Every tutor on a course opens the same link, so the link cannot say whose browser this is.
- * A Help pass can: Command Center hands one to the owner's browser (help-on.html keeps it under 'hub:o:help', a name
- * hub-sync's clean-ups leave alone and the store never sees). With no pass this file does nothing at all: no button,
- * no listener, no call. That check is the first thing it does.
+ * ONE ENGINE, A GUIDE PER PAGE. This file is the same on every page. What can be done on a page, its facts and its
+ * tips, live in help/<page>.js; what is true on every page lives in help/common.js. A page with no guide of its own
+ * still has the common one.
  *
- * WHAT LEAVES THE PAGE. The words the tutor says to Help, this file's own guide (the steps below), and the state of
- * the screen as counts and yes or no answers. Never what is written in a box and never the plan. The page sends no
- * name either: the guide says "Return", not the name on the button, and the trainee's and tutor's names on this form
- * are taken out of the spoken words before they go. (A name of somebody else, said aloud, would still travel: Help
- * hears what it is told.) The answer comes from Connect's Help service; the pass is checked there too, so setting
- * the flag by hand opens nothing.
+ * ON FOR ONE BROWSER ONLY. Every person on a course opens a shared link, so a link cannot say whose browser this is.
+ * A Help pass can: Command Center hands one to a browser (help-on.html keeps it under 'hub:o:help', a name hub-sync's
+ * clean-ups leave alone and the store never sees). hub-store.js loads this file only when a pass is there, so for
+ * everyone else nothing is loaded at all. The pass is checked again here, and again by Connect on every question.
  *
- * HELP NEVER PRESSES ANYTHING. Return, Reopen for edits and Ask Connect change what a trainee can read; Help only
- * says where they are. It does not listen while Dictate is on (the browser runs one listener at a time, and Dictate
- * would type Help's voice into the box), and it never listens while it speaks.
+ * WHAT LEAVES THE PAGE. The words said to Help (with the names this browser knows taken out), the page's own guide,
+ * and the state of the page as counts and yes or no answers. Never what is written in a box.
+ *
+ * HELP NEVER PRESSES ANYTHING. It says where things are and lights them up. It does not listen while Dictate or a
+ * voice note has the microphone, and it never listens while it speaks.
  *
  * Chrome and Edge only, as Dictate is: every browser on an iPhone or iPad is WebKit, which cannot listen this way.
  * Colours are tokens (check-colours.py gives a new file no raw hex).
  */
 (function(){
   'use strict';
+  if (window.HubHelp || window.__hubHelpLoading) return;
+  window.__hubHelpLoading = true;
   try {
     var PASS_KEY = 'hub:o:help';
     var pass = '';
     try { pass = window.localStorage.getItem(PASS_KEY) || ''; } catch (e) { pass = ''; }
-    if (!pass) return;                                             /* everyone but the owner's browser stops here */
+    if (!pass) return;                                             /* everyone without a pass stops here */
     if (!/^\d{8}\.[0-9a-f]{64}$/.test(pass)) return;
     var today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     if (pass.slice(0, 8) < today) return;                          /* a pass has a last day */
@@ -40,184 +42,180 @@
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!SR || WEBKIT || !AC || !window.fetch || !window.ReadableStream || !window.TextDecoder) return;
 
-    var SCREEN = 'lite-tp-feedback';
+    var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html?$/, '') || 'index';
+    if (!/^[A-Za-z0-9_-]{1,48}$/.test(PAGE)) return;
     var AT = 'https://www.celtaconnect.com/api/help/turn';
+    var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     /* On this computer only, while the work is tried out: the service can be the one running here. */
-    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { try { AT = window.localStorage.getItem('hub:o:helpAt') || AT; } catch (e) {} }
+    if (LOCAL) { try { AT = window.localStorage.getItem('hub:o:helpAt') || AT; } catch (e) {} }
+
+    /* ---- the guides: help/common.js and help/<page>.js, at this file's own ?v= -------------------------------- */
+    var REG = {};
+    window.HubHelpGuides = { add: function(name, fn){ if (typeof name === 'string' && typeof fn === 'function') REG[name] = fn; } };
+    var me = document.currentScript || document.querySelector('script[src*="hub-help.js"]');
+    var src = (me && me.getAttribute('src')) || 'hub-help.js';
+    var v = src.indexOf('?v=') !== -1 ? src.slice(src.indexOf('?v=')) : '';
+    var base = src.replace(/hub-help\.js.*$/, '');
+    var pending = 2;
+    var loaded = function(){ if (--pending === 0) whenReady(); };
+    ['common', PAGE].forEach(function(n){
+      var sc = document.createElement('script');
+      sc.src = base + 'help/' + n + '.js' + v;
+      sc.onload = loaded; sc.onerror = loaded;                      /* a page without its own guide still has the common one */
+      (document.head || document.documentElement).appendChild(sc);
+    });
 
     var started = false;
-    var start = function(){
+    function whenReady(){
+      var go = function(){ setTimeout(start, 0); };
+      document.addEventListener('hub:ready', go);
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(start, 1200); });
+      else setTimeout(start, 600);
+    }
+    function who(){
+      try {
+        var H = window.HubStore;
+        if (H) {
+          if (H.isTemplate && H.isTemplate()) return null;            /* the trainee-view tab is a look, not a person */
+          if (H.isVolunteer && H.isVolunteer()) return 'volunteer';
+          if (window.HubMode === 'volunteer') return 'volunteer';
+          if (H.isAssessor && H.isAssessor()) return 'assessor';
+          if (H.isTrainee && H.isTrainee()) return 'trainee';
+          if (H.isTutor && H.isTutor()) return 'tutor';
+        }
+      } catch (e) { return null; }
+      return PAGE === '14_owner' || PAGE === 'help-on' ? 'tutor' : null;
+    }
+    function start(){
       if (started) return;
-      if (!document.getElementById('returnBtn') || !document.getElementById('lST')) return;      /* not the feedback form */
-      if (document.querySelector('script[type="text/x-hub-app"]')) return;                       /* the form has not run yet */
-      try { if (!window.HubStore || !window.HubStore.isTutor() || window.HubStore.isTemplate()) return; } catch (e) { return; }
+      if (document.querySelector('script[type="text/x-hub-app"]')) return;          /* the page has not run yet */
+      var body = (document.body && document.body.innerText || '').slice(0, 4000);
+      if (/This room belongs to/i.test(body) || /^\s*Loading the course/i.test(body)) return;   /* a page that refused this link, or is still loading */
+      var w = who(); if (!w) return;
       started = true;
-      try { mount(); } catch (e) {}
-    };
-    document.addEventListener('hub:ready', function(){ setTimeout(start, 0); });
-    if (document.readyState !== 'loading') setTimeout(start, 0); else document.addEventListener('DOMContentLoaded', function(){ setTimeout(start, 0); });
+      try { mount(w); } catch (e) {}
+    }
 
-    function mount(){
-      var q = function(sel, root){ return (root || document).querySelector(sel); };
-      var qa = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
-      var seen = function(el){ return !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); };
-
-      /* ---- the screen, as counts and yes or no answers ------------------------------------------------------- */
-      var LISTS = ['lSP', 'lAP', 'lST', 'lAT'];
-      var words = function(el){ return el ? (el.textContent || '').replace(/[• \s]/g, '').length : 0; };
-      var rows = function(ids){ var n = 0; ids.forEach(function(id){ qa('#' + id + ' .pt-text').forEach(function(p){ if (words(p)) n++; }); }); return n; };
-      var chars = function(ids){ var n = 0; ids.forEach(function(id){ qa('#' + id + ' .pt-text').forEach(function(p){ n += words(p); }); }); return n; };
-      var tags = function(){ return qa('.pt-text .tag[data-c]').length; };
-      var stars = function(){ return qa('#lAP .star.on, #lAT .star.on').length; };
-      var returned = function(){ return seen(q('#turnStatus #reopenBtn')); };
-      var planIn = function(){ return seen(q('#seen')); };
-      var planSent = function(){ var e = q('#loadedInfo .st'); return !!(e && e.classList.contains('in') && /^Plan turned in/.test(e.textContent || '')); };
-      var stageBox = function(){ return q('#seenBody .prow .tcol textarea.tc'); };
-      var pastTP = function(){ var e = q('#turnStatus'); return !!(e && e.classList.contains('show') && /^Editing TP/.test(e.textContent || '')); };
-      var railOpen = function(){ var f = q('#railFold'); return !f || !!f.open; };
-      var bullets = function(ids){ var n = 0; ids.forEach(function(id){ qa('#' + id + ' .pt-text').forEach(function(p){ (p.textContent || '').split('\u2022').forEach(function(x){ if (x.replace(/[\u00a0\s]/g, '')) n++; }); }); }); return n; };
-      var blankPoint = function(ids){ return inPoint(ids) && words(active()) === 0; };
-      var planOpen = function(){ var b = q('#seenBody'); return !!(b && b.style.display !== 'none' && seen(b)); };
-      var wide = function(){ return window.innerWidth >= 1080; };
-      var phone = function(){ return window.innerWidth <= 600; };
-      var railOff = function(){ return document.body.classList.contains('rail-off'); };
-      var dictating = function(){ return !!q('.dictbtn.rec'); };
-      var notebookOpen = function(){ return !!q('.nbk-sheet.on .nbk-btn.rec.on'); };          /* a voice note being recorded, not the notebook merely open */
+    function mount(WHO){
+      var q = function(sel, root){ try { return (root || document).querySelector(sel); } catch (e) { return null; } };
+      var qa = function(sel, root){ try { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); } catch (e) { return []; } };
+      var seen = function(el){ return !!(el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); };
+      var firstSeen = function(sel){ var all = qa(sel); for (var i = 0; i < all.length; i++) if (seen(all[i]) && !all[i].closest('#hubHelp')) return all[i]; return null; };
       var active = function(){ return document.activeElement; };
-      var inPoint = function(ids){ var a = active(); return !!(a && a.closest && a.classList.contains('pt-text') && ids.some(function(id){ return !!a.closest('#' + id); })); };
-      var val = function(id){ var e = document.getElementById(id); return e ? (e.value || '') : ''; };
-      var planChars = function(){ var n = 0; qa('#seenBody textarea.tc').forEach(function(t){ n += (t.value || '').replace(/[•\s]/g, '').length; }); return n; };
-      var dialog = function(){ return q('.confirm-overlay'); };
-      var screenNow = function(){
-        return { returned: returned(), editing_an_earlier_tp: pastTP(), plan_on_screen: planIn(), plan_turned_in: planSent(), plan_showing: planOpen(), self_evaluation_in: seen(q('#tSelf')),
-          strengths: rows(['lSP', 'lST']), action_points: rows(['lAP', 'lAT']), starred: stars(), criteria_tagged: tags(),
-          grade_given: !!val('fGrade'), overall_comment_written: val('tOverall').trim().length > 0,
-          criteria_list: railOff() ? 'hidden' : !wide() ? 'folded, under the grade' : railOpen() ? 'on the right' : 'on the right, folded shut', ask_connect_on: seen(q('#notesCard')),
-          dictate_available: !!q('.dictbtn'), phone: phone() };
-      };
+      var val = function(sel){ var e = q(sel.charAt(0) === '#' || /[.\[ ]/.test(sel) ? sel : '#' + sel); return e ? (e.value != null ? String(e.value) : (e.textContent || '')) : ''; };
+      var words = function(el){ return el ? String(el.value != null && el.tagName !== 'BUTTON' ? el.value : (el.textContent || '')).replace(/[• \s]/g, '').length : 0; };
+      var dialog = function(){ return firstSeen('.confirm-overlay'); };
+      var phone = function(){ return window.innerWidth <= 600; };
+      var wide = function(){ return window.innerWidth >= 1080; };
+      var dictating = function(){ return !!q('.dictbtn.rec'); };
+      var notebookOpen = function(){ return !!q('.nbk-sheet.on .nbk-btn.rec.on'); };          /* a voice note being recorded */
 
-      /* ---- the guide: what each walk is for, and its steps ----------------------------------------------------
-         text: the step (the service words it for the voice). aim: what to light up. snap: what to remember when the
-         step begins. ok: true once the page shows the step done. skip: already true, so pass over it.
-         settle: a writing step, done once the tutor has stopped typing for that long. */
-      var typeTag = function(){ return !wide() || railOff() || !railOpen(); };
-      var emptyLine = function(a, b){ return q('#' + a + ' .pt:last-child .pt-text') || q('#' + b + ' .pt:last-child .pt-text'); };
-      var writeSteps = function(teach, plan, name){
-        return [
-          { text: 'Click the empty line under Teaching, ' + name + '. For a point about the plan, use the one under Planning.', aim: function(){ return emptyLine(teach, plan); },
-            ok: function(){ return blankPoint([teach, plan]); }, skip: function(){ return blankPoint([teach, plan]); } },
-          { text: 'Write the point.', aim: function(){ return inPoint([teach, plan]) ? active() : emptyLine(teach, plan); },
-            snap: function(){ return chars([teach, plan]); }, ok: function(s){ return chars([teach, plan]) >= s + 12; }, settle: 3000 }
-        ];
+      /* What the person did since a step began: clicks and edits, for "done" conditions that are events, not states. */
+      var acts = [];
+      var log = function(kind){ return function(e){ var t = e.target; if (!t || !t.closest || t.closest('#hubHelp, #hubHelpBtn')) return; acts.push({ k: kind, t: Date.now(), el: t }); if (acts.length > 60) acts.shift(); }; };
+      document.addEventListener('click', log('click'), true);
+      document.addEventListener('input', log('edit'), true);
+      document.addEventListener('change', log('edit'), true);
+      var didSince = function(kind, sel, since){ for (var i = acts.length - 1; i >= 0; i--) { var a = acts[i]; if (a.t < since) break; if (a.k === kind) { try { if (a.el.closest(sel)) return true; } catch (e) { return false; } } } return false; };
+      var textLen = function(sel){ return qa(sel).reduce(function(n, el){ return n + words(el); }, 0); };
+
+      /* A condition, written as data in a guide: { focus | click | edited | typed (+min) | shown | hidden | exists | checked |
+         open | value (+is) | text (+has) | count (+min) | url | phone | wide | all | any | not | never } or a function. */
+      var compile = function(spec){
+        if (typeof spec === 'function') return { snap: function(){ return null; }, ok: spec };
+        if (!spec || typeof spec !== 'object') return { snap: function(){ return null; }, ok: function(){ return false; } };
+        if (spec.all || spec.any) {
+          var parts = (spec.all || spec.any).map(compile), every = !!spec.all;
+          return { snap: function(){ return parts.map(function(p){ return p.snap(); }); },
+            ok: function(s){ s = s || []; return every ? parts.every(function(p, i){ return p.ok(s[i]); }) : parts.some(function(p, i){ return p.ok(s[i]); }); } };
+        }
+        if (spec.not) { var inner = compile(spec.not); return { snap: inner.snap, ok: function(s){ return !inner.ok(s); } }; }
+        var now = function(){ return Date.now(); };
+        if (spec.focus) return { snap: now, ok: function(){ var a = active(); try { return !!(a && a.closest && a.closest(spec.focus)); } catch (e) { return false; } } };
+        if (spec.click) return { snap: now, ok: function(s){ return didSince('click', spec.click, s || 0); } };
+        if (spec.edited) return { snap: now, ok: function(s){ return didSince('edit', spec.edited, s || 0); } };
+        if (spec.typed) return { snap: function(){ return textLen(spec.typed); }, ok: function(s){ return textLen(spec.typed) >= (s || 0) + (spec.min || 8); } };
+        if (spec.shown) return { snap: now, ok: function(){ return !!firstSeen(spec.shown); } };
+        if (spec.hidden) return { snap: now, ok: function(){ return !firstSeen(spec.hidden); } };
+        if (spec.exists) return { snap: now, ok: function(){ return !!q(spec.exists); } };
+        if (spec.checked) return { snap: now, ok: function(){ return qa(spec.checked).some(function(e){ return !!e.checked; }); } };
+        if (spec.open) return { snap: now, ok: function(){ var e = q(spec.open); return !!(e && e.open); } };
+        if (spec.value) return { snap: function(){ return val(spec.value); }, ok: function(s){ var x = val(spec.value); return spec.is != null ? x === spec.is : (!!x && x !== s); } };
+        if (spec.text) return { snap: now, ok: function(){ return qa(spec.text).some(function(e){ return seen(e) && (e.textContent || '').indexOf(spec.has || '') !== -1; }); } };
+        if (spec.count) return { snap: function(){ return qa(spec.count).filter(seen).length; }, ok: function(s){ return qa(spec.count).filter(seen).length >= (spec.min != null ? spec.min : (s || 0) + 1); } };
+        if (spec.url) return { snap: now, ok: function(){ return location.href.indexOf(spec.url) !== -1; } };
+        if (spec.phone) return { snap: now, ok: phone };
+        if (spec.wide) return { snap: now, ok: wide };
+        return { snap: function(){ return null; }, ok: function(){ return false; } };
       };
-      var reopenSteps = [
-        { text: 'This feedback has been returned. Press Reopen for edits, at the top of the page.', aim: function(){ return q('#reopenBtn'); },
-          ok: function(){ return !!dialog() || !returned(); }, reload: true },
-        { text: 'Press Reopen for edits in the box that opened. The page opens again, ready to change.', aim: function(){ return q('.confirm-overlay .confirm-action'); },
-          ok: function(){ return false; }, skip: function(){ return !dialog(); }, reload: true }
-      ];
-      var GUIDE = {
-        strength: { for: 'Write a strength: something the trainee did well, in the plan or in the lesson.', writes: true,
-          steps: writeSteps('lST', 'lSP', 'Strengths'), end: 'The strength is in. It saves by itself.' },
-        action: { for: 'Write an action point: something for the trainee to work on.', writes: true,
-          steps: writeSteps('lAT', 'lAP', 'Action points'), end: 'The action point is in. A star sends it to their next TP.' },
-        tag: { for: 'Tag a point with a criterion (link a strength or an action point to a criterion, add a code such as 5f).', writes: true, steps: [
-          { text: 'Click into the point you want to tag.', aim: function(){ return q('.pt-text'); }, ok: function(){ return inPoint(LISTS); }, skip: function(){ return inPoint(LISTS); } },
-          { text: function(){ return typeTag() ? 'Type the code of the criterion, then a space. For example, 5f and a space.' : 'Click the criterion in the Criteria list, on the right.'; },
-            aim: function(){ return typeTag() ? (inPoint(LISTS) ? active() : null) : q('#railList'); }, snap: tags, ok: function(s){ return tags() > s; } }
-        ], end: 'Tagged. A point can carry more than one criterion.' },
-        star: { for: 'Star an action point so that it goes to the trainee\'s next TP (make it a priority, carry it forward).', writes: true, steps: [
-          { text: 'First write an action point, under Action points.', aim: function(){ return emptyLine('lAT', 'lAP'); }, ok: function(){ return rows(['lAP', 'lAT']) > 0; }, skip: function(){ return rows(['lAP', 'lAT']) > 0; }, settle: 3000 },
-          { text: 'Click the star at the right of the action point.', aim: function(){ var s = qa('#lAT .pt, #lAP .pt').filter(function(p){ return words(q('.pt-text', p)) && q('.star:not(.on)', p); })[0]; return s ? q('.star', s) : q('#lAT'); },
-            snap: stars, ok: function(s){ return stars() > s; } }
-        ], end: 'Starred. It goes to their next TP when the feedback is returned.' },
-        plan_comment: { for: 'Comment on a stage of the trainee\'s lesson plan.', writes: true, avail: function(){ return planIn() && !!stageBox(); }, steps: [
-          { text: 'Press Show, on What they planned.', aim: function(){ return q('#seenToggle'); }, ok: planOpen, skip: planOpen },
-          { text: function(){ return window.innerWidth <= 640 ? 'Click the empty box under the stage.' : 'Click the Your comment box beside the stage.'; }, aim: stageBox,
-            ok: function(){ var a = active(); return !!(a && a.matches && a.matches('#seenBody textarea.tc')); }, skip: function(){ var a = active(); return !!(a && a.matches && a.matches('#seenBody textarea.tc')); } },
-          { text: 'Write your comment.', aim: function(){ var a = active(); return a && a.matches && a.matches('#seenBody textarea.tc') ? a : stageBox(); }, snap: planChars, ok: function(s){ return planChars() >= s + 8; }, settle: 3000 }
-        ], end: 'It is saved with the feedback.' },
-        grade: { for: 'Give or change the lesson grade.', writes: true, steps: [
-          { text: 'Click a grade under Lesson grade: Above standard, To standard or Not to standard.', aim: function(){ return q('#gv2'); }, snap: function(){ return val('fGrade'); }, ok: function(s){ var v = val('fGrade'); return !!v && v !== s; } }
-        ], end: 'The grade is set. Clicking it again clears it.' },
-        overall: { for: 'Write the overall comment.', writes: true, steps: [
-          { text: 'Click the box under Overall comment.', aim: function(){ return q('#tOverall'); }, ok: function(){ return active() === q('#tOverall'); }, skip: function(){ return active() === q('#tOverall'); } },
-          { text: 'Write your comment.', aim: function(){ return q('#tOverall'); }, snap: function(){ return val('tOverall').length; }, ok: function(s){ return val('tOverall').length >= s + 15; }, settle: 3000 }
-        ], end: 'The overall comment is in.' },
-        send: { for: 'Return the feedback to the trainee (send it, release it, finish).', avail: function(){ return !returned(); }, steps: [
-          { text: 'Press Return, at the bottom left. The button carries the trainee\'s first name.', aim: function(){ return q('#returnBtn'); }, ok: function(){ return !!dialog() || returned() || pastTP() && !seen(q('#returnBtn')); } },
-          { text: 'Something is not filled in, and the box says what. Press Return anyway, or Cancel to go back and fill it in.', aim: function(){ return q('.confirm-overlay .confirm-action'); },
-            ok: function(){ var b = q('#returnBtn'); return !dialog() && (returned() || (seen(b) && !/Returning/.test(b.textContent || ''))); }, skip: function(){ var a = q('.confirm-overlay .confirm-action'); return !a || !/Return anyway/.test(a.textContent || ''); } }
-        ], end: function(){
-          var st = (q('#status') || {}).textContent || '';
-          if (dialog()) return 'It is not returned. The box on the page says why.';
-          if (/not yet saved/.test(st)) return 'It is returned on this computer, but it has not reached the course yet. It will be sent again.';
-          return returned() || /^Returned/.test(st) ? 'It is returned. The trainee can read it now.' : 'It is not returned yet. Fill in what was missing, then press Return again.'; } },
-        reopen: { for: 'Change feedback that has already been returned (reopen it, edit it again, take it back).', avail: returned, steps: reopenSteps, end: 'The form is open again.' },
-        dictate: { for: 'Dictate instead of typing: speak the feedback into a box.', avail: function(){ return !!q('.dictbtn') && !returned(); }, steps: [
-          { text: 'Click into the box you want to dictate into.', aim: function(){ return emptyLine('lST', 'lSP'); }, ok: function(){ var a = active(); return !!(a && a.matches && a.matches('textarea, input[type=text], .pt-text')); }, skip: function(){ var a = active(); return !!(a && a.matches && a.matches('textarea, input[type=text], .pt-text')); } },
-          { text: 'Press Dictate, in the bottom bar. I stop listening while you dictate.', aim: function(){ return q('.dictbtn'); }, ok: dictating }
-        ], end: 'Dictation is on.' },
-        ask_connect: { for: 'Use Ask Connect: sort the notes taken while watching into the boxes, and draft the overall comment.', writes: true, avail: function(){ return seen(q('#notesCard')); }, steps: [
-          { text: 'Write what you saw in the While you watch box, any way you like.', aim: function(){ return q('#tNotes'); }, snap: function(){ return val('tNotes').length; }, ok: function(s){ return val('tNotes').length >= s + 15; }, skip: function(){ return val('tNotes').trim().length >= 15; }, settle: 3000 },
-          { text: 'Tick Sort my lines into the boxes, or Draft the overall comment. Ask Connect needs one of them.', aim: function(){ return q('#optSort'); }, ok: function(){ var b = q('#askBtn'); return !!(b && !b.disabled); }, skip: function(){ var b = q('#askBtn'); return !!(b && !b.disabled); } },
-          /* done once the button has been busy and has finished: the answer, or the reason there is none, is then on the page */
-          { text: 'Press the Ask Connect button, under your notes.', aim: function(){ return q('#askBtn'); }, snap: function(){ return { saw: false }; },
-            ok: function(s){ var b = q('#askBtn'), busy = !!(b && b.classList.contains('busy')); if (busy) s.saw = true; return s.saw && !busy; } }
-        ], end: function(){ var u = q('#askUndo'); return u && !u.hidden && !val('tNotes').trim() ? 'Connect has used your notes. Undo, beside the button, takes it back out.' : 'Connect did not use your notes this time. The line beside the button says why.'; } },
-        remove: { for: 'Delete a point: take out a strength or an action point.', writes: true, steps: [
-          { text: 'Click into the point you want to delete.', aim: function(){ return q('.pt-text'); }, ok: function(){ return inPoint(LISTS); }, skip: function(){ return inPoint(LISTS); } },
-          { text: 'Delete its words, then delete the bullet as well.', aim: function(){ return inPoint(LISTS) ? active() : null; }, snap: function(){ return bullets(LISTS); }, ok: function(s){ return bullets(LISTS) < s; } }
-        ], end: 'It is gone.' },
-        criteria: { for: 'Hide the Criteria list, or bring it back.', steps: [
-          { text: function(){ return railOff() ? 'Press Show teaching criteria, above the Teaching boxes.' : 'Press Hide, at the top of the Criteria list.'; },
-            aim: function(){ return railOff() ? q('#railShowT') : q('#railHide'); }, snap: railOff, ok: function(s){ return railOff() !== s; } }
-        ], end: function(){ return railOff() ? 'The list is hidden. The buttons above the boxes bring it back.' : 'The Criteria list is back.'; } }
+      var holds = function(spec){ if (spec == null) return true; var c = compile(spec); try { return !!c.ok(c.snap()); } catch (e) { return false; } };
+
+      var H = { q: q, qa: qa, seen: seen, firstSeen: firstSeen, active: active, val: val, words: words, dialog: dialog, phone: phone, wide: wide,
+        holds: holds, textLen: textLen, who: WHO, page: PAGE };
+
+      /* ---- this page's guide, and the common one ------------------------------------------------------------- */
+      var pick = function(name){
+        var fn = REG[name]; if (!fn) return null;
+        try { var all = fn(H) || {}; return all[WHO] || all.all || null; } catch (e) { return null; }
       };
-      var FACTS = [
-        'There is no Save button. The form saves by itself a moment after anything is typed or chosen, and Saved automatically shows in the bottom bar.',
-        'Nothing reaches the trainee until Return is pressed.',
-        function(){ return pastTP() ? 'This is an earlier TP, open for edits. The trainee still sees the version that was returned, until it is returned again.'
-          : 'After Return the form is locked. Reopen for edits, at the top, takes the feedback back: the trainee cannot open it until it is returned again.'; },
-        'Return asks first if the grade, a comment on the teaching or a star is missing. It can still be returned.',
-        'A starred action point goes to the trainee\'s next TP: it shows in their next plan and their next self-evaluation. Only action points have a star.',
-        'A criterion can be tagged three ways: click it in the Criteria list, click a suggestion under the point, or type its code and a space. A point can carry more than one.',
-        'Points under Planning take the planning criteria, 4a to 4n. Points under Teaching take the others. The Criteria list follows the box that was clicked.',
-        'Enter starts a new point in the same box. Deleting a point\'s words and then its bullet removes it.',
-        function(){ return 'What they planned shows the trainee\'s plan, with a box for the tutor\'s comment ' + (window.innerWidth <= 640 ? 'under' : 'beside') + ' each stage, and their self-evaluation.'; },
-        'Your comment on their self-evaluation shows only once the self-evaluation has been turned in.',
-        'While you watch is the tutor\'s own. The trainee never sees those notes.',
-        'Ask Connect is not Help. Ask Connect sorts the tutor\'s notes into the boxes and drafts the overall comment. Help only explains this page.',
-        'Print, in the bottom bar, prints the feedback or saves it as a PDF.',
-        'Dictate, in the bottom bar, types what the tutor says into the box they clicked. Help stops listening while Dictate is on.',
-        'Back to dashboard, at the top, leaves the form. Nothing is lost.',
-        'The lesson grade is the tutor\'s own decision. Help never suggests a grade and never writes feedback.'
-      ];
-      var factsNow = function(){ return FACTS.map(function(f){ return typeof f === 'function' ? f() : f; }); };
-      /* The names on this form never go with a question: the trainee's and the tutor's are swapped out of the spoken words. */
-      var noNames = function(text){
-        var names = [];
-        [(q('#whoTrainee') || {}).textContent || '', val('fTutor')].forEach(function(n){ String(n).split(/[^A-Za-z\u00c0-\u024f'-]+/).forEach(function(w){ if (w.length >= 3 && !/^(TP|the|and)$/i.test(w)) names.push(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); }); });
-        return names.length ? text.replace(new RegExp('\\b(' + names.join('|') + ')\\b', 'g'), 'this person') : text;
+      var COMMON = pick('common') || {};
+      var OWN = pick(PAGE);
+      if (!OWN && !COMMON.guide) return;
+      OWN = OWN || {};
+      var ABOUT = OWN.about || ('the page called ' + (document.title || PAGE).replace(/^Connect Lite\s*[—-]\s*/, '') + ' in Connect Lite');
+      /* A step's aim: a selector (the first one on screen), or a function. */
+      var aimOf = function(a){ if (!a) return null; if (typeof a === 'function') { try { return a(); } catch (e) { return null; } } return firstSeen(a) || q(a); };
+      var normStep = function(s){
+        var done = compile(s.done || s.ok);
+        var kind = typeof (s.done || s.ok) === 'function' ? 'fn' : s.done ? Object.keys(s.done)[0] : 'none';
+        return { kind: kind, text: s.text, aim: s.aim, snap: s.snap || done.snap, ok: s.snap ? (s.ok || done.ok) : done.ok,
+          skip: s.skip == null ? null : (typeof s.skip === 'function' ? s.skip : function(){ return holds(s.skip); }),
+          settle: s.settle === true ? 3000 : s.settle || 0, reload: s.reload || null, abort: s.abort || null };
       };
-      var stepText = function(s){ return typeof s.text === 'function' ? s.text() : s.text; };
-      var endText = function(t){ return typeof t.end === 'function' ? t.end() : t.end; };
-      /* A walk that writes cannot start on a returned form: it becomes "reopen it first". */
-      var stepsOf = function(id){ var g = GUIDE[id]; return g.writes && returned() ? reopenSteps : g.steps; };
+      var GUIDE = {};
+      [COMMON.guide || {}, OWN.guide || {}].forEach(function(g){ Object.keys(g).forEach(function(id){ if (/^[a-z0-9_]{1,40}$/.test(id)) GUIDE[id] = g[id]; }); });
+      var stepsOf = function(id){ var g = GUIDE[id], s = typeof g.steps === 'function' ? g.steps() : g.steps; return (s || []).map(normStep); };
+      var availOf = function(id){ var a = GUIDE[id].avail; if (a == null) return true; try { return typeof a === 'function' ? !!a() : holds(a); } catch (e) { return false; } };
+      var FACTS = [].concat(COMMON.facts || [], OWN.facts || []);
+      var TIPS = [].concat(OWN.tips || [], COMMON.tips || []).filter(function(t){ return t && t.id && t.text; });
+      var pick1 = function(x){ return typeof x === 'function' ? x() : x; };
+      var stepText = function(s){ var t = s.text; if (typeof t === 'function') { try { t = t(); } catch (e) { t = ''; } } if (t && typeof t === 'object') t = phone() ? (t.phone || t.desktop) : (t.desktop || t.phone); return String(t || ''); };
+      var endText = function(t){ var e = t.end; if (typeof e === 'function') { try { e = e(); } catch (x) { e = ''; } } return String(e || ''); };
+      var factsNow = function(){ return FACTS.map(function(f){ try { return pick1(f); } catch (e) { return ''; } }).filter(Boolean).slice(0, 40); };
       var firstOpen = function(steps, from){ var i = from; while (i < steps.length && steps[i].skip && steps[i].skip()) i++; return i; };
       var guideNow = function(){
-        return Object.keys(GUIDE).filter(function(id){ return !GUIDE[id].avail || GUIDE[id].avail(); }).map(function(id){
+        return Object.keys(GUIDE).filter(availOf).slice(0, 30).map(function(id){
           var st = stepsOf(id), i = firstOpen(st, 0);
-          return { id: id, for: GUIDE[id].for, first_step: i < st.length ? stepText(st[i]) : endText(GUIDE[id]) };
+          return { id: id, for: pick1(GUIDE[id].for), first_step: i < st.length ? stepText(st[i]) : endText(GUIDE[id]) };
         });
       };
+      var screenNow = function(){
+        var out = { phone: phone(), page: PAGE };
+        var add = function(spec){ Object.keys(spec || {}).forEach(function(k){ var s = spec[k], x;
+          try { x = typeof s === 'function' ? s() : s && s.count ? qa(s.count).filter(seen).length : holds(s); } catch (e) { x = null; }
+          if (typeof x === 'number' || typeof x === 'boolean') out[k] = x; else if (typeof x === 'string') out[k] = x.slice(0, 60); }); };
+        add(COMMON.screen); add(OWN.screen);
+        return out;
+      };
+      /* The names this browser knows never go with a question: the reader's own, the person a page is about, a tutor's. */
+      var noNames = function(text){
+        var names = [];
+        var addName = function(n){ String(n || '').split(/[^A-Za-zÀ-ɏ'-]+/).forEach(function(w){ if (w.length >= 3 && !/^(TP|the|and|tutor|trainee)$/i.test(w)) names.push(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); }); };
+        try { addName(localStorage.getItem('chub:tutorName')); } catch (e) {}
+        try { var m = JSON.parse(localStorage.getItem('hub:me') || 'null'); if (m && m.name) addName(m.name); } catch (e) {}
+        try { var vol = JSON.parse(localStorage.getItem('hub:volunteer') || 'null'); if (vol && vol.name) addName(vol.name); } catch (e) {}
+        [].concat(pick1(COMMON.names) || [], pick1(OWN.names) || []).forEach(addName);
+        return names.length ? text.replace(new RegExp('\\b(' + names.join('|') + ')\\b', 'g'), 'this person') : text;
+      };
 
-      /* ---- the button and the one line ------------------------------------------------------------------------ */
+      /* ---- the button, the line and the tip ------------------------------------------------------------------- */
       var css = document.createElement('style');
       css.textContent = ''
-        /* In the bottom bar, just left of Dictate (Ramy, 29 Nov 2026: not floating on top of the notebook pen). The two
-           are the page's "talk to it" controls, so they sit together: Dictate is the outlined one, Help the gold one. */
+        /* In the page's bottom bar where it has one, ahead of the writing aids (Ramy, 29 Nov 2026: not floating on top of
+           the notebook pen). Where a page has no bar, a small pill at the foot, to the left of the pen. */
         + '#hubHelpBtn{position:relative;flex:none;display:inline-flex;gap:7px;align-items:center;white-space:nowrap;background:var(--a-mustard);color:var(--ink);border:2px solid var(--a-mustard);padding:9px 16px;border-radius:20px;font-family:Karla,sans-serif;font-size:0.86rem;font-weight:700;line-height:1.15;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .16s ease,border-color .16s ease,color .16s ease;}'
+        + '#hubHelpBtn.hh-float{position:fixed;z-index:879;box-shadow:0 2px 4px rgba(35,34,32,.1),0 14px 30px -14px rgba(35,34,32,.45);}'
+        + '#hubHelpBtn.hh-float.hh-tuck{transform:translateY(140%);opacity:0;pointer-events:none;}'
         + '#hubHelpBtn:hover{background:var(--a-mustard) !important;color:var(--ink);box-shadow:0 0 0 2px var(--a-forest);}'
         + '#hubHelpBtn:focus-visible{outline:3px solid var(--a-forest);outline-offset:2px;}'
         + '#hubHelpBtn svg{width:17px;height:17px;display:block;flex:none;}'
@@ -227,26 +225,35 @@
         + '#hubHelpBtn[data-state="thinking"],#hubHelpBtn[data-state="thinking"]:hover{background:var(--a-stone) !important;border-color:var(--a-stone);}'
         + '#hubHelpBtn[data-state="speaking"],#hubHelpBtn[data-state="speaking"]:hover{background:var(--a-forest) !important;border-color:var(--a-forest);color:var(--paper);}'
         + '@keyframes hubHelpDot{0%,100%{opacity:1}50%{opacity:.3}}'
-        + '#hubHelp{position:fixed;right:18px;z-index:881;display:flex;justify-content:flex-end;pointer-events:none;font-family:Karla,Helvetica,sans-serif;}'
+        + '#hubHelp{position:fixed;right:18px;z-index:881;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;font-family:Karla,Helvetica,sans-serif;}'
         + '#hubHelpSay{pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--sand-line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.4;box-shadow:0 6px 18px rgba(35,34,32,.14);max-width:360px;min-width:0;}'
         + '#hubHelpSay small{display:block;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--grey);}'
         + '#hubHelpSay button{pointer-events:auto;float:right;border:0;background:none;color:var(--grey);font:inherit;font-size:12.5px;margin-left:8px;padding:0;cursor:pointer;text-decoration:underline;}'
+        /* The tip: written, quiet, under the line. A thin gold edge and small grey words; it goes by itself. */
+        + '#hubHelpTip{pointer-events:auto;background:var(--paper);color:var(--grey);border:1px solid var(--sand-line);border-left:3px solid var(--a-mustard);border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.4;max-width:360px;box-shadow:0 4px 14px rgba(35,34,32,.1);transition:opacity .4s ease;}'
+        + '#hubHelpTip b{color:var(--ink);font-weight:700;margin-right:4px;}'
+        + '#hubHelpTip button{border:0;background:none;color:var(--grey);font:inherit;font-size:12.5px;margin-left:8px;padding:0;cursor:pointer;text-decoration:underline;}'
+        + '#hubHelpTip.hh-going{opacity:0;}'
         + '.hub-help-aim{outline:3px solid var(--a-mustard) !important;outline-offset:3px !important;border-radius:6px;}'
         + '.hub-help-aim.hub-help-pulse{animation:hubHelpAim 1s ease-in-out 3;}'
         + '@keyframes hubHelpAim{50%{outline-offset:8px}}'
-        + '@media (max-width:600px){#hubHelp{left:14px;right:14px;}#hubHelpSay{max-width:none;font-size:13px;}#hubHelpBtn{padding:8px 13px;order:1;}}'
-        + '@media (prefers-reduced-motion:reduce){#hubHelpBtn .dot,.hub-help-aim.hub-help-pulse{animation:none !important;}}'
+        + '@media (max-width:600px){#hubHelp{left:14px;right:14px;align-items:stretch;}#hubHelpSay,#hubHelpTip{max-width:none;font-size:13px;}#hubHelpBtn{padding:8px 13px;order:1;}}'
+        + '@media (prefers-reduced-motion:reduce){#hubHelpBtn .dot,.hub-help-aim.hub-help-pulse{animation:none !important;}#hubHelpTip{transition:none;}}'
         + '@media print{#hubHelp,#hubHelpBtn{display:none !important;}}';
       document.head.appendChild(css);
       var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'hubHelpBtn'; btn.dataset.state = 'idle'; btn.title = 'Ask out loud how to do something on this page';
+      btn.setAttribute('aria-label', 'Help: ask out loud how to do something on this page');
       btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5h-8.5L7 20v-4H4z"/><path d="M9.8 9.3a2.3 2.3 0 1 1 3.4 2c-.7.4-1.1.8-1.1 1.5"/><path d="M12.1 14.6v.01"/></svg><span class="dot" aria-hidden="true"></span><span id="hubHelpLabel">Help</span>';
+      var barOf = function(){ var b = firstSeen('.actionbar'); return b && getComputedStyle(b).position === 'fixed' ? b : null; };
       /* Into the bar, ahead of the writing aids (Typing, then the language and Dictate) so they stay together, and before
-         Print where there are none. On a phone the bar wraps to two rows; Help goes to the second, at the right, beside
-         Print, so the first row (Return, Typing, Dictate) is as it was. Looked at again as the page
-         settles, because the form docks Dictate into the bar itself. */
+         Print where there are none. On a phone a wrapped bar puts Help on its second row, at the right. Looked at again as
+         the page settles, because pages dock Dictate into the bar themselves. */
       var dock = function(){
-        var r = q('.actionbar .rhs') || q('.actionbar'); if (!r) return;
-        var tp = q('#typePill', r), d = q('.dictbar', r), pr = q('#pdfBtn', r);
+        var bar = barOf();
+        if (!bar) { if (!btn.classList.contains('hh-float') || btn.parentNode !== document.body) { btn.classList.add('hh-float'); document.body.appendChild(btn); } return; }
+        btn.classList.remove('hh-float', 'hh-tuck'); btn.style.bottom = btn.style.right = '';
+        var r = q('.rhs', bar) || bar;
+        var tp = q('#typePill', r), d = q('.dictbar', r), pr = q('#pdfBtn', r) || q('.btn-print', r);
         var before = tp && tp.parentNode === r ? tp : d && d.parentNode === r ? d : pr && pr.parentNode === r ? pr : null;
         if (btn.parentNode === r && btn.nextElementSibling === before) return;
         r.insertBefore(btn, before);
@@ -254,20 +261,36 @@
       };
       dock();
       var box = document.createElement('div'); box.id = 'hubHelp';
-      box.innerHTML = '<div id="hubHelpSay" role="status" hidden><button type="button" id="hubHelpEnd">End</button><small id="hubHelpWord">Help</small><span id="hubHelpText"></span></div>';
+      box.innerHTML = '<div id="hubHelpSay" role="status" hidden><button type="button" id="hubHelpEnd">End</button><small id="hubHelpWord">Help</small><span id="hubHelpText"></span></div>'
+        + '<div id="hubHelpTip" hidden><b>Tip</b><span id="hubHelpTipText"></span><button type="button" id="hubHelpTipOk">Got it</button></div>';
       document.body.appendChild(box);
-      var sayBox = q('#hubHelpSay'), sayText = q('#hubHelpText'), sayWord = q('#hubHelpWord'), label = q('#hubHelpLabel');
-      /* What Help says sits just above the bar, clear of the notebook pen beside it. */
+      var sayBox = q('#hubHelpSay'), sayText = q('#hubHelpText'), sayWord = q('#hubHelpWord'), label = q('#hubHelpLabel'), tipBox = q('#hubHelpTip');
+      /* Where the floating pill and the line go: the pill beside the notebook pen (to its left, on the same line), above
+         the page's own fixed bars; the line just above whichever is higher. */
       var place = function(){
         dock();
-        var vh = window.innerHeight, bottom = 16, right = 18, arc = q('.nbk-arc');
+        var vh = window.innerHeight, vw = window.innerWidth, bottom = 16, arc = q('.nbk-arc');
         try {
-          var bar = q('.actionbar'); if (bar && getComputedStyle(bar).position === 'fixed') { var br = bar.getBoundingClientRect(); if (br.height) bottom = Math.max(bottom, vh - br.top + 10); }
-          if (arc && getComputedStyle(arc).display !== 'none' && window.innerWidth > 600) { var ar = arc.getBoundingClientRect(); if (ar.width && ar.left < window.innerWidth) right = Math.max(right, window.innerWidth - ar.left + 10); }
-          else if (arc && getComputedStyle(arc).display !== 'none') { var ab = arc.getBoundingClientRect(); if (ab.height && ab.left < window.innerWidth - 20) bottom = Math.max(bottom, vh - ab.top + 10); }
+          var sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sync-bottom')) || 0;
+          var bar = barOf();
+          if (bar) {
+            var br = bar.getBoundingClientRect(); if (br.height) bottom = Math.max(bottom, vh - br.top + 10);
+            /* and clear of the notebook pen, which sits above the bar: the caption never covers it (30 Nov 2026, phone) */
+            if (arc && getComputedStyle(arc).display !== 'none') { var ar = arc.getBoundingClientRect(); if (ar.height && ar.top < vh - bottom) bottom = Math.max(bottom, vh - ar.top + 8); }
+          }
+          else {
+            var penOn = arc && getComputedStyle(arc).display !== 'none';
+            var pb = penOn ? parseFloat(getComputedStyle(arc).bottom) || 16 : Math.max(16, sb);
+            var pr = penOn ? (parseFloat(getComputedStyle(arc).right) || 18) + arc.offsetWidth + 10 : 18;
+            btn.style.bottom = Math.ceil(pb + (penOn ? (arc.offsetHeight - btn.offsetHeight) / 2 : 0)) + 'px';
+            btn.style.right = Math.ceil(pr) + 'px';
+            btn.classList.toggle('hh-tuck', !!(arc && arc.classList.contains('nbk-tuck')) && btn.dataset.state === 'idle' && sayBox.hidden);
+            var bb = btn.getBoundingClientRect(); if (bb.height) bottom = Math.max(bottom, vh - bb.top + 10);
+            if (penOn) { var ab = arc.getBoundingClientRect(); if (ab.height) bottom = Math.max(bottom, vh - ab.top + 10); }
+          }
         } catch (e) {}
         box.style.bottom = Math.ceil(bottom) + 'px';
-        if (window.innerWidth > 600) box.style.right = Math.ceil(right) + 'px'; else box.style.right = '';
+        box.style.right = vw > 600 ? '18px' : '';
       };
       place(); window.addEventListener('resize', place); setTimeout(place, 700); setTimeout(place, 2600);
       var show = function(state){
@@ -287,19 +310,41 @@
         } catch (e) {}
       };
 
+      /* ---- tips: written only, at most one a page, never the same one twice ---------------------------------- */
+      var TIP_KEY = 'hub:o:helpTips', tipShown = false, tipTimer = null;
+      var tipsSeen = function(){ try { return JSON.parse(localStorage.getItem(TIP_KEY) || '[]') || []; } catch (e) { return []; } };
+      var hideTip = function(){ clearTimeout(tipTimer); tipBox.classList.add('hh-going'); setTimeout(function(){ tipBox.hidden = true; tipBox.classList.remove('hh-going'); place(); }, 400); };
+      var offerTip = function(after){
+        if (tipShown || task || !TIPS.length) return;
+        var had = tipsSeen();
+        var fits = function(t){ if (had.indexOf(t.id) !== -1) return false; if (t.when != null && !holds(t.when)) return false; return true; };
+        var t = TIPS.filter(function(x){ return x.after && x.after === after && fits(x); })[0] || (after === '*' ? null : TIPS.filter(function(x){ return !x.after && fits(x); })[0]);
+        if (!t) return;
+        tipShown = true;
+        q('#hubHelpTipText').textContent = pick1(t.text);
+        tipBox.hidden = false; place();
+        try { had.push(t.id); localStorage.setItem(TIP_KEY, JSON.stringify(had.slice(-200))); } catch (e) {}
+        clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 14000);
+      };
+      q('#hubHelpTipOk').addEventListener('click', hideTip);
+
       /* ---- the service ---------------------------------------------------------------------------------------- */
       var task = null, turn = 0, ready = null, settleTimer = null, settleFor = -1, hearing = false, off = false;
       var history = [];
       var note = function(who, text){ if (text) { history.push({ who: who, text: String(text).slice(0, 300) }); if (history.length > 8) history.shift(); } };
       var leftAfter = function(t, i){ var n = 0; for (var k = i + 1; k < t.steps.length; k++) if (!(t.steps[k].skip && t.steps[k].skip())) n++; return n; };
       var taskView = function(t, i){ return { id: t.id, done: t.steps.slice(0, i).map(stepText), doing: i < t.steps.length ? stepText(t.steps[i]) : null, left: leftAfter(t, i), can_skip: !!(t.steps[i] && t.steps[i].settle), end: i >= t.steps.length ? endText(t) : '' }; };
+      var who4 = WHO;
       var payload = function(event, said){
-        return { pass: pass, screen_name: SCREEN, event: event, said: said || '', task: task ? taskView(task, task.i) : null, screen: screenNow(), guide: guideNow(), facts: factsNow(), history: history };
+        return { pass: pass, screen_name: 'lite:' + PAGE.toLowerCase(), about: ABOUT, who: who4, event: event, said: said || '', task: task ? taskView(task, task.i) : null, screen: screenNow(), guide: guideNow(), facts: factsNow(), history: history };
       };
       var join = function(a, b){ var c = new Uint8Array(a.length + b.length); c.set(a, 0); c.set(b, a.length); return c; };
       /* One call. The answer is a line of JSON (the words), then the voice as raw sound, which is kept as it arrives. */
       var call = function(body){
         var rep = { head: null, chunks: [], ended: false, wake: null };
+        if (window.HubHelpTest && typeof window.HubHelpTest.answer === 'function') {          /* the checks answer for the service */
+          rep.ended = true; rep.head = Promise.resolve(window.HubHelpTest.answer(body)); return rep;
+        }
         var ctl = new AbortController(), timer = setTimeout(function(){ try { ctl.abort(); } catch (e) {} }, 20000);
         var fin = function(){ rep.ended = true; clearTimeout(timer); if (rep.wake) rep.wake(); };
         rep.head = fetch(AT, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: ctl.signal, credentials: 'omit', cache: 'no-store' }).then(function(r){
@@ -326,12 +371,12 @@
       };
       var ask = function(event, said){ return call(payload(event, said)); };
       var lines = {};
-      var line = function(name){ if (!lines[name]) lines[name] = call({ pass: pass, screen_name: SCREEN, event: 'line', line: name }); return lines[name]; };
+      var line = function(name){ if (!lines[name]) lines[name] = call({ pass: pass, screen_name: 'lite:' + PAGE.toLowerCase(), about: ABOUT, who: who4, event: 'line', line: name }); return lines[name]; };
       /* The next line, asked for while they are still doing the current step, so it is ready the moment they finish. */
       var prepare = function(){
         ready = null; if (!task || task.i >= task.steps.length) return;
         var t = task, i = firstOpen(t.steps, t.i + 1), last = i >= t.steps.length;
-        if (last && typeof t.end === 'function') return;                 /* what it says at the end depends on what they do */
+        if (last && typeof GUIDE[t.id].end === 'function') return;         /* what it says at the end depends on what they do */
         if (t.steps[t.i].reload) return;
         var p = payload(last ? 'task_done' : 'step_done'); p.task = taskView(t, i);
         ready = { task: t, i: i, rep: call(p) };
@@ -353,7 +398,7 @@
         return new Promise(function(res){
           stopListening();
           if (sayDone) sayDone(false);
-          if (!rep || !ctx) { res(true); return; }
+          if (!rep || !ctx || !rep.chunks) { res(true); return; }
           var n = ++sayN, i = 0, pending = new Uint8Array(0), at = Math.max(busyUntil, 0), endTimer = null, over = false;
           speaking = true; show('speaking');
           var end = function(ok){
@@ -391,12 +436,12 @@
       };
       var enter = function(t){ var s = t.steps[t.i]; t.snap = s && s.snap ? s.snap() : null; settleFor = -1; clearTimeout(settleTimer); };
       var stepNow = function(rep, head){
-        var t = task, s = t.steps[t.i]; aim(s.aim && s.aim());
+        var t = task, s = t.steps[t.i]; aim(aimOf(s.aim));
         return speakReply(rep, head, stepText(s)).then(function(ok){ if (task === t) { prepare(); if (ok) listen(); } });
       };
       var finish = function(rep, head){
         var t = task; clearTimeout(settleTimer); task = null; ready = null; clearAim();
-        return speakReply(rep, head, endText(t)).then(function(ok){ if (!task) { if (ok) listen(); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); } });
+        return speakReply(rep, head, endText(t)).then(function(ok){ if (!task) { offerTip(t.id); if (ok) listen(); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); } });
       };
       var end = function(){ clearTimeout(settleTimer); task = null; ready = null; clearAim(); stopListening(); sayBox.hidden = true; place(); };
       var lost = function(){
@@ -418,13 +463,13 @@
         });
       };
 
-      /* The page shows a step done. Looked at after anything the tutor does, and twice a second while a walk is open. */
+      /* The page shows a step done. Looked at after anything the person does, and twice a second while a walk is open. */
       var check = function(fromEvent){
         if (dictating() || notebookOpen()) { quiet(); return; }
         if (!task || task.i >= task.steps.length) return;
         var t = task, k = t.i, s = t.steps[k], ok = false;
-        /* Reopen for edits was cancelled: the box has gone and the form is still returned. The walk ends there. */
-        if (s.reload && k > 0 && !dialog() && returned()) { turn++; hush(); end(); caption('It is still returned. Nothing was changed.'); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); return; }
+        /* A step can end its walk: a box closed without doing the thing, say. */
+        if (s.abort) { var why = null; try { why = s.abort(); } catch (e) { why = null; } if (why) { turn++; hush(); end(); caption(String(why)); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); return; } }
         try { ok = !!s.ok(t.snap); } catch (e) { ok = false; }
         if (!ok) { if (settleFor === k) { clearTimeout(settleTimer); settleFor = -1; } return; }      /* undone before it settled */
         var go = function(){
@@ -439,7 +484,7 @@
         else if (settleFor !== k) { settleFor = k; clearTimeout(settleTimer); settleTimer = setTimeout(go, 250); }
       };
       var checkSoon = null;
-      ['input', 'click', 'change', 'focusin', 'keyup'].forEach(function(type){
+      ['input', 'click', 'change', 'focusin', 'keyup', 'toggle'].forEach(function(type){
         document.addEventListener(type, function(e){ if (e.target && e.target.closest && e.target.closest('#hubHelp, #hubHelpBtn')) return; clearTimeout(checkSoon); checkSoon = setTimeout(function(){ check(true); }, 120); }, true);
       });
       setInterval(function(){
@@ -447,16 +492,16 @@
         /* Left on by accident: a minute with no question answered, or three with a walk open and no step done, and it turns itself off. */
         if (voice && !speaking && btn.dataset.state !== 'thinking' && Date.now() - lastActive > (task ? WALK_QUIET : QUIET)) { voice = false; turn++; hush(); end(); }
       }, 500);
-      /* Dictate or a notebook voice note has the microphone: Help says nothing and hears nothing until it is pressed again. */
+      /* Dictate or a voice note has the microphone: Help says nothing and hears nothing until it is pressed again. */
       var quiet = function(){
         if (!voice && !speaking && !task) return;
-        var wasDictate = !!(task && task.id === 'dictate');
+        var wasDictate = dictating();
         turn++; hush(); voice = false; end();
         caption(wasDictate ? 'Dictation is on. I have stopped listening. Press Help when you want me again.' : 'I have stopped listening while you record. Press Help when you want me again.');
         setTimeout(function(){ if (!task && !speaking && !voice) caption(''); }, 7000);
       };
 
-      /* The tutor said something. */
+      /* Something was said. */
       var heard = function(text){
         text = noNames((text || '').trim()); if (!text) return;
         if (task && task.i >= task.steps.length) { task = null; ready = null; clearAim(); }
@@ -474,10 +519,10 @@
           if (intent === 'none' || (intent === 'ack' && !j.say)) { show('idle'); listen(); return; }
           lastActive = Date.now();
           if (intent === 'stop') { end(); return speakReply(rep, j).then(function(){ if (!task) { sayBox.hidden = true; place(); } }); }
-          if (intent === 'start' && typeof j.task === 'string' && Object.prototype.hasOwnProperty.call(GUIDE, j.task) && (!GUIDE[j.task].avail || GUIDE[j.task].avail())) {
-            var g = GUIDE[j.task], steps = stepsOf(j.task), i = firstOpen(steps, 0);
+          if (intent === 'start' && typeof j.task === 'string' && Object.prototype.hasOwnProperty.call(GUIDE, j.task) && availOf(j.task)) {
+            var steps = stepsOf(j.task), i = firstOpen(steps, 0);
             clearAim(); ready = null;
-            task = { id: j.task, steps: steps, i: i, end: steps === reopenSteps ? GUIDE.reopen.end : g.end, snap: null };
+            task = { id: j.task, steps: steps, i: i, end: GUIDE[j.task].end, snap: null };
             if (i >= steps.length) return finish(rep, j);
             enter(task);
             return stepNow(rep, j);
@@ -487,25 +532,26 @@
             return speakReply(rep, j).then(function(){ if (my !== turn || task !== t) return; return advance(t, my); });
           }
           if (task && (intent === 'where' || intent === 'repeat' || intent === 'next')) {
-            var s = task.steps[task.i], t2 = task; aim(s.aim && s.aim(), intent !== 'repeat');
+            var s = task.steps[task.i], t2 = task; aim(aimOf(s.aim), intent !== 'repeat');
             return speakReply(rep, j, stepText(s)).then(function(ok){ if (ok && task === t2) listen(); });
           }
           /* An answer, or anything else: say it, and keep any walk open. */
           var t3 = task;
           return speakReply(rep, j).then(function(ok){
             if (task && task === t3) { if (ok) listen(); }
-            else if (!task) { if (ok) listen(); setTimeout(function(){ if (!task && !speaking) caption(''); }, 7000); }
+            else if (!task) { if (intent === 'answer') offerTip('*'); if (ok) listen(); setTimeout(function(){ if (!task && !speaking) caption(''); }, 7000); }
           });
         }).catch(function(){ if (my === turn) { show('idle'); listen(); } });
       };
 
       /* ---- voice in. Once Help is pressed it stays on until it is pressed again (Ramy, 29 Nov 2026), so a
-              conversation carries on. A minute with nothing said and no walk open, and it turns itself off. */
+              conversation carries on. A minute with nothing asked and no walk open, and it turns itself off. */
       var rec = null, wantListen = false, voice = false, QUIET = 60000, WALK_QUIET = 180000;
       var listen = function(){
         if (speaking || !voice || dictating() || notebookOpen()) return;
         wantListen = true;
         if (rec) return;
+        if (window.HubHelpTest) { show('listening'); return; }                    /* the checks speak through HubHelp.heard */
         var r = new SR(), err = ''; rec = r; r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
         r.onspeechstart = function(){ hearing = true; };          /* a voice in the room is not a question: only an answer or a step done keeps Help on */
         r.onresult = function(e){
@@ -543,7 +589,7 @@
       btn.addEventListener('mousedown', function(e){ e.preventDefault(); });        /* the cursor stays in the box being written */
       btn.addEventListener('click', function(){
         if (dictating()) { caption('Press Stop dictating first, then press Help.'); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); return; }
-        if (rec) { voice = false; stopListening(); if (!task) caption(''); return; }       /* listening: turn the microphone off */
+        if (rec || (window.HubHelpTest && btn.dataset.state === 'listening')) { voice = false; stopListening(); if (!task) caption(''); return; }       /* listening: turn the microphone off */
         try { if (!ctx) ctx = new AC(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { ctx = null; }
         off = false; voice = true; lastActive = Date.now(); turn++; hush();          /* idle or speaking: stop talking and listen */
         /* The first press says what it is for; after that it just listens. If nothing is said for a few seconds
@@ -552,14 +598,26 @@
         listen(); nudgeSoon();
       });
       q('#hubHelpEnd').addEventListener('click', function(){ turn++; hush(); voice = false; end(); });
-      /* Reopen for edits reloads the page in the middle of its walk. One line says where things stand afterwards. */
-      window.addEventListener('pagehide', function(){ try { if (task && task.steps[task.i] && task.steps[task.i].reload) window.sessionStorage.setItem('hub:o:helpAfter', String(Date.now())); } catch (e) {} });
+      /* A step that reloads the page ends the walk there. One written line says where things stand afterwards. */
+      var AFTER_KEY = 'hub:o:helpAfter';
+      window.addEventListener('pagehide', function(){ try { var s = task && task.steps[task.i]; if (s && s.reload) window.sessionStorage.setItem(AFTER_KEY, JSON.stringify({ at: Date.now(), page: PAGE, text: typeof s.reload === 'string' ? s.reload : '' })); } catch (e) {} });
       try {
-        var after = Number(window.sessionStorage.getItem('hub:o:helpAfter') || 0); window.sessionStorage.removeItem('hub:o:helpAfter');
-        if (after && Date.now() - after < 30000 && !returned()) { caption('The form is open again. Make your change, then press Return. Press Help if you want me.'); setTimeout(function(){ if (!task && !speaking && !voice) caption(''); }, 9000); }
+        var after = JSON.parse(window.sessionStorage.getItem(AFTER_KEY) || 'null'); window.sessionStorage.removeItem(AFTER_KEY);
+        if (after && after.text && after.page === PAGE && Date.now() - after.at < 30000) { caption(after.text); setTimeout(function(){ if (!task && !speaking && !voice) caption(''); }, 9000); }
       } catch (e) {}
-      /* For the checks that walk this page: what Help is doing, and a way to say something to it without a microphone. */
-      window.HubHelp = { heard: heard, state: function(){ return { on: voice, button: btn.dataset.state, task: task ? { id: task.id, i: task.i, n: task.steps.length } : null, said: sayBox.hidden ? null : sayText.textContent, aim: (function(){ var a = q('.hub-help-aim'); return a ? (a.id || a.className) : null; })() }; } };
+      /* For the checks that walk each page: what Help is doing, its guide, and a way to speak to it without a microphone. */
+      window.HubHelp = {
+        heard: heard,
+        state: function(){ return { on: voice, button: btn.dataset.state, task: task ? { id: task.id, i: task.i, n: task.steps.length } : null, said: sayBox.hidden ? null : sayText.textContent, tip: tipBox.hidden ? null : q('#hubHelpTipText').textContent, aim: (function(){ var a = q('.hub-help-aim'); return a ? (a.id || a.className) : null; })() }; },
+        guide: function(){ return guideNow(); }, screen: function(){ return screenNow(); }, facts: function(){ return factsNow(); },
+        page: PAGE, who: WHO, about: ABOUT,
+        payload: function(event, said){ var x = payload(event, said); delete x.pass; return x; },
+        steps: function(id){ return GUIDE[id] ? stepsOf(id).map(function(s){ var el = aimOf(s.aim); return { kind: s.kind, text: stepText(s), aim: typeof s.aim === 'string' ? s.aim : (s.aim ? 'fn' : null), found: !!el, shown: seen(el), skip: !!(s.skip && s.skip()), settle: !!s.settle, reload: !!s.reload }; }) : null; },
+        avail: function(id){ return GUIDE[id] ? availOf(id) : null; },
+        ids: function(){ return Object.keys(GUIDE); },
+        tips: function(){ return TIPS.map(function(t){ return { id: t.id, after: t.after || null, text: pick1(t.text) }; }); }
+      };
+      try { document.dispatchEvent(new Event('hub:help')); } catch (e) {}
     }
   } catch (e) {}
 })();

@@ -1,0 +1,155 @@
+/* Help on Getting to know you (31_getting_to_know_you.html), 30 Nov 2026. The course's first meeting with the volunteer
+ * students, unassessed. Course admin sets its format: three activities (a trainee is offered three for the level they
+ * teach and picks one: Pick this one, Take it back), a Focus on the Learner student interview, or both (two chips,
+ * Student interview and Activities). The interview: choose a student (a pill: Yours, Free, To share, Taken), record
+ * the chat (Record, Stop recording, Save the recording, or Add a recording from a file; Make a transcript; Delete),
+ * write the answers under the eight questions, and the grammar and pronunciation problems heard, one per bullet. It
+ * all saves as it is typed and goes to the trainee's TP group and the tutors. A tutor's link opens the interview pool
+ * (?view=pool, the default) or the bank of activities with who picked what (?view=bank, from TP points). The
+ * assessor's link reads the same, read only. */
+HubHelpGuides.add('31_getting_to_know_you', function(h){
+  var q = h.q, qa = h.qa, val = h.val;
+  var ivOn = function(){ return !!q('.iv-stus'); };
+  var who = function(){ var b = q('.iv-now b'); return b ? (b.textContent || '').trim() : ''; };
+  var viewNow = function(){ var c = q('.fmt .chip.on'); return c ? c.dataset.view : ivOn() ? 'interview' : q('.act') ? 'activities' : q('.iv-box') ? 'pool' : 'none'; };
+  var bandNow = function(){ var c = q('[data-band].on'); return c ? c.dataset.band : ''; };
+  var picked = function(){ return !!q('.act.chosen'); };
+  var note = function(re){ return qa('#app > p.note').some(function(p){ return re.test(p.textContent || ''); }); };
+  var recState = function(){ return q('#recStop') ? 'recording' : q('#recBusy') ? 'getting it ready' : q('#recSave, #recRefit') ? 'recorded, not saved yet' : q('#recStart') ? 'ready to record' : q('#recBox') ? 'not possible' : 'no student chosen'; };
+  var back = { for: 'Leave this page and go back (home, return, exit).', avail: { any: [{ shown: '#back' }, { shown: '#hubAkBack' }] }, steps: [
+    { text: function(){ return h.firstSeen('#hubAkBack') ? 'Press Back to the assessor pack, the green button at the top left.' : 'Press Back, at the top left.'; }, aim: '#hubAkBack, #back', done: { click: '#hubAkBack, #back' } }
+  ], end: 'Help is on the next page too.' };
+  var pill = '.iv-stus .stu.s-yours:not([disabled]), .iv-stus .stu.s-free, .iv-stus .stu.s-join';
+  var chooseFirst = { text: 'First tap your student, under Choose your student: one marked Yours, or one marked Free.', aim: pill,
+    done: function(){ return !!who() || !!q('.iv-msg'); }, skip: function(){ return !!who(); } };
+  var canChoose = function(){ return ivOn() && !who() && !!q(pill); };
+  var noRec = function(){ return who() && !q('#recStart, #recStop, #recSave, #recRefit, #recBusy') ? 'This interview cannot be recorded here. The Record your chat box says why, or recording is switched off on this course.' : null; };
+  var switchView = { for: 'Switch between the student interview and the activities.', avail: { exists: '.fmt [data-view]' }, steps: [
+    { text: 'Press Student interview or Activities, under the title.', aim: '.fmt [data-view]:not(.on)', snap: viewNow, ok: function(s){ return viewNow() !== s; } }
+  ], end: function(){ return viewNow() === 'interview' ? 'The student interview is showing.' : 'The activities are showing.'; } };
+  var level = { for: 'Choose the level of the students (beginner and elementary, or pre-intermediate and above).', avail: { exists: '[data-band]' }, steps: [
+    { text: 'Press the level, under the title: Beginner and elementary, or Pre-intermediate and above.', aim: '[data-band]:not(.on)', snap: bandNow, ok: function(s){ var b = bandNow(); return !!b && b !== s; } }
+  ], end: 'The activities for that level are showing.' };
+
+  /* ---- the trainee: the activities --------------------------------------------------------------------------- */
+  var tGuide = {
+    pick: { for: 'Pick a getting-to-know-you activity (choose one of the three).', avail: { exists: '[data-pick], [data-band]:not(.on)' }, steps: [
+      { text: 'Press the level of your students, under the title: Beginner and elementary, or Pre-intermediate and above.', aim: '[data-band]', done: { exists: '[data-pick], .act.chosen' }, skip: { exists: '.act' } },
+      { text: 'Read the three, then press Pick this one under the one you want.', aim: '[data-pick]:not([disabled])',
+        done: function(){ return picked() || note(/^Not picked|missing/); } }
+    ], end: function(){ return picked() ? 'Picked. Your tutor and your group see it on the shelf. You can change it until day one.' : 'It was not picked. The line above the activities says why.'; } },
+    take_back: { for: 'Change my pick: take it back and choose another (unpick, swap).', avail: { exists: '[data-unpick]' }, steps: [
+      { text: 'Press Take it back, under your pick.', aim: '[data-unpick]', done: function(){ return !picked() || note(/^Not taken back/); } }
+    ], end: function(){ return picked() ? 'It is still your pick. The line above the activities says why.' : 'Taken back. Pick again: each of the three has Pick this one.'; } },
+    read_steps: { for: 'Read the steps of an activity I did not pick (unfold it).', avail: { exists: '.gk-peek' }, steps: [
+      { text: 'Press Read the steps, on another activity.', aim: '.gk-peek', snap: function(){ return qa('.act.gk-open').length; }, ok: function(s){ return qa('.act.gk-open').length !== s; } }
+    ], end: 'Its steps are open. Fold it away closes them.' },
+    level: level, switch_view: switchView,
+
+    /* ---- the trainee: the interview --------------------------------------------------------------------------- */
+    choose_student: { for: 'Choose a student to interview (pick a volunteer student, claim one).', avail: { exists: '.iv-stus .stu:not([disabled]):not(.s-yours)' }, steps: [
+      { text: 'Tap a student marked Free, under Choose your student.', aim: '.iv-stus .stu.s-free, .iv-stus .stu.s-join', snap: who, ok: function(s){ var w = who(); return (!!w && w !== s) || !!q('.iv-msg'); } }
+    ], end: function(){ return q('.iv-msg') ? 'That did not go. The line under Choose your student says why.' : 'They are yours now: nobody else can choose them.'; } },
+    let_go: { for: 'Let go of my student, to choose another (give them back, change student).', avail: { exists: '#ivLetGo' }, steps: [
+      { text: 'Press Let go, beside You are interviewing.', aim: '#ivLetGo', done: function(){ return !q('#ivLetGo') || !!q('.iv-msg'); } }
+    ], end: function(){ return q('#ivLetGo') ? 'They are still yours. The line under Choose your student says why.' : 'Let go. Tap another free student.'; } },
+    record: { for: 'Record the interview with the student (record the chat, audio).', avail: function(){ return !!q('#recStart, #recStop, #recSave') || canChoose(); }, steps: [
+      chooseFirst,
+      { abort: noRec, text: 'Ask the student if you may record. Then press Record, under Record your chat.', aim: '#recStart', done: { any: [{ exists: '#recStop' }, { exists: '#recSave' }, { text: '#recMsg', has: 'microphone' }, { text: '#recMsg', has: 'cannot record' }] }, skip: { exists: '#recStop, #recSave, #recRefit' } },
+      { text: 'Press Stop recording when the chat is over. It stops by itself at ten minutes.', aim: '#recStop', done: { not: { exists: '#recStop' } }, skip: { not: { exists: '#recStop' } } },
+      { text: 'Press Save the recording. It goes to your TP group and your tutors. Discard throws it away.', aim: '#recSave', skip: { not: { exists: '#recSave, #recBusy' } },
+        done: function(){ var m = ((q('#recMsg') || {}).textContent || '').trim(); return /^(Saved|Not saved|This recording is)/.test(m) || !!q('#recRefit') || (!q('#recSave') && !q('#recBusy')); } }
+    ], end: function(){ var m = ((q('#recMsg') || {}).textContent || '').trim(); return /^Saved/.test(m) ? m : m ? m : 'Nothing was recorded.'; } },
+    add_file: { for: 'Add a recording made on a phone, from a file (upload the audio, Voice Memos).', avail: function(){ return !!q('#recPick') || canChoose(); }, steps: [
+      chooseFirst,
+      { abort: noRec, text: 'Press Add a recording from a file, under the Record button, and choose the file.', aim: '#recPick', done: { click: '#recPick' } }
+    ], end: 'Once it is ready, press Save the recording.' },
+    transcript: { for: 'Make a transcript of a recording (write it out, turn it into text).', avail: { exists: '[data-tx]:not([disabled])' }, steps: [
+      { text: function(){ var b = q('[data-tx]:not([disabled])'); return 'Press ' + (b ? (b.textContent || '').trim() : 'Make a transcript') + ', beside the recording. Keep the page open; a long chat takes a few minutes.'; }, aim: '[data-tx]:not([disabled])', done: { click: '[data-tx]' } }
+    ], end: 'The line under the recording says how it is going. Correct the transcript against the recording when it comes.' },
+    delete_recording: { for: 'Delete a recording (remove it, throw it away).', avail: { exists: '[data-delrec]' }, steps: [
+      { text: 'Press Delete, beside the recording.', aim: '[data-delrec]', done: { shown: '.confirm-overlay' } },
+      { text: 'The box asks first: the recording and its transcript are removed for good. Press Delete to remove it, or Cancel to keep it.', aim: '.confirm-overlay .confirm-action', done: { hidden: '.confirm-overlay' }, skip: { not: { shown: '.confirm-overlay' } } }
+    ], end: function(){ return /Deleted/.test((q('#recMsg') || {}).textContent || '') ? 'It is deleted.' : 'Nothing was deleted.'; } },
+    answers: { for: 'Write down what the student said, under the interview questions (the answers).', avail: function(){ return !!q('textarea[data-q]') || canChoose(); }, steps: [
+      chooseFirst,
+      { text: 'Click the box under a question.', aim: 'textarea[data-q]', done: { focus: 'textarea[data-q]' }, skip: { focus: 'textarea[data-q]' } },
+      { text: 'Write what they said, in their own words.', aim: function(){ var a = h.active(); return a && a.matches && a.matches('textarea[data-q]') ? a : q('textarea[data-q]'); }, done: { typed: 'textarea[data-q]', min: 6 }, settle: true }
+    ], end: 'It saves by itself. Saved shows beside the heading.' },
+    heard: { for: 'Note the grammar or pronunciation problems I heard (mistakes, errors, What you heard).', avail: function(){ return !!q('#hvG') || canChoose(); }, steps: [
+      chooseFirst,
+      { text: 'Click the Grammar box, or the Pronunciation box, under What you heard.', aim: '#hvG', done: { focus: 'textarea.hv' }, skip: { focus: 'textarea.hv' } },
+      { text: 'Write one mistake, in the student\'s own words. Press Enter for the next one.', aim: function(){ var a = h.active(); return a && a.matches && a.matches('textarea.hv') ? a : q('#hvG'); }, done: { typed: 'textarea.hv', min: 6 }, settle: true }
+    ], end: 'It saves by itself and goes to your TP group\'s pool.' },
+    switch_student: { for: 'Switch to my other student.', avail: { exists: '.iv-now [data-stu]' }, steps: [
+      { text: 'Press Switch to, beside You are interviewing.', aim: '.iv-now [data-stu]', snap: who, ok: function(s){ return who() !== s; } }
+    ], end: 'That interview is open.' },
+    back: back
+  };
+  var tFacts = [
+    function(){ var v = viewNow(); return v === 'interview' ? 'This course runs its getting to know you as a student interview, for Focus on the Learner.' : 'Getting to know you is one short activity with your students, after the demonstration lesson. It is unassessed, with no tutor in the room.'; },
+    function(){ return q('.fmt') ? 'This course has both: Student interview and Activities, under the title, switch between them.' : ''; },
+    'The activities: you are offered three for the level you teach. Read them and pick one. That is all you need to do before day one.',
+    function(){ return picked() ? 'You have picked. Your tutor and your group see it on the shelf. Take it back, under your pick, to choose again.' : q('[data-pick]') ? 'You have not picked yet. You can change your pick until day one.' : ''; },
+    'Your three are your own: two trainees in a group rarely get the same three.',
+    function(){ return !ivOn() && !q('.fmt') ? 'This course runs getting to know you as activities, so there is no student interview on this page.' : ''; },
+    'The student interview has four steps: choose a student, record the chat, ask and write, and note what you heard. On a course with recording switched off there are three. The strip at the top shows where you are.',
+    'Each student is a pill that says Yours, Free, Share with a classmate, or Taken. One student each to begin with; when every student is taken, two of you can share one.',
+    'Once an interview is started, the student stays yours, and you can choose another as well.',
+    'The students are the ones on the register. If yours is not there, ask your tutor to add them.',
+    'Your answers, recordings and transcripts are shared with your TP group and your tutors: Part A of Focus on the Learner is about the whole group.',
+    'What you write saves by itself as you type. Saved shows beside the heading.',
+    'A recording is ten minutes at most, and stops by itself at ten. It is not kept until Save the recording is pressed.',
+    'A recording made on a phone can be added with Add a recording from a file. On an iPhone, in Voice Memos: Share, then Save to Files.',
+    'Make a transcript is a computer\'s first try and may tidy mistakes. Listen, and correct it so it says exactly what the student said.',
+    'What you heard: one mistake per bullet, in the student\'s own words. Those notes are evidence for your Focus on the Learner assignment.',
+    'The pool, at the bottom, is what everyone in your TP group heard. Each group sees only its own.',
+    'Back, at the top left, goes to your home page.'
+  ];
+  var tTips = [
+    { id: 'gk-t-exact', when: { exists: 'textarea.hv' }, text: 'Write the student\'s exact words: a real sentence is evidence, a summary is not.' },
+    { id: 'gk-t-phone', when: { exists: '#recPick' }, text: 'A phone on the table between you records well. Add a recording from a file brings it in afterward.' },
+    { id: 'gk-t-ipa', when: { exists: '#hvP' }, text: 'In the Pronunciation box, type / and carry on typing: Lite offers the phonemic symbols as you go.' },
+    { id: 'gk-t-change', after: 'pick', text: 'You can take your pick back and choose another until day one.' },
+    { id: 'gk-t-enter', after: 'heard', text: 'Enter starts the next bullet, so each mistake stays on its own line.' }
+  ];
+
+  /* ---- staff ------------------------------------------------------------------------------------------------- */
+  var staffGuide = {
+    level: level, switch_view: switchView,
+    who_picked: { for: 'See which activity each trainee picked (who picked what).', avail: { exists: 'details.iv-box > summary' }, steps: [
+      { text: 'Press Who picked what, above the activities.', aim: 'details.iv-box > summary', done: { open: 'details.iv-box' }, skip: { open: 'details.iv-box' } }
+    ], end: 'Each trainee is listed with their pick, by group.' },
+    listen: { for: 'Listen to a recording in the pool or in the interviews.', avail: { exists: '[data-play]' }, steps: [
+      { text: 'Press Listen, beside the recording.', aim: '[data-play]', done: { click: '[data-play]' } }
+    ], end: 'It plays under the button.' },
+    back: back
+  };
+  var staffFacts = function(role){ return [
+    function(){ var v = viewNow(); return v === 'pool' ? 'This is the interview pool: what the trainees heard in their student interviews, by TP group, with who heard it.' : v === 'interview' ? 'This is the student interview as the tutors see it: who interviewed whom, the pool, and the eight questions.' : 'This is the bank of getting-to-know-you activities, for the trainees\' first meeting with the students.'; },
+    'Each TP group sees only its own pool. The tutors see them all.',
+    'Each trainee\'s own interview is in their portfolio.',
+    'The format is set on Course admin, in Getting to know the students: An activity, An interview, or Either: the trainee chooses.',
+    'With the activities, each trainee is offered three for the level they teach and picks one. The pick lands on their portfolio and on the shelf.',
+    'Who picked what, above the activities, lists each trainee\'s pick by group. Trainees never see it.',
+    'The level buttons show the activities for each level: Beginner and elementary, or Pre-intermediate and above.',
+    'The bank of activities opens from TP points. This page opened on its own shows the interview pool.',
+    function(){ return q('.act') ? '' : 'Who picked which activity is on the bank of activities, in Who picked what. It opens from TP points.'; },
+    'Listen, beside a recording in the pool or in the interviews, plays it.',
+    role === 'assessor' ? 'Nothing on this page can be changed by the assessor.' : 'The trainees pick and interview on their own links. A tutor reads here and changes nothing.',
+    role === 'assessor' ? 'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.' : /view=bank/.test(location.search) ? 'Back, at the top left, goes to TP points.' : 'Back, at the top left, goes to the tutor dashboard.'
+  ]; };
+  var staffTips = function(p){ return [
+    { id: p + '-bank', when: { exists: '.act' }, text: 'Who picked what, folded above the activities, is the quick check before the first afternoon.' },
+    { id: p + '-pool', when: { exists: '.iv-box' }, text: 'The pool is grouped by TP group, so each group\'s evidence for Part A is in one place.' },
+    { id: p + '-port', text: 'Each trainee\'s own interview, with recordings and transcripts, is in their portfolio.' }
+  ]; };
+  var screen = { view: viewNow, level: bandNow, picked: picked, activities_shown: { count: '.act' }, student_chosen: function(){ return !!who(); },
+    students_free: { count: '.iv-stus .stu.s-free' }, recording: recState, recordings_saved: { count: '.iv-rec' }, interviews_so_far: { count: '.iv-sofar li' }, pool_items: function(){ var n = q('#ivPoolN'); return n ? +(n.textContent || 0) : 0; } };
+  var names = function(){ return [who()].concat(qa('.iv-stus .stu b, .iv-now [data-stu], #ivLetGo, .iv-tutor td, details.iv-box span').map(function(e){ return (e.textContent || '').replace(/^(Switch to|Let go of)\s+/, ''); })); };
+  return {
+    trainee: { about: 'the "Getting to know you" page: the trainee picks one short activity for their first meeting with the students, or interviews a student for Focus on the Learner, recording the chat and writing what they heard', guide: tGuide, facts: tFacts, tips: tTips, screen: screen, names: names },
+    tutor: { about: 'the tutors\' side of "Getting to know you": the interview pool from the trainees\' student interviews, or the bank of activities with who picked what', guide: staffGuide, facts: staffFacts('tutor'), tips: staffTips('gk-tu'), screen: screen, names: names },
+    assessor: { about: 'the "Getting to know you" page as the tutors see it: the interview pool from the trainees\' student interviews, or the bank of activities', guide: staffGuide, facts: staffFacts('assessor'), tips: staffTips('gk-a'), screen: screen, names: names }
+  };
+});
