@@ -46,6 +46,11 @@
        question, and Help answers out loud and in writing exactly as it does to a spoken one. Safari is still asked to
        listen where it says it can; if it refuses, the box is already there. */
     var TYPE = !SR || WEBKIT;
+    /* HELD BACK IN SAFARI (30 Nov 2026, the same evening). Lite's pages stopped opening in Ramy's Safari: they kept
+       loading and nothing drew, in a private window too, while a Lite page that loads none of these scripts opened.
+       Help running in Safari was the one Safari change that day, so it is held back there, as it was before, while
+       the cause is found. Chrome and Edge are unchanged. */
+    if (WEBKIT) return;
 
     var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html?$/, '') || 'index';
     if (!/^[A-Za-z0-9_-]{1,48}$/.test(PAGE)) return;
@@ -89,7 +94,9 @@
           if (H.isTutor && H.isTutor()) return 'tutor';
         }
       } catch (e) { return null; }
-      return PAGE === '14_owner' || PAGE === 'help-on' ? 'tutor' : null;
+      /* the Ask page holds no key of its own (hub-store.js leaves its code alone): its reader is someone at a
+         presentation, a teacher or a trainer, so Help speaks to them as it does to a tutor */
+      return PAGE === '14_owner' || PAGE === 'help-on' || PAGE === 'ask' ? 'tutor' : null;
     }
     function start(){
       if (started) return;

@@ -18,7 +18,13 @@
 } catch (e) {} })();
 window.HubStore = (function(){
   var URL = 'https://script.google.com/macros/s/AKfycbz5ESCtTg6kIDNCf7ynt1fB0tOSVusgOUiMub9-wEZunwQ2uTw2wzz1vmbHxzbvpG-eyA/exec';
-  var params = new URLSearchParams(location.search);
+  /* THE ASK PAGE'S k IS NOT A KEY (30 Nov 2026). ask.html?c=<course>&k=<code> carries the course's ask code, which this
+     file took for a tutor key: it was kept in the browser as one, and the trainee's, student's or tutor's own link there
+     was forgotten. Anyone who opened a presenter's question link on their own laptop or phone lost Lite in that browser
+     until they opened their own link again, and Help on the Ask page took every reader for a tutor. The Ask page reads its
+     own address; nothing in it is kept here. */
+  var ROOM = /(^|\/)ask(\.html)?$/.test(location.pathname);
+  var params = new URLSearchParams(ROOM ? '' : location.search);
   // The last link opened wins: a browser that once held a tutor or assessor
   // key would otherwise open a trainee's link as that tutor or assessor
   // (found on the 20 Sep 2026 trainee walk -- a leftover assessor key made a
