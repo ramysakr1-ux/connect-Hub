@@ -324,6 +324,10 @@ function volAccess_(reg, st, today) {
   var man = String(st.access || '');
   if (man === 'off') return { state: 'off', why: 'tutor' };
   if (man === 'open') return { state: 'open' };
+  /* IN THE ROOM TODAY IS OPEN TODAY (v327, 30 Nov 2026). The days counted below stop at yesterday, so a student marked
+     present this afternoon after four missed days stayed paused until tomorrow and went home without the materials
+     (Ramy: "she's here today, but she can't see"). A mark for today opens the page at once. */
+  if (volHere_(st, today)) return { state: 'open' };
   var lv = String(st.level || ''), from = String(st.added || st.invited || '').slice(0, 10), days = {};
   (reg.students || []).forEach(function (s) {
     if (!s || String(s.level || '') !== lv) return;
@@ -1893,7 +1897,7 @@ case 'inbox': {
          volunteer's link as "<courseId>-<random>", and the browser has no
          other way to learn which course it is on (30 Sep 2026). Not a secret
          -- the key already proves the course; the random half is the secret. */
-      var boot = { course: { id: course.id, settings: settingsFor_(course, courseRead_(course.id, 'settings'), reader, me), wording: courseRead_(course.id, 'wording'), observations: courseRead_(course.id, 'observations'), stream: streamFor_(course, courseRead_(course.id, 'stream'), tutor, me), grid: gridFor_(course, courseRead_(course.id, 'grid'), reader, me), timetable: timetableFor_(courseRead_(course.id, 'timetable'), tutor), tppoints: tpPointsFor_(courseRead_(course.id, 'tppoints'), reader, me), volunteers: reader ? withoutVolunteerEmails_(courseRead_(course.id, 'volunteers'), assessor) : null, shared: sharedFor_(course.id, tutor || assessor), folpool: vol ? null : folPoolFor_(courseRead_(course.id, 'folpool') || {}, tutor || assessor, course.id, me), folprofiles: vol ? null : folProfilesFor_(courseRead_(course.id, 'folprofiles') || {}, tutor || assessor, course.id, me), volunteerNames: (me && !tutor && !assessor && !vol) ? volunteerNamesFor_(course.id, me) : null, coming: comingFor_(course.id), guidance: reader ? guidanceFor_(course.id) : null } };
+      var boot = { course: { id: course.id, settings: settingsFor_(course, courseRead_(course.id, 'settings'), reader, me), wording: courseRead_(course.id, 'wording'), observations: courseRead_(course.id, 'observations'), stream: streamFor_(course, courseRead_(course.id, 'stream'), tutor, me), grid: gridFor_(course, courseRead_(course.id, 'grid'), reader, me), timetable: timetableFor_(courseRead_(course.id, 'timetable'), tutor), tppoints: tpPointsFor_(courseRead_(course.id, 'tppoints'), reader, me), volunteers: reader ? withoutVolunteerEmails_(courseRead_(course.id, 'volunteers'), assessor) : null, shared: sharedFor_(course.id, tutor || assessor, me), folpool: vol ? null : folPoolFor_(courseRead_(course.id, 'folpool') || {}, tutor || assessor, course.id, me), folprofiles: vol ? null : folProfilesFor_(courseRead_(course.id, 'folprofiles') || {}, tutor || assessor, course.id, me), volunteerNames: (me && !tutor && !assessor && !vol) ? volunteerNamesFor_(course.id, me) : null, coming: comingFor_(course.id), guidance: reader ? guidanceFor_(course.id) : null } };
       if (tutor) boot.course.courseFeedback = courseFeedbackFor_(course.id);
       /* v205: the versions of the three records a page writes whole, so its next write can say which one it started from */
       if (tutor) boot.course.revs = courseRead_(course.id, 'revs') || {};
@@ -2070,7 +2074,7 @@ case 'inbox': {
     // ---- course-level, readable by all on the course, written by tutors ----
     case 'course': {
       if (!course) throw new Error('This link is not on a course');
-      var cres = { settings: settingsFor_(course, courseRead_(course.id, 'settings'), reader, me), wording: courseRead_(course.id, 'wording'), observations: courseRead_(course.id, 'observations'), stream: streamFor_(course, courseRead_(course.id, 'stream'), tutor, me), grid: gridFor_(course, courseRead_(course.id, 'grid'), reader, me), timetable: timetableFor_(courseRead_(course.id, 'timetable'), tutor), tppoints: tpPointsFor_(courseRead_(course.id, 'tppoints'), reader, me), volunteers: reader ? withoutVolunteerEmails_(courseRead_(course.id, 'volunteers'), assessor) : null, shared: sharedFor_(course.id, tutor || assessor), folpool: vol ? null : folPoolFor_(courseRead_(course.id, 'folpool') || {}, tutor || assessor, course.id, me), folprofiles: vol ? null : folProfilesFor_(courseRead_(course.id, 'folprofiles') || {}, tutor || assessor, course.id, me), volunteerNames: (me && !tutor && !assessor && !vol) ? volunteerNamesFor_(course.id) : null };
+      var cres = { settings: settingsFor_(course, courseRead_(course.id, 'settings'), reader, me), wording: courseRead_(course.id, 'wording'), observations: courseRead_(course.id, 'observations'), stream: streamFor_(course, courseRead_(course.id, 'stream'), tutor, me), grid: gridFor_(course, courseRead_(course.id, 'grid'), reader, me), timetable: timetableFor_(courseRead_(course.id, 'timetable'), tutor), tppoints: tpPointsFor_(courseRead_(course.id, 'tppoints'), reader, me), volunteers: reader ? withoutVolunteerEmails_(courseRead_(course.id, 'volunteers'), assessor) : null, shared: sharedFor_(course.id, tutor || assessor, me), folpool: vol ? null : folPoolFor_(courseRead_(course.id, 'folpool') || {}, tutor || assessor, course.id, me), folprofiles: vol ? null : folProfilesFor_(courseRead_(course.id, 'folprofiles') || {}, tutor || assessor, course.id, me), volunteerNames: (me && !tutor && !assessor && !vol) ? volunteerNamesFor_(course.id) : null };
       if (tutor) cres.courseFeedback = courseFeedbackFor_(course.id);
       /* briefs: every version of each assignment brief, by its key, so the marking page opens the one an attempt answered (R30, 31 Oct 2026) */
       if (tutor || assessor) cres.briefs = courseRead_(course.id, 'briefs') || null;
@@ -2246,11 +2250,12 @@ case 'inbox': {
                    notes: !!req.notes && String(req.to || '') !== 'students' };
       /* One row per link: sharing the same file twice is a slip, not two
          handouts, and a volunteer should not see it listed twice. */
-      return { shared: courseUpdate_(course.id, 'shared', function (list) {
+      /* v327: what comes back is what this reader may see, the same list their next boot would give them */
+      return { shared: sharedFor_(course.id, tutor, me, courseUpdate_(course.id, 'shared', function (list) {
         var out = list.filter(function (x) { return x && !(x.url === item.url && String(x.to || '') === item.to); });   /* one row per link and audience */
         out.push(item);
         return out.length > 120 ? out.slice(out.length - 120) : out;
-      }) };
+      })) };
     }
     /* THE FOCUS ON THE LEARNER POOL (v90, 15 Oct 2026). Ramy: "make Lite pool
        them too." What each trainee HEARD in their student interview (a
@@ -3595,14 +3600,14 @@ case 'inbox': {
       if (!course) throw new Error('This link is not on a course');
       if (!tutor && !me) throw new Error('Only a trainee or a tutor can unshare');
       var rmId = String(req.id || '');
-      return { shared: courseUpdate_(course.id, 'shared', function (list) {
+      return { shared: sharedFor_(course.id, tutor, me, courseUpdate_(course.id, 'shared', function (list) {
         return list.filter(function (x) {
           if (!x || x.id !== rmId) return true;
           /* A trainee takes back their own; a tutor may take back any. */
           if (tutor) return false;
           return String(x.by || '') !== String((me && me.name) || '');
         });
-      }) };
+      })) };
     }
     /* END-OF-COURSE FEEDBACK (v96, 23 Oct 2026). Ramy: a short form at the end
        of the course -- the course, the tutors, the workload, the centre's
@@ -5388,10 +5393,27 @@ function classOn_(set, group, date, tt) {
    classes shows everyone, as before. */
 /* the share list as a reader gets it (v243): tutors and the assessor all of it; a trainee without what is for the students
    only and without the tutors' notes to the students */
-function sharedFor_(courseId, staff) {
-  var list = courseRead_(courseId, 'shared');
+/* A TUTOR'S SHARE FOR ONE CLASS REACHES THE TRAINEES WHO TEACH THAT CLASS (v327, 30 Nov 2026). Ramy, on the day the
+   groups change class: "if I share my demo, it will go to the right students, and ... the right trainees are getting the
+   information". The students were already held to their level; the trainees all received everything. A tutor's share
+   (kind course or demo) that names a class now reaches a trainee only when their group had that class on the day it
+   was shared, read from the same plan as the register they see (classOn_). A share for every class, a trainee's own
+   handouts, and a course with no classes are as before. Tutors and the assessor see everything. */
+function sharedFor_(courseId, staff, me, given) {
+  var list = given || courseRead_(courseId, 'shared');
   if (staff || !Array.isArray(list)) return list;
-  return list.filter(function (x) { return x && x.to !== 'students' && x.kind !== 'note'; });
+  var out = list.filter(function (x) { return x && x.to !== 'students' && x.kind !== 'note'; });
+  if (!me || !me.group) return out;
+  var set = courseRead_(courseId, 'settings') || {};
+  if (!set.classes) return out;
+  var tt = courseRead_(courseId, 'timetable') || {}, zone = set.timeZone || 'Europe/London';
+  return out.filter(function (x) {
+    if (!x.level || (x.kind !== 'course' && x.kind !== 'demo')) return true;
+    var at = new Date(x.at); if (isNaN(at.getTime())) return true;
+    var k = classOn_(set, me.group, Utilities.formatDate(at, zone, 'yyyy-MM-dd'), tt);
+    if (!k || !k.level) return true;
+    return levelName_(k.level) === levelName_(x.level);
+  });
 }
 function volunteerNamesFor_(courseId, me) {
   var reg = courseRead_(courseId, 'volunteers') || {};

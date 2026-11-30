@@ -43,7 +43,7 @@
 <title>Connect Lite — My classes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202611301254">
+<link rel="stylesheet" href="hub-tokens.css?v=202611301527">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:720px; margin:0 auto; padding:22px 20px 60px;}
@@ -275,17 +275,17 @@
   @keyframes v4-sheen{from{left:-50%;}to{left:120%;}}
   @media(prefers-reduced-motion:reduce){ .next.v4 *, .cert.earned::after, .track i{animation:none !important; transition:none !important;} .cert.earned::after{display:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202611301254">
+<link rel="stylesheet" href="hub-house.css?v=202611301527">
 </head>
 <body class="hub-grid hub-paper" data-signout="float">
 <div class="board" id="app"></div>
 <div id="consent"></div>
-<script src="hub-shared.js?v=202611301254"></script>
-<script src="hub-attendance.js?v=202611301254"></script>
-<script src="hub-volunteer-i18n.js?v=202611301254"></script>
-<script src="hub-store.js?v=202611301254"></script>
-<script src="hub-say.js?v=202611301254"></script>
-<script src="hub-sync.js?v=202611301254"></script>
+<script src="hub-shared.js?v=202611301527"></script>
+<script src="hub-attendance.js?v=202611301527"></script>
+<script src="hub-volunteer-i18n.js?v=202611301527"></script>
+<script src="hub-store.js?v=202611301527"></script>
+<script src="hub-say.js?v=202611301527"></script>
+<script src="hub-sync.js?v=202611301527"></script>
 <script type="text/x-hub-app">
 const $ = id => document.getElementById(id);
 const esc = s => (s == null ? '' : String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -319,7 +319,14 @@ const myLevel = cefr((rec('hub:volunteer') || {}).level);
 const myLevelRaw = (rec('hub:volunteer') || {}).level;
 /* a tutor's share with a class on it reaches that class only, like a trainee's handout (12 Nov 2026) */
 const forMyClass = x => !x.level || !myLevel || cefr(x.level) === myLevel || (window.hubSameLevel ? hubSameLevel(x.level, myLevelRaw) : false);
-const SHARED = (rec('connect_shared_v1') || []).filter(x => x && x.url && x.name && x.to !== 'trainees' && (!x.kind || x.kind === 'materials' || SHELF_KINDS[x.kind])).filter(forMyClass).slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+/* THE TUTOR'S OWN SHARE COMES FIRST (30 Nov 2026). The list showed the newest three and folded the rest away, so two
+   trainees' activities shared an hour later pushed the tutor's demonstration lesson under "Shared earlier" on the day
+   it was taught. Now: the newest day first, a tutor's shares at the top of their day, and the whole of the newest day
+   open (up to eight) before anything is folded away. */
+const shDay = x => { const d = new Date(x.at || ''); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const shTutor = x => (x.kind === 'course' || x.kind === 'demo') ? 1 : 0;
+const SHARED = (rec('connect_shared_v1') || []).filter(x => x && x.url && x.name && x.to !== 'trainees' && (!x.kind || x.kind === 'materials' || SHELF_KINDS[x.kind])).filter(forMyClass).slice().sort((a, b) => shDay(b).localeCompare(shDay(a)) || (shTutor(b) - shTutor(a)) || String(b.at || '').localeCompare(String(a.at || '')));
+const SH_OPEN = Math.min(8, Math.max(3, SHARED.filter(x => SHARED.length && shDay(x) === shDay(SHARED[0])).length));
 /* The teachers a volunteer can write to, from the course's own tutor
    contacts. A volunteer has no group, so they see all of them. */
 /* 1 Oct 2026. The block here used to list the course TUTORS with mail links.
@@ -815,8 +822,8 @@ function render(){
     ${PAUSED ? `<div class="card" data-tone="mustard"><h3>We have missed you</h3>
       <p class="note">You have missed your last few classes, so your materials, Self-study and vocab are resting. Come to your next class and everything opens again. Your hours and your certificate are below, as always.</p></div>` : `<div class="card" data-tone="forest"><h3>From your teachers</h3>
       <p class="note">What your teachers share, the newest first, with the day they shared it. Have a look if you like — you do not have to.</p>
-      ${SHARED.length ? SHARED.slice(0, 3).map(mat).join('') : '<p class="empty">Nothing shared yet.</p>'}
-      ${SHARED.length > 3 ? `<details class="earlier"><summary>Shared earlier — ${SHARED.length - 3} more</summary>${SHARED.slice(3).map(mat).join('')}</details>` : ''}</div>
+      ${SHARED.length ? SHARED.slice(0, SH_OPEN).map(mat).join('') : '<p class="empty">Nothing shared yet.</p>'}
+      ${SHARED.length > SH_OPEN ? `<details class="earlier"><summary>Shared earlier — ${SHARED.length - SH_OPEN} more</summary>${SHARED.slice(SH_OPEN).map(mat).join('')}</details>` : ''}</div>
     ${hwBlock()}${cardsBlock()}${notesBlock()}`}
     <div class="card" data-tone="navy"><h3>Your attendance</h3>
       <div class="segs">${REC.days.map(x => `<span class="seg ${x.tier === 'present' ? 'here' : x.tier === 'partial' ? 'part' : x.date < JOINED ? 'before' : x.date < TODAY ? 'miss' : ''}" title="${esc(shortDay(x.date))}"></span>`).join('')}</div>
