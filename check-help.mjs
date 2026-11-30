@@ -7,8 +7,7 @@
  *   WALK=0 node check-help.mjs               only look, do not walk
  *   OUT=help-report.json                     where the full report goes
  *
- * It stands on the same made-up course as walk-with-data.mjs (EXPORT_SEED), with the store cut off, and with a made-up
- * Help pass in the browser, so Help loads. The service is never called: the check answers for it (HubHelpTest), so it
+ * It stands on the same made-up course as walk-with-data.mjs (EXPORT_SEED), with the store cut off. The service is never called: the check answers for it (HubHelpTest), so it
  * can start each walk by name. Then, for every walk the page offers, it does each step the way a person would (clicks
  * the thing lit up, types into it, picks an option) and asks whether Help saw the step done and moved on.
  *
@@ -56,23 +55,21 @@ const srv = createServer((q, r) => {
 await new Promise(r => srv.listen(0, r));
 const PORT = srv.address().port;
 
-const PASS = '20991231.' + '0'.repeat(64);        /* the right shape, never valid at Connect: the service is not called */
 const ROLES = (process.env.ROLES || 'tutor,trainee,assessor,volunteer').split(',');
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const WIDTH = parseInt(process.env.WIDTH, 10) || 1280;
 const WALK = process.env.WALK !== '0';
-const SKIP = new Set(['celta-c17-timetable.html', 'help-on.html', '17_how_it_works.html', 'for-trainers.html', 'offer.html', 'invite.html', 'register.html']);
+const SKIP = new Set(['celta-c17-timetable.html', '17_how_it_works.html', 'for-trainers.html', 'offer.html', 'invite.html', 'register.html']);
 
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const report = [];
 const failures = [];
 
-function initScript([seed, pass]){
+function initScript([seed]){
   try {
     if (!sessionStorage.getItem('hh:seeded')) {
       localStorage.clear();
       for (const k of Object.keys(seed)) localStorage.setItem(k, typeof seed[k] === 'string' ? seed[k] : JSON.stringify(seed[k]));
-      localStorage.setItem('hub:o:help', pass);
       sessionStorage.setItem('hub:demoVisit', '1'); sessionStorage.setItem('hub:demoSeen', String(Date.now()));
       sessionStorage.setItem('hh:seeded', '1');
     }
@@ -99,7 +96,7 @@ async function openPage(role, screen, query){
   page.on('pageerror', e => { const t = String(e); if (!/stopping this page on purpose|leaving for your own room|ServiceWorker/.test(t)) errs.push('threw: ' + t.slice(0, 160)); });
   page.on('console', c => { if (c.type() === 'error') { const t = c.text(); if (!/ERR_UNSAFE_PORT|Failed to load resource|net::|ERR_CONNECTION|ServiceWorker|cloudflareinsights|bad HTTP response/.test(t)) errs.push('console: ' + t.slice(0, 160)); } });
   page.on('dialog', d => d.dismiss().catch(() => {}));
-  await page.addInitScript(initScript, [SEED[role], PASS]);
+  await page.addInitScript(initScript, [SEED[role]]);
   await page.goto(`http://127.0.0.1:${PORT}/${screen}${query != null ? query : PARAMS[screen] || ''}`, { waitUntil: 'domcontentloaded' });
   for (let i = 0; i < 40; i++) { if (await page.evaluate(() => !!window.HubHelp).catch(() => false)) break; await page.waitForTimeout(150); }
   await page.waitForTimeout(400);
@@ -192,10 +189,10 @@ async function walk(role, screen, id, query){
 
 /* MODEL=1: ask the real model each page's questions (tools/help-questions/<page>.json) through a Help service running on
    this computer, and compare what it chose with what was expected. HELP_AT is that service (e.g.
-   http://localhost:3000/api/help/turn) and HELP_PASS a pass it accepts; neither is ever written in this repo. */
+   http://localhost:3000/api/help/turn). */
 const MODEL = process.env.MODEL === '1';
 async function askModel(body){
-  const r = await fetch(process.env.HELP_AT, { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'http://localhost:8797' }, body: JSON.stringify({ ...body, pass: process.env.HELP_PASS }) });
+  const r = await fetch(process.env.HELP_AT, { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'http://localhost:8797' }, body: JSON.stringify(body) });
   if (!r.ok) return { error: r.status };
   const reader = r.body.getReader(); let buf = Buffer.alloc(0);
   for (;;) { const { done, value } = await reader.read(); if (value) buf = Buffer.concat([buf, value]); const nl = buf.indexOf(10); if (nl >= 0) { reader.cancel().catch(() => {}); return JSON.parse(buf.subarray(0, nl).toString()); } if (done) return { error: 'no head' }; }

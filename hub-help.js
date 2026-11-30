@@ -9,9 +9,9 @@
  * tips, live in help/<page>.js; what is true on every page lives in help/common.js. A page with no guide of its own
  * still has the common one.
  *
- * ON FOR EVERYONE (Ramy, 30 Nov 2026: "should be for everyone"). For its first two days Help was on only in a browser
- * holding a pass from Command Center (help-on.html, kept under 'hub:o:help'). hub-store.js now loads this file on every
- * page for every reader. What holds the spending is Connect's own ceiling of turns a day, and its door answering Lite only.
+ * ON FOR EVERYONE, NO SWITCH (Ramy, 30 Nov 2026: "help is just going to be part of Connect Lite. There's no on and off
+ * switch for it"). hub-store.js loads this file on every page for every reader. What holds the spending is Connect's own
+ * ceiling of turns a day, and its door answering Lite only.
  *
  * WHAT LEAVES THE PAGE. The words said to Help (with the names this browser knows taken out), the page's own guide,
  * and the state of the page as counts and yes or no answers. Never what is written in a box.
@@ -28,12 +28,8 @@
   if (window.HubHelp || window.__hubHelpLoading) return;
   window.__hubHelpLoading = true;
   try {
-    var PASS_KEY = 'hub:o:help';
-    var pass = '';
-    try { pass = window.localStorage.getItem(PASS_KEY) || ''; } catch (e) { pass = ''; }
-    /* FOR EVERYONE (Ramy, 30 Nov 2026): no pass is needed any more. A browser that still holds one from the days of the
-       switch sends it as before, and Connect no longer asks for it. */
-    if (!/^\d{8}\.[0-9a-f]{64}$/.test(pass)) pass = '';
+    /* the old switch's pass, from Help's first two days, is not needed and is cleared from this browser */
+    try { window.localStorage.removeItem('hub:o:help'); } catch (e) {}
 
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     var ua = navigator.userAgent || '';
@@ -91,7 +87,7 @@
       } catch (e) { return null; }
       /* the Ask page holds no key of its own (hub-store.js leaves its code alone): its reader is someone at a
          presentation, a teacher or a trainer, so Help speaks to them as it does to a tutor */
-      return PAGE === '14_owner' || PAGE === 'help-on' || PAGE === 'ask' ? 'tutor' : null;
+      return PAGE === '14_owner' || PAGE === 'ask' ? 'tutor' : null;
     }
     function start(){
       if (started) return;
@@ -353,7 +349,7 @@
       var taskView = function(t, i){ return { id: t.id, done: t.steps.slice(0, i).map(stepText), doing: i < t.steps.length ? stepText(t.steps[i]) : null, left: leftAfter(t, i), can_skip: !!(t.steps[i] && t.steps[i].settle), end: i >= t.steps.length ? endText(t) : '' }; };
       var who4 = WHO;
       var payload = function(event, said){
-        return { pass: pass, screen_name: 'lite:' + PAGE.toLowerCase(), about: ABOUT, who: who4, event: event, said: said || '', task: task ? taskView(task, task.i) : null, screen: screenNow(), guide: guideNow(), facts: factsNow(), history: history };
+        return { screen_name: 'lite:' + PAGE.toLowerCase(), about: ABOUT, who: who4, event: event, said: said || '', task: task ? taskView(task, task.i) : null, screen: screenNow(), guide: guideNow(), facts: factsNow(), history: history };
       };
       var join = function(a, b){ var c = new Uint8Array(a.length + b.length); c.set(a, 0); c.set(b, a.length); return c; };
       /* One call. The answer is a line of JSON (the words), then the voice as raw sound, which is kept as it arrives. */
@@ -388,7 +384,7 @@
       };
       var ask = function(event, said){ return call(payload(event, said)); };
       var lines = {};
-      var line = function(name){ if (!lines[name]) lines[name] = call({ pass: pass, screen_name: 'lite:' + PAGE.toLowerCase(), about: ABOUT, who: who4, event: 'line', line: name }); return lines[name]; };
+      var line = function(name){ if (!lines[name]) lines[name] = call({ screen_name: 'lite:' + PAGE.toLowerCase(), about: ABOUT, who: who4, event: 'line', line: name }); return lines[name]; };
       /* The next line, asked for while they are still doing the current step, so it is ready the moment they finish. */
       var prepare = function(){
         ready = null; if (!task || task.i >= task.steps.length) return;
@@ -653,7 +649,7 @@
         state: function(){ return { on: voice, button: btn.dataset.state, task: task ? { id: task.id, i: task.i, n: task.steps.length } : null, said: sayBox.hidden ? null : sayText.textContent, tip: tipBox.hidden ? null : q('#hubHelpTipText').textContent, aim: (function(){ var a = q('.hub-help-aim'); return a ? (a.id || a.className) : null; })() }; },
         guide: function(){ return guideNow(); }, screen: function(){ return screenNow(); }, facts: function(){ return factsNow(); },
         page: PAGE, who: WHO, about: ABOUT,
-        payload: function(event, said){ var x = payload(event, said); delete x.pass; return x; },
+        payload: function(event, said){ return payload(event, said); },
         steps: function(id){ return GUIDE[id] ? stepsOf(id).map(function(s){ var el = aimOf(s.aim); return { kind: s.kind, text: stepText(s), aim: typeof s.aim === 'string' ? s.aim : (s.aim ? 'fn' : null), found: !!el, shown: seen(el), skip: !!(s.skip && s.skip()), settle: !!s.settle, reload: !!s.reload }; }) : null; },
         avail: function(id){ return GUIDE[id] ? availOf(id) : null; },
         ids: function(){ return Object.keys(GUIDE); },
