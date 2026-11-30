@@ -51,13 +51,42 @@
      link..." for good. A value that does not fit is now kept in this page's memory, and read back from there by Lite
      and by the page, so the page opens and works as usual. Only that value is not in the browser's own copy, so the
      next open asks the store for it again. */
+  /* SAFARI COUNTS ONE FOREIGN LETTER AS DOUBLE THE WHOLE TEXT (measured 30 Nov 2026). Safari and Chrome both let a site
+     keep about 4.5 million characters. But in Safari a text holding even one character outside plain Latin (the Turkish
+     dotless i in a name, a curly quote in feedback) is counted at two bytes a character, all of it: 2 million fit, not
+     4.5. So a value that does not fit is written again with those characters spelled out the way JSON allows
+     (ı), which reads back as exactly the same record and holds only plain characters, and Safari then counts it
+     once. If it still does not fit, the big values already kept are rewritten the same way to make room. Only then is
+     it kept in the page's memory. Nothing changes in a browser where everything fits. */
   var MEM = {};
   var full = function(e){ return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || /quota/i.test(String(e.message || ''))); };
-  var rawSet = origSet, rawRemove = origRemove, rawGet = origGet;
-  origSet = function(k, v){
-    try { rawSet(k, v); delete MEM[k]; }
-    catch (e) { if (!full(e)) throw e; MEM[k] = String(v); try { rawRemove(k); } catch (e2) {} }   /* never an older copy left to be read */
+  var WIDE = /[\u0080-￿]/, WIDE_G = /[\u0080-￿]/g;
+  var spell = function(v){ return v.replace(WIDE_G, function(c){ return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); }); };
+  /* the same JSON in plain characters, as a string the browser holds one byte a character; null when there is nothing to gain */
+  var plain = function(v){
+    v = String(v);
+    if (!/^[\[{"]/.test(v) || !WIDE.test(v)) return null;
+    var e = spell(v);
+    try { var u = new Uint8Array(e.length); for (var i = 0; i < e.length; i++) u[i] = e.charCodeAt(i); return new TextDecoder('ascii').decode(u); }
+    catch (er) { try { return JSON.parse(JSON.stringify(e)); } catch (er2) { return e; } }
   };
+  var rawSet = origSet, rawRemove = origRemove, rawGet = origGet;
+  var makeRoom = function(but){
+    var big = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k === but || !/^(connect_|chub[:_]|hub:)/.test(k)) continue; var v = rawGet(k) || ''; if (v.length > 20000 && WIDE.test(v)) big.push([k, v]); } } catch (e) {}
+    big.sort(function(a, b){ return b[1].length - a[1].length; });
+    big.forEach(function(kv){ var n = plain(kv[1]); if (!n) return; try { rawRemove(kv[0]); rawSet(kv[0], n); } catch (e) { MEM[kv[0]] = kv[1]; } });
+    return big.length;
+  };
+  /* write k, whatever it takes: as it is, then in plain characters, then after making room, then in the page's memory */
+  var keep = function(set, remove, k, v){
+    try { set(k, v); delete MEM[k]; return; } catch (e) { if (!full(e)) throw e; }
+    var n = plain(v);
+    if (n) { try { set(k, n); delete MEM[k]; return; } catch (e1) { if (!full(e1)) throw e1; } }
+    if (makeRoom(k)) { try { set(k, n || v); delete MEM[k]; return; } catch (e2) { if (!full(e2)) throw e2; } }
+    MEM[k] = String(v); try { remove(k); } catch (e3) {}   /* never an older copy left to be read */
+  };
+  origSet = function(k, v){ keep(rawSet, rawRemove, k, v); };
   origRemove = function(k){ delete MEM[k]; rawRemove(k); };
   origGet = function(k){ return Object.prototype.hasOwnProperty.call(MEM, k) ? MEM[k] : rawGet(k); };
   (function(){
@@ -638,8 +667,7 @@
   var pSet = Storage.prototype.setItem, pRemove = Storage.prototype.removeItem;
   Storage.prototype.setItem = function(k, v){
     if (this !== localStorage) return pSet.call(this, k, v);
-    try { pSet.call(this, k, v); delete MEM[k]; }
-    catch (e) { if (!full(e)) throw e; MEM[k] = String(v); try { pRemove.call(this, k); } catch (e2) {} }   /* too big for the browser: kept in the page */
+    keep(function(a, b){ pSet.call(localStorage, a, b); }, function(a){ pRemove.call(localStorage, a); }, k, v);   /* fits, or in plain characters, or in the page */
     route(k, v);
   };
   Storage.prototype.removeItem = function(k){ if (this === localStorage) delete MEM[k]; pRemove.call(this, k); if (this === localStorage) route(k, null); };
@@ -1227,7 +1255,8 @@
       return Object.keys(ry).every(function(kind){ return JSON.stringify(rx[kind]) === JSON.stringify(ry[kind]); });
     });
   }
-  function same(key, incoming){ var now = current(key); if (key === 'connect_roster_v1') return rosterEqual(now, incoming); return now === incoming; }
+  /* a copy kept in plain characters (see keep, above) is the same record as the store's, spelled differently */
+  function same(key, incoming){ var now = current(key); if (key === 'connect_roster_v1') return rosterEqual(now, incoming); if (now === incoming) return true; return typeof now === 'string' && typeof incoming === 'string' && now.length !== incoming.length && now.indexOf('\\u') !== -1 && now === spell(incoming); }
   function apply(p, only){
     var changed = [];
     Object.keys(p).forEach(function(key){
