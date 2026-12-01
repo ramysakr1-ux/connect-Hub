@@ -27,7 +27,7 @@
 <title>Connect Lite — Observation task wording</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011201">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011212">
 <style>
   *{box-sizing:border-box;}
   a{color:var(--teal);}
@@ -100,7 +100,7 @@
   @media(prefers-reduced-motion:reduce){ #saveOne{transition:none;} }
   @media(max-width:600px){ .part .wd-tags{position:static; margin:0 0 4px;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011201">
+<link rel="stylesheet" href="hub-house.css?v=202612011212">
 </head>
 <body class="hub-paper">
 <div class="board">
@@ -125,13 +125,13 @@
     <div class="editor" id="editor"></div>
   </div>
 </div>
-<script src="observation-defaults.js?v=202612011201"></script>
-<script src="hub-docx.js?v=202612011201"></script>
-<script src="hub-observation-parse.js?v=202612011201"></script>
-<script src="hub-shared.js?v=202612011201"></script>
-<script src="hub-store.js?v=202612011201"></script>
-<script src="hub-say.js?v=202612011201"></script>
-<script src="hub-sync.js?v=202612011201"></script>
+<script src="observation-defaults.js?v=202612011212"></script>
+<script src="hub-docx.js?v=202612011212"></script>
+<script src="hub-observation-parse.js?v=202612011212"></script>
+<script src="hub-shared.js?v=202612011212"></script>
+<script src="hub-store.js?v=202612011212"></script>
+<script src="hub-say.js?v=202612011212"></script>
+<script src="hub-sync.js?v=202612011212"></script>
 <script type="text/x-hub-app">
 /* The center's room. Same gate as the assignment wording editor: a link that
    cannot write the course does not get a form that says "Saved". */
@@ -197,6 +197,9 @@ function renderEditor(){
        observation as well"). One per line: what it is called, a bar, its link. Shown as links with the film. */
     + field('filmDocs', t.filmDocs || '', { h: 'The lesson\u2019s papers', hint: 'One per line: the name, then |, then the link. For example: Lesson plan | https://drive.google.com/...', area: true, rows: 70 });
   else if (!t.tp) html += field('sub', t.sub || '', { h: 'Subtitle', hint: 'Under the title.' });
+  /* ONE LENGTH FOR EVERY TRAINEE (Ramy, 1 Dec 2026): each trainee typed the film's length themselves ("1 houre", "1:03:41"),
+     so the hours watched and the CELTA 5 differed for the same film. Set here, it is shown on the sheet instead of asked. */
+  if (/^(filmed|live)/.test(t.id)) html += field('minutes', t.minutes ? String(t.minutes) : '', { h: 'Length in minutes', hint: 'For example 64' });
   if (t.tp || t.brief) html += field('brief', t.brief || '', { h: 'Brief', hint: 'What the trainee is told before the lesson. Leave empty for none.', area: true, rows: 70 });
   if (t.shape === 'parts') {
     html += `<div class="section"><h4>Parts</h4><p class="hint">One part per letter. The lines under each part are its guidance, one per line; a line starting with ☐ shows as a box to tick.</p>` +
@@ -210,6 +213,7 @@ function renderEditor(){
     document.querySelectorAll('[data-f]').forEach(el => {
       const v = el.value;
       if (el.dataset.f === 'rows') t.rows = v.split('\n').map(s => s.trim()).filter(Boolean);
+      else if (el.dataset.f === 'minutes') { const n = parseInt(String(v).replace(/[^0-9]/g, ''), 10); if (n > 0) t.minutes = n; else delete t.minutes; }
       else t[el.dataset.f] = v.trim();
     });
     document.querySelectorAll('[data-p]').forEach(el => {

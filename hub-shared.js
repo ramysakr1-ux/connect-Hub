@@ -70,8 +70,10 @@ window.hubObservationHours = function(records){
   })();
   var mins = function(list){ var t = 0, n = 0;
     list.forEach(function(k){ var r = w[k]; if (!r || !r.turnedInAt) return; n++;
-      var m = window.hubLengthMinutes((r.a || {}).hLength);
-      if (!(m > 0)) m = declared[k] || 0;
+      /* THE COURSE SETS THE LENGTH (Ramy, 1 Dec 2026: "the length of the observation tasks are the same, and the length of
+         the demo lessons are the same"): a sheet whose length is set on Observation wording counts at that length, whatever
+         the trainee typed; a sheet with none still reads the trainee's own. */
+      var m = declared[k] || window.hubLengthMinutes((r.a || {}).hLength);
       if (m > 0) t += m; });
     return { minutes: t, turnedIn: n }; };
   var f = mins(set.filmed), l = mins(set.live);

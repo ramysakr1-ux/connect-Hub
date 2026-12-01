@@ -51,7 +51,7 @@
 <title>Connect Lite — Observation tasks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Sans:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011201">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011212">
 <style>
   /* The palette lives on each screen, not in hub-house.css. */
   :root{
@@ -140,6 +140,7 @@
   @media(max-width:700px){ .hdrow{grid-template-columns:repeat(2,1fr);} }
   .hdrow label{display:block; font-size:0.7rem; letter-spacing:.06em; text-transform:uppercase;
     color:var(--grey); font-weight:700; margin-bottom:4px;}
+  .hdrow input.setlen{background:transparent; border-color:transparent; padding-left:0; box-shadow:none;}
   .hdrow input{width:100%; font-family:'Karla',sans-serif; font-size:0.86rem; color:var(--ink);
     background:var(--paper); border:1px solid var(--sand-line); border-radius:6px; padding:7px 9px; box-sizing:border-box;}
   .part{margin:0 0 20px;}
@@ -237,21 +238,21 @@
   .aud{font-size:.74rem; color:var(--grey); margin-left:8px;}
   .aud.now{font-size:.84rem; color:inherit; font-weight:600; flex:1 1 220px; line-height:1.45;}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011201">
+<link rel="stylesheet" href="hub-house.css?v=202612011212">
 </head>
 <body class="hub-obs hub-paper hub-course">
 <div class="board">
   <a class="back" id="back" href="index.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="observation-defaults.js?v=202612011201"></script>
-<script src="hub-shared.js?v=202612011201"></script>
-<script src="hub-store.js?v=202612011201"></script>
-<script src="hub-say.js?v=202612011201"></script>
-<script src="hub-rotation.js?v=202612011201"></script>
-<script src="hub-peers.js?v=202612011201"></script>
-<script src="hub-sync.js?v=202612011201"></script>
-<script src="hub-notebook.js?v=202612011201"></script>
+<script src="observation-defaults.js?v=202612011212"></script>
+<script src="hub-shared.js?v=202612011212"></script>
+<script src="hub-store.js?v=202612011212"></script>
+<script src="hub-say.js?v=202612011212"></script>
+<script src="hub-rotation.js?v=202612011212"></script>
+<script src="hub-peers.js?v=202612011212"></script>
+<script src="hub-sync.js?v=202612011212"></script>
+<script src="hub-notebook.js?v=202612011212"></script>
 <script type="text/x-hub-app">
 /* A trainee's own work. A tutor or an assessor READS it -- they have to, it
    is portfolio evidence -- so the page is not refused them; the fields are
@@ -816,7 +817,7 @@ function sheet(t, sit){
   /* The filmed and live sheets open with the lesson's particulars; the peer
      ones do not -- the trainee was in the room. */
   const header = /^(notes|parts|questions)$/.test(t.shape)
-    ? (function(){ const df = demoFacts(t); return `<div class="hdrow">${t.id.startsWith('live') ? field(k,'hTeacher','Teacher observed', df.teacher) : ''}${field(k,'hLesson','Lesson', df.lesson)}${field(k,'hLevel','Level', df.level)}${field(k,'hLength','Length', df.length || t.minutes)}${field(k,'hLearners','Learners present')}${field(k,'hDate', t.id.startsWith('live') ? 'Date' : 'Date watched', df.date)}${field(k,'hSigned','Signature of observed teacher', null, 'if your center asks')}</div>`; })() :'';
+    ? (function(){ const df = demoFacts(t); return `<div class="hdrow">${t.id.startsWith('live') ? field(k,'hTeacher','Teacher observed', df.teacher) : ''}${field(k,'hLesson','Lesson', df.lesson)}${field(k,'hLevel','Level', df.level)}${t.minutes ? `<div><label>Length</label><input value="${esc(t.minutes + ' min')}" readonly tabindex="-1" aria-readonly="true" class="setlen"></div>` : field(k,'hLength','Length', df.length)}${field(k,'hLearners','Learners present')}${field(k,'hDate', t.id.startsWith('live') ? 'Date' : 'Date watched', df.date)}${field(k,'hSigned','Signature of observed teacher', null, 'if your center asks')}</div>`; })() :'';
 
   $('back').href = location.pathname + (KEYQ ? '?' + KEYQ : '');
   $('app').innerHTML = `
