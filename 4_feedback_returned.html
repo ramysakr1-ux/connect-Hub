@@ -13,7 +13,7 @@
 <title>Feedback returned</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011001">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011149">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand);
@@ -186,7 +186,7 @@
   .wordmark-spin{animation:wordmark-spin 90s linear infinite; transform-origin:50% 50%; transform-style:preserve-3d;}
   @media(prefers-reduced-motion:reduce){ .wordmark-spin{animation:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011001">
+<link rel="stylesheet" href="hub-house.css?v=202612011149">
 </head>
 <body>
 <div class="board">
@@ -202,11 +202,11 @@
   </div>
   <div id="content"></div>
 </div>
-<script src="hub-shared.js?v=202612011001"></script>
-<script src="hub-store.js?v=202612011001"></script>
-<script src="hub-say.js?v=202612011001"></script>
-<script src="hub-sync.js?v=202612011001"></script>
-<script src="hub-notebook.js?v=202612011001"></script>
+<script src="hub-shared.js?v=202612011149"></script>
+<script src="hub-store.js?v=202612011149"></script>
+<script src="hub-say.js?v=202612011149"></script>
+<script src="hub-sync.js?v=202612011149"></script>
+<script src="hub-notebook.js?v=202612011149"></script>
 <script type="text/x-hub-app">
 function rec(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
 
@@ -350,7 +350,11 @@ function addDoc(html, heading, rec){
   /* A tutor gets the box wherever they open the TP, the portfolio included, and also where no self-evaluation is filed
      (Ramy, 23 Nov 2026: "that box ... is not there. So if she wants to comment now on the self-eval, she can't"): it
      was kept off both, and those are the trainees a tutor most needs to write to. */
-  const canNote = !!rec && tpNo && VIEW_ID && window.HubMode === 'tutor';
+  /* ONE COMMENT, NOT TWO (Ramy, 1 Dec 2026: "if it's already been commented on, then that box should not exist ... One is
+     before, one is after"). A comment written in the feedback form is printed in the document; the box is for a self-evaluation
+     that came in after the feedback went back, so it is not drawn under a comment already written (unless one was added in it). */
+  const formSelf = !!rec && !!String((rec.state && rec.state.f && rec.state.f.tSelf) || '').trim();
+  const canNote = !!rec && tpNo && VIEW_ID && window.HubMode === 'tutor' && (!formSelf || !!(rec.selfNote && String(rec.selfNote.text || '').trim()));
   if (rec && !canNote && window.hubSelfNoteHTML) html += hubSelfNoteHTML(rec);
   /* the trainee has now been shown the comment: the line on their home goes (index.html reads chub:selfNoteSeen:<n>) */
   if (OWN && rec && tpNo && rec.selfNote && String(rec.selfNote.text || '').trim()) { try { localStorage.setItem('chub:selfNoteSeen:' + tpNo, String(rec.selfNote.at || '1')); } catch (e) {} }
