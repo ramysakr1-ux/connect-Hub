@@ -34,7 +34,7 @@
 <title>Oral feedback</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011626">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011738">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand);}
@@ -195,21 +195,21 @@
   @media print{ .tl, .act details.other, .games, .top .tabs, .box b.h em{display:none !important;} .grid.n2, .grid.n3{grid-template-columns:1fr 1fr;} .box{border:0;} }
 
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011626">
+<link rel="stylesheet" href="hub-house.css?v=202612011738">
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="23_timetable.html">Back</a>
   <div id="app"><p class="lede">Loading the course…</p></div>
 </div>
-<script src="celta5-criteria.js?v=202612011626"></script>
+<script src="celta5-criteria.js?v=202612011738"></script>
 <script src="hub-fbgames.js?v=202610300038"></script>
-<script src="hub-shared.js?v=202612011626"></script>
-<script src="hub-store.js?v=202612011626"></script>
-<script src="hub-say.js?v=202612011626"></script>
-<script src="hub-rotation.js?v=202612011626"></script>
-<script src="hub-sync.js?v=202612011626"></script>
-<script src="hub-notebook.js?v=202612011626"></script>
+<script src="hub-shared.js?v=202612011738"></script>
+<script src="hub-store.js?v=202612011738"></script>
+<script src="hub-say.js?v=202612011738"></script>
+<script src="hub-rotation.js?v=202612011738"></script>
+<script src="hub-sync.js?v=202612011738"></script>
+<script src="hub-notebook.js?v=202612011738"></script>
 <script>
 if (window.hubTutorRoomOnly && hubTutorRoomOnly()) { /* refused; hubTutorRoomOnly drew the room */ }
 else (async function(){
@@ -232,6 +232,14 @@ else (async function(){
   let group = (Q.get('group') && groups.includes(Q.get('group'))) ? Q.get('group') : (groups[0] || '');
   const today = window.hubToday ? hubToday() : new Date().toISOString().slice(0, 10);
   let date = Q.get('date') && days.some(d => d.date === Q.get('date')) ? Q.get('date') : ((days.filter(d => d.date <= today).pop() || days[0] || {}).date || '');
+  /* YOUR GROUP FIRST (Ramy, 1 Dec 2026: "make the oral feedback open on my group"). With no group in the link (the
+     dashboard's door), the page opened on the first group whoever looked. It opens on the group whose tutor this
+     browser's tutor is on that day (hubTutorOn: Course admin > Classes, else Tutor contacts), the dashboard's rule. */
+  if (!(Q.get('group') && groups.includes(Q.get('group'))) && window.hubTutorOn) {
+    let me = ''; try { me = (localStorage.getItem('chub:tutorName') || '').trim().toLowerCase(); } catch (e) {}
+    const mine = me ? groups.filter(g => String(hubTutorOn(cs, g, date || today) || '').trim().toLowerCase() === me) : [];
+    if (mine.length === 1) group = mine[0];
+  }
   const fmtDay = s => { try { return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(hubDateOf(s)); } catch (e) { return s; } };
   const tpsPoints = (() => { try { return JSON.parse(localStorage.getItem('connect_tp_points_v1') || '{}') || {}; } catch (e) { return {}; } })();
 
