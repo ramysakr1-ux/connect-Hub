@@ -866,6 +866,17 @@ body.hub-paper .day .mine-block.ls > *{margin-left:0; margin-right:0;}
 .ls-pbody{flex:1 1 auto; overflow:auto; padding:20px; display:flex; flex-direction:column; gap:16px;}
 .ls-page{background:#fff; border-radius:6px; box-shadow:0 1px 2px rgba(30,30,40,.08), 0 16px 32px -18px rgba(30,30,40,.35); overflow:hidden;}
 .ls-page iframe{display:block; width:100%; height:min(78vh, 860px); border:0;}
+/* the zoomable page (1 Dec 2026); flex:none, or the sheet squeezes the page and hides the zoom buttons on a phone */
+.ls-page.lz{flex:none;}
+.lz .lz-stage{height:min(78vh, 860px); overflow:auto; background:var(--paper); touch-action:pan-x pan-y; cursor:zoom-in; outline:none;}
+.lz .lz-stage:focus-visible{box-shadow:inset 0 0 0 2px var(--a-forest, var(--teal));}
+.lz .lz-img{display:block; width:100%; height:auto; max-width:none; user-select:none; -webkit-user-drag:none;}
+.lz .lz-stage.lz-drag{cursor:grabbing;}
+.lz-bar{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; padding:10px 12px; border-top:1px solid var(--row-line); background:var(--paper);}
+.lz-b{min-height:40px; padding:0 14px; border-radius:10px; border:1px solid var(--sand-line); background:var(--paper); color:var(--a-forest, var(--teal)); font:600 0.86rem 'Karla',sans-serif; cursor:pointer;}
+.lz-b:disabled{opacity:.4; cursor:default;}
+.lz-pc{min-width:52px; text-align:center; font:700 0.86rem 'Karla',sans-serif; color:var(--ink);}
+@media (max-width:560px){ .lz .lz-stage{height:62vh;} .lz-b{padding:0 11px;} }
 .ls-nopage{padding:28px 24px; text-align:center; color:#5B5B66; font-size:0.92rem; line-height:1.6;}
 .ls-nopage p{margin:0 0 4px;}
 .ls-nopage b{color:var(--ink, #1F1F24);}
@@ -2027,10 +2038,10 @@ function lsOpen(key, i, from){
   if (!ov) { ov = document.createElement('div'); ov.id = 'lsSheet'; ov.className = 'ls-ov'; document.body.appendChild(ov); }
   const id = lsDriveId(m.file);
   const pageView = id
-    ? `<div class="ls-page"><iframe src="https://drive.google.com/file/d/${esc(id)}/preview?hl=en" title="${esc(m.kind + ', ' + m.title)}" allow="fullscreen" allowfullscreen></iframe></div>
+    ? `${lzHTML('https://drive.google.com/thumbnail?id=' + id + '&sz=w2400', m.kind + ', ' + m.title, id, key + '|' + i)}
        <a class="ls-btn" href="https://drive.google.com/file/d/${esc(id)}/view" target="lite-material">Open full size in a tab</a>`
     : /\.(png|jpe?g|webp|gif)([?#]|$)/i.test(m.file || '')
-      ? `<div class="ls-page ls-img"><img src="${esc(m.file)}" alt="${esc(m.kind + ', ' + m.title)}"></div>
+      ? `${lzHTML(m.file, m.kind + ', ' + m.title, '', key + '|' + i)}
          <a class="ls-btn" href="${esc(m.file)}" target="lite-material">Open full size in a tab</a>`
     : m.file
       ? `<a class="ls-btn" href="${esc(m.file)}" target="lite-material">Open the page in a tab</a>`
@@ -2050,8 +2061,65 @@ function lsOpen(key, i, from){
       </div>
     </div>`;
   ov.dataset.key = key; ov.hidden = false; document.body.classList.add('ls-open');
+  lzWire(ov);
   ov.__from = from || ov.__from || null;
   const cl = ov.querySelector('.ls-close'); if (cl) cl.focus();
+}
+
+/* ZOOM ON THE PAGE (Ramy, 1 Dec 2026: "the main issue is like to zoom in on it as well, like zoom it in and out. That proves
+   to be difficult"). The page in the side sheet was Drive's own small viewer, whose zoom is a pair of tiny buttons and whose
+   full screen leaves the lesson. It is now the page itself as a picture (Drive's thumbnail at up to 2400 pixels, which is the
+   scan's own size), in a frame of its own: Zoom in, Zoom out and Fit to width under it; Ctrl or a trackpad pinch over it
+   zooms at the pointer; a drag moves around it; a double click zooms into the spot and a second one fits it back; two
+   fingers pinch on a phone. Each page keeps its zoom while the sheet is open. Drive's viewer comes back only if the
+   picture cannot be had. */
+const LZ_MAX = 3, LZ_STEP = 1.25, LZ_SEEN = {};
+function lzHTML(src, label, driveId, mem){
+  return `<div class="ls-page lz" data-lz="${esc(mem)}" data-drive="${esc(driveId || '')}">
+    <div class="lz-stage" tabindex="0" aria-label="${esc(label)}. Use plus and minus to zoom."><img class="lz-img" src="${esc(src)}" alt="${esc(label)}" draggable="false"></div>
+    <div class="lz-bar"><button type="button" class="lz-b" data-lz-do="out">Zoom out</button><span class="lz-pc" aria-live="polite">Fit</span><button type="button" class="lz-b" data-lz-do="in">Zoom in</button><button type="button" class="lz-b lz-fit" data-lz-do="fit">Fit to width</button></div>
+  </div>`;
+}
+function lzWire(root){
+  root.querySelectorAll('.lz').forEach(function(box){
+    const st = box.querySelector('.lz-stage'), img = box.querySelector('.lz-img'), pc = box.querySelector('.lz-pc');
+    let z = LZ_SEEN[box.dataset.lz] || 1;
+    const show = function(){ pc.textContent = z <= 1.001 ? 'Fit' : Math.round(z * 100) + '%';
+      box.querySelector('[data-lz-do="out"]').disabled = z <= 1.001; box.querySelector('[data-lz-do="in"]').disabled = z >= LZ_MAX - 0.001; };
+    /* zoom to n, keeping the point (px, py) of the stage where it is */
+    const to = function(n, px, py){
+      n = Math.max(1, Math.min(LZ_MAX, n)); if (Math.abs(n - z) < 0.001) return;
+      if (px == null) { px = st.clientWidth / 2; py = st.clientHeight / 2; }
+      const fx = (st.scrollLeft + px) / z, fy = (st.scrollTop + py) / z;
+      z = n; img.style.width = (z * 100) + '%';
+      st.scrollLeft = fx * z - px; st.scrollTop = fy * z - py;
+      LZ_SEEN[box.dataset.lz] = z; show();
+    };
+    const at = function(e){ const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    img.style.width = (z * 100) + '%'; show();
+    /* the picture did not come: Drive's own viewer, as before */
+    img.addEventListener('error', function(){ if (!box.dataset.drive) return;
+      box.innerHTML = '<iframe src="https://drive.google.com/file/d/' + box.dataset.drive + '/preview?hl=en" title="' + esc(img.alt) + '" allow="fullscreen" allowfullscreen></iframe>'; box.classList.remove('lz'); });
+    box.addEventListener('click', function(e){ const b = e.target.closest('[data-lz-do]'); if (!b) return;
+      if (b.dataset.lzDo === 'in') to(z * LZ_STEP); else if (b.dataset.lzDo === 'out') to(z / LZ_STEP); else to(1); });
+    st.addEventListener('keydown', function(e){ if (e.key === '+' || e.key === '=') { e.preventDefault(); to(z * LZ_STEP); }
+      else if (e.key === '-') { e.preventDefault(); to(z / LZ_STEP); } else if (e.key === '0') { e.preventDefault(); to(1); } });
+    /* Ctrl and the wheel, and a trackpad pinch (which arrives as Ctrl and the wheel), zoom at the pointer */
+    st.addEventListener('wheel', function(e){ if (!e.ctrlKey && !e.metaKey) return; e.preventDefault();
+      const p = at(e); to(z * Math.exp(-e.deltaY * 0.01), p[0], p[1]); }, { passive: false });
+    st.addEventListener('dblclick', function(e){ const p = at(e); to(z > 1.001 ? 1 : 2, p[0], p[1]); });
+    /* a drag moves around a zoomed page; two fingers pinch */
+    const pts = new Map(); let drag = null, pinch = null;
+    st.addEventListener('pointerdown', function(e){ pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const a = [...pts.values()]; pinch = { d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), z: z }; drag = null; }
+      else if (e.pointerType === 'mouse' && z > 1.001) { drag = { x: e.clientX, y: e.clientY, l: st.scrollLeft, t: st.scrollTop }; st.setPointerCapture(e.pointerId); st.classList.add('lz-drag'); } });
+    st.addEventListener('pointermove', function(e){ if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch && pts.size === 2) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), r = st.getBoundingClientRect();
+        to(pinch.z * d / pinch.d, (a[0][0] + a[1][0]) / 2 - r.left, (a[0][1] + a[1][1]) / 2 - r.top); }
+      else if (drag) { st.scrollLeft = drag.l - (e.clientX - drag.x); st.scrollTop = drag.t - (e.clientY - drag.y); } });
+    const up = function(e){ pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (drag) { drag = null; st.classList.remove('lz-drag'); } };
+    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  });
 }
 function lsClose(){
   const ov = document.getElementById('lsSheet'); if (!ov || ov.hidden) return;
