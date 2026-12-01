@@ -162,25 +162,47 @@
     ['Ask the teacher', 'Ask the teacher one question about their lesson. Start with something that worked.']
   ];
   const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-  const dieSVG = n => '<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="6" width="108" height="108" rx="22" class="die-b"/>' + PIPS[n].map(i => '<circle cx="' + (30 + (i % 3) * 30) + '" cy="' + (30 + Math.floor(i / 3) * 30) + '" r="9" class="die-p"/>').join('') + '</svg>';
+  /* A DIE THAT ROLLS (Ramy, 1 Dec 2026: "It's kind of a bit cheesy, really. It's not really rolling"). It was a flat picture
+     that wobbled on the spot while the number changed. Now it is a cube: thrown in from the side, it tumbles over several
+     turns, bounces, and settles with the face it picked on top of the turn, facing the room. Opposite faces add up to
+     seven, as on a real die. The question shows once it has landed. */
+  const pipsSVG = n => '<svg viewBox="0 0 120 120" aria-hidden="true">' + PIPS[n].map(i => '<circle cx="' + (30 + (i % 3) * 30) + '" cy="' + (30 + Math.floor(i / 3) * 30) + '" r="10" class="die-p"/>').join('') + '</svg>';
+  /* the cube's turn that brings face n (0-based) to the front: 1 front, 6 back, 2 right, 5 left, 3 top, 4 bottom */
+  const FACE_AT = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
+  const FACE_POS = ['', 'rotateY(90deg)', 'rotateX(90deg)', 'rotateX(-90deg)', 'rotateY(-90deg)', 'rotateY(180deg)'];
+  const cubeHTML = (rx, ry) => '<div class="die3"><div class="toss" id="dcToss"><div class="cube" id="dcCube" style="transform:rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)">'
+    + FACE_POS.map((t, i) => '<div class="cf" style="transform:' + t + ' translateZ(var(--half))">' + pipsSVG(i) + '</div>').join('') + '</div></div><div class="dshadow" id="dcShadow"></div></div>';
   let DICE = null;
   function backdrop(){ let back = document.querySelector('.wheel-back'); if (!back) { back = document.createElement('div'); back.className = 'wheel-back'; document.body.appendChild(back); } return back; }
-  function openDice(day, list){ DICE = { at: -1, n: 0, rolls: 0, list: list || [], who: 0 }; drawDice(backdrop(), false); }
-  function drawDice(back, rolling){
+  function openDice(day, list){ DICE = { at: -1, rolls: 0, list: list || [], who: 0, rx: -18, ry: 24 }; drawDice(backdrop()); }
+  function drawDice(back){
     const D = DICE, f = D.at >= 0 ? FACES[D.at] : null, names = D.list.map(t => String(t.name || '').split(' ')[0]).filter(Boolean);
     back.innerHTML = `<div class="wheel game" role="dialog" aria-modal="true" aria-label="Roll for it">
       <div class="wh-top"><b>Roll for it</b><span>Six faces, six questions about today’s lessons.</span><button type="button" class="x" id="dcClose" aria-label="Close">×</button></div>
-      <div class="wh-body"><div class="wh-wheel"><div class="die${rolling ? ' rolling' : ''}" id="dcDie">${dieSVG(D.at >= 0 ? D.at : D.n)}</div>
-        <button type="button" class="spin" id="dcRoll"${rolling ? ' disabled' : ''}>${D.rolls ? 'Roll again' : 'Roll'}</button></div>
-        <div class="wh-card">${f && !rolling ? `<p class="code">${D.at + 1}</p><p class="crit">${esc(f[0])}</p><p class="ask">${esc(f[1])}</p>${names.length ? `<p class="about">About <b>${esc(names[D.who % names.length])}</b>’s lesson first.</p>` : ''}`
-          : `<p class="ask">${rolling ? 'Rolling…' : 'Roll the die. Whatever it lands on, the group answers, starting with something that worked.'}</p>`}
-          <ol class="faces">${FACES.map((x, i) => `<li class="${i === D.at && !rolling ? 'on' : ''}">${esc(x[0])}</li>`).join('')}</ol></div></div></div>`;
+      <div class="wh-body"><div class="wh-wheel">${cubeHTML(D.rx, D.ry)}
+        <button type="button" class="spin" id="dcRoll">${D.rolls ? 'Roll again' : 'Roll'}</button></div>
+        <div class="wh-card" id="dcCard">${f ? `<p class="code">${D.at + 1}</p><p class="crit">${esc(f[0])}</p><p class="ask">${esc(f[1])}</p>${names.length ? `<p class="about">About <b>${esc(names[D.who % names.length])}</b>’s lesson first.</p>` : ''}`
+          : `<p class="ask">Roll the die. Whatever it lands on, the group answers, starting with something that worked.</p>`}
+          <ol class="faces">${FACES.map((x, i) => `<li class="${i === D.at ? 'on' : ''}">${esc(x[0])}</li>`).join('')}</ol></div></div></div>`;
     $('dcClose').onclick = () => { back.remove(); DICE = null; };
     back.onclick = e => { if (e.target === back) { back.remove(); DICE = null; } };
     $('dcRoll').onclick = () => {
       let pick = Math.floor(Math.random() * 6); if (pick === D.at) pick = (pick + 1 + Math.floor(Math.random() * 5)) % 6;
-      D.rolls++; if (D.rolls > 1) D.who++; drawDice(back, true);
-      const die = $('dcDie'); let k = 0; const t = setInterval(() => { if (!DICE || !die.isConnected) { clearInterval(t); return; } die.innerHTML = dieSVG(Math.floor(Math.random() * 6)); if (++k >= 9) { clearInterval(t); D.at = pick; drawDice(back, false); } }, 110);
+      D.rolls++; if (D.rolls > 1) D.who++;
+      const btn = $('dcRoll'), cube = $('dcCube'), toss = $('dcToss'), shadow = $('dcShadow');
+      btn.disabled = true;
+      $('dcCard').querySelectorAll('.code,.crit,.ask,.about').forEach(el => el.remove());
+      $('dcCard').insertAdjacentHTML('afterbegin', '<p class="ask">Rolling…</p>');
+      $('dcCard').querySelectorAll('.faces li').forEach(li => li.classList.remove('on'));
+      /* whole turns on top of the face's own turn: the landing face is the same, the tumble is long */
+      const turnsX = 2 + Math.floor(Math.random() * 2), turnsY = 2 + Math.floor(Math.random() * 2);
+      const baseX = Math.ceil((D.rx + 1) / 360) * 360, baseY = Math.ceil((D.ry + 1) / 360) * 360;
+      D.rx = baseX + turnsX * 360 + FACE_AT[pick][0] - 18; D.ry = baseY + turnsY * 360 + FACE_AT[pick][1] + 24;
+      toss.classList.remove('go'); shadow.classList.remove('go'); void toss.offsetWidth;
+      toss.classList.add('go'); shadow.classList.add('go');
+      requestAnimationFrame(() => { cube.style.transform = 'rotateX(' + D.rx + 'deg) rotateY(' + D.ry + 'deg)'; });
+      const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => { if (!DICE || !cube.isConnected) return; D.at = pick; drawDice(back); }, still ? 50 : 1750);
     };
   }
   const STARTS = [
@@ -206,9 +228,16 @@
     $('cdNew').onclick = () => { K.order = shuffled(); K.open = []; K.at = -1; drawCards(back); };
   }
   const style2 = document.createElement('style'); style2.textContent = `
-  .die{width:190px; height:190px; margin:10px auto 0;} .die svg{width:100%; height:100%; filter:drop-shadow(0 10px 14px rgba(0,0,0,.22));}
-  .die-b{fill:var(--paper); stroke:var(--ink); stroke-width:4;} .die-p{fill:var(--brick);}
-  .die.rolling{animation:dieroll .22s linear infinite;} @keyframes dieroll{0%{transform:rotate(-9deg) translateY(0)}50%{transform:rotate(9deg) translateY(-12px)}100%{transform:rotate(-9deg) translateY(0)}}
+  .die3{--size:150px; --half:75px; position:relative; width:var(--size); height:calc(var(--size) + 70px); margin:14px auto 0; perspective:700px;}
+  .die3 .toss{position:absolute; left:0; top:20px; width:var(--size); height:var(--size); transform-style:preserve-3d;}
+  .die3 .cube{position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform 1.6s cubic-bezier(.15,.75,.25,1);}
+  .die3 .cf{position:absolute; inset:0; border-radius:18%; background:var(--paper); border:3px solid var(--ink); box-shadow:inset 0 0 0 5px var(--paper), inset 0 -10px 24px color-mix(in oklch, var(--ink) 10%, transparent); -webkit-backface-visibility:hidden; backface-visibility:hidden;}
+  .die3 .cf svg{width:100%; height:100%; display:block;} .die-p{fill:var(--brick);}
+  .die3 .dshadow{position:absolute; left:10%; right:10%; bottom:4px; height:18px; border-radius:50%; background:color-mix(in oklch, var(--ink) 22%, transparent); filter:blur(6px);}
+  .die3 .toss.go{animation:dietoss 1.6s cubic-bezier(.3,.6,.3,1) both;}
+  .die3 .dshadow.go{animation:dieshadow 1.6s cubic-bezier(.3,.6,.3,1) both;}
+  @keyframes dietoss{0%{transform:translate(-140px,-90px)} 30%{transform:translate(-40px,0)} 48%{transform:translate(-8px,-38px)} 66%{transform:translate(6px,0)} 80%{transform:translate(2px,-10px)} 100%{transform:translate(0,0)}}
+  @keyframes dieshadow{0%{transform:translateX(-140px) scale(.5); opacity:.3} 30%{transform:translateX(-40px) scale(1); opacity:1} 48%{transform:translateX(-8px) scale(.75); opacity:.6} 66%{transform:translateX(6px) scale(1); opacity:1} 80%{transform:translateX(2px) scale(.92)} 100%{transform:none; opacity:1}}
   .wh-card .about{margin:10px 0 0; font-size:15px;} .faces{margin:16px 0 0; padding:0; list-style:none; counter-reset:f; display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; font-size:13.5px; color:var(--grey);}
   .faces li{counter-increment:f;} .faces li::before{content:counter(f); display:inline-grid; place-items:center; width:18px; height:18px; border-radius:5px; border:1.5px solid currentColor; font-size:11px; font-weight:700; margin-right:7px;} .faces li.on{color:var(--ink); font-weight:700;}
   .board3.flip{perspective:900px;} .fc{aspect-ratio:1 / 1; border:0; background:none; padding:0; cursor:pointer; font:inherit;}
@@ -217,8 +246,8 @@
   .fc-f{background:var(--teal); color:var(--paper); box-shadow:0 4px 0 rgba(0,0,0,.18);} .fc-f i{font-style:normal; font-family:Newsreader,Georgia,serif; font-size:44px; font-weight:700; opacity:.9;}
   .fc:hover .fc-f{filter:brightness(1.12);} .fc-b{transform:rotateY(180deg); font-size:14.5px; line-height:1.3; font-weight:600; color:var(--ink); background:var(--fb-good-wash);} .fc.n .fc-b{background:var(--fb-act-wash);}
   .fc.at .fc-b{box-shadow:0 0 0 3px var(--ink);}
-  @media (max-width:560px){ .die{width:140px; height:140px;} .fc-b{font-size:12px; padding:6px;} .fc-f i{font-size:32px;} .faces{grid-template-columns:1fr;} }
-  @media (prefers-reduced-motion:reduce){ .die.rolling{animation:none;} .fc-in{transition:none;} }`;
+  @media (max-width:560px){ .die3{--size:118px; --half:59px;} .fc-b{font-size:12px; padding:6px;} .fc-f i{font-size:32px;} .faces{grid-template-columns:1fr;} }
+  @media (prefers-reduced-motion:reduce){ .die3 .cube{transition:none;} .die3 .toss.go, .die3 .dshadow.go{animation:none;} .fc-in{transition:none;} }`;
   document.head.appendChild(style2);
   window.HubFbGames = {
     /* use(() => the course's timetable days); then wheel(day, list) or game('bingo' | 'xo', day, list); day = { date }; list = [{ name }] or none */
