@@ -34,7 +34,7 @@
 <title>Connect Lite — Final course report</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Sans:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612010022">
+<link rel="stylesheet" href="hub-tokens.css?v=202612010947">
 <style>
   :root{
     --cream:oklch(97.5% 0.012 85);
@@ -99,6 +99,8 @@
   .missing{background:var(--surface); border-radius:6px; border-left:5px solid var(--brick); padding:22px 26px;}
   .missing h2{margin:0 0 8px; font-family:'Newsreader',Georgia,serif; font-size:1.2rem;}
   .missing.choose{border-left-color:var(--teal);}
+  .sample-note{margin:0 0 14px; padding:10px 14px; border-left:4px solid var(--teal); background:var(--surface); border-radius:6px; font-size:.92rem;}
+  @media print{ .sample-note{border:1px solid #999; background:none;} }
   .pick{list-style:none; margin:14px 0 0; padding:0; columns:2; column-gap:28px;}
   .pick li{padding:5px 0; break-inside:avoid;}
   .pick a{color:inherit; font-weight:600;}
@@ -136,7 +138,7 @@
   @keyframes v4-stamp{0%{opacity:0; transform:scale(1.9) rotate(-6deg);}65%{opacity:1; transform:scale(.95) rotate(1deg);}100%{transform:none;}}
   @media(prefers-reduced-motion:reduce){ .sheet, .sheet *{animation:none !important;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612010022">
+<link rel="stylesheet" href="hub-house.css?v=202612010947">
 </head>
 <body class="hub-assign">
 <div class="board">
@@ -153,11 +155,11 @@
   <div id="doc"></div>
 </div>
 
-<script src="hub-tracker.js?v=202612010022"></script>
-<script src="hub-store.js?v=202612010022"></script>
-<script src="hub-say.js?v=202612010022"></script>
-<script src="hub-shared.js?v=202612010022"></script>
-<script src="hub-sync.js?v=202612010022"></script>
+<script src="hub-tracker.js?v=202612010947"></script>
+<script src="hub-store.js?v=202612010947"></script>
+<script src="hub-say.js?v=202612010947"></script>
+<script src="hub-shared.js?v=202612010947"></script>
+<script src="hub-sync.js?v=202612010947"></script>
 <script type="text/x-hub-app">
 /* Tutors and the assessor. A trainee's link is refused: Connect releases the
    trainee's own copy as a separate, later act once Cambridge has confirmed,
@@ -242,7 +244,7 @@ const params = new URLSearchParams(location.search);
 const id = params.get('id') || '';
 let cs = {}; try { cs = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}; } catch (e) {}
 let roster = { trainees: {} }; try { roster = JSON.parse(localStorage.getItem('connect_roster_v1')) || roster; } catch (e) {}
-const who = Object.values(roster.trainees || {}).find(t => t && (t.id === id || t.name === id));
+let who = Object.values(roster.trainees || {}).find(t => t && (t.id === id || t.name === id));
 (function(){
   const a = document.getElementById('mailReport');
   if (!a || !who || !who.email || window.HubMode === 'assessor') return;
@@ -255,6 +257,19 @@ const who = Object.values(roster.trainees || {}).find(t => t && (t.id === id || 
 })();
 
 const doc = document.getElementById('doc');
+/* A SAMPLE OF WHAT THE TRAINEE GETS (Ramy, 1 Dec 2026: "that should be the report that the trainees get ... the final
+   report, not the grades report, not the provisionals. Should be a sample of what they get"). Handbook 14.1 asks the pack
+   for a sample end-of-course report. Opened with no trainee, this page is that sample: the real form, this center's own
+   words, filled in for a made-up trainee (Maya), and marked as a sample above and on the print. No real trainee's
+   record is read for it. */
+const SAMPLE = !id;
+if (SAMPLE) {
+  who = { name: 'Maya Lindqvist', sample: true, tracker: { grades: { final: 'PASS', hoursAttended: cs.totalHours || 120,
+    overall: 'Maya worked steadily throughout the course and made good use of feedback from tutors and peers. Her lessons became more learner-centered as the course went on, with clear instructions, well-checked tasks and a good balance of teacher and student talk. Her written assignments met the criteria. To keep developing, she should give students more time to work out language for themselves and monitor closely during tasks so that her feedback draws on what they actually said.' } } };
+  const back = document.getElementById('backLink');
+  if (back && window.HubMode === 'assessor') { back.href = '12_assessor_pack.html'; back.textContent = 'Assessor pack'; }
+  doc.insertAdjacentHTML('beforebegin', '<p class="sample-note"><b>Sample.</b> This is the end-of-course report each trainee receives, filled in for a made-up trainee. The wording is this center\u2019s own.</p>');
+}
 if (!who) {
   /* Opened from the assessor pack's Course documents there is no trainee yet,
      and "open this from the grades report" was a dead end on a page the pack
@@ -275,7 +290,7 @@ if (!who) {
   } else {
     /* The written assignments, Pass or Fail, read off the trainee's own
        assignment record rather than typed a second time. */
-    let assignments = '—';
+    let assignments = SAMPLE ? 'Pass' : '—';
     /* Every one of the four has to have been PASSED -- first time or on the
        resubmission -- for this to read Pass. It used to ask readCandidate for
        fails and "pending", and pending means only "failed, resubmission due",
@@ -284,7 +299,7 @@ if (!who) {
        cohort where three had submitted nothing). Anything unfinished reads as
        a dash, which is what an incomplete record should say on a document that
        goes to Cambridge. */
-    try {
+    if (!SAMPLE) try {
       const rec = T.recordFor(who);
       const states = T.ASSIGNMENTS.map(code => rec[code.toLowerCase() + '_r'] || '');
       if (states.some(v => v === 'FAIL')) assignments = 'Fail';
