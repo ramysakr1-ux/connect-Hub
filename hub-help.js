@@ -2,7 +2,8 @@
  *
  * Press Help, ask out loud how to do something on the page, and hear the answer: one step at a time, with the thing to
  * press lit up. Help waits until the page shows the step was done, then gives the next one. It stays on until Help is
- * pressed again, and turns itself off when nothing is asked for a while. Now and then, after it has answered, it adds a
+ * pressed again, or until it is thanked or sent away, and turns itself off when nothing is asked for a while. It stays on
+ * from one page to the next in the same tab (see ONTO THE NEXT PAGE, near the end). Now and then, after it has answered, it adds a
  * written tip under its line: never spoken, at most one a page, never twice the same.
  *
  * ONE ENGINE, A GUIDE PER PAGE. This file is the same on every page. What can be done on a page, its facts and its
@@ -344,6 +345,7 @@
       /* ---- the service ---------------------------------------------------------------------------------------- */
       var task = null, turn = 0, ready = null, settleTimer = null, settleFor = -1, hearing = false, off = false;
       var history = [];
+      var lastAsk = null, walkAsk = null, walkEndAt = 0;   /* the request that started the walk now open, for the next page */
       var note = function(who, text){ if (text) { history.push({ who: who, text: String(text).slice(0, 300) }); if (history.length > 8) history.shift(); } };
       var leftAfter = function(t, i){ var n = 0; for (var k = i + 1; k < t.steps.length; k++) if (!(t.steps[k].skip && t.steps[k].skip())) n++; return n; };
       var taskView = function(t, i){ return { id: t.id, done: t.steps.slice(0, i).map(stepText), doing: i < t.steps.length ? stepText(t.steps[i]) : null, left: leftAfter(t, i), can_skip: !!(t.steps[i] && t.steps[i].settle), end: i >= t.steps.length ? endText(t) : '' }; };
@@ -411,7 +413,7 @@
         return new Promise(function(res){
           stopListening();
           if (sayDone) sayDone(false);
-          if (!rep || !ctx || !rep.chunks) { res(true); return; }
+          if (!rep || !ctx || !rep.chunks || ctx.state !== 'running') { res(true); return; }
           var n = ++sayN, i = 0, pending = new Uint8Array(0), at = Math.max(busyUntil, 0), endTimer = null, over = false;
           speaking = true; show('speaking');
           var end = function(ok){
@@ -453,7 +455,7 @@
         return speakReply(rep, head, stepText(s)).then(function(ok){ if (task === t) { prepare(); if (ok) listen(); } });
       };
       var finish = function(rep, head){
-        var t = task; clearTimeout(settleTimer); task = null; ready = null; clearAim();
+        var t = task; clearTimeout(settleTimer); task = null; walkEndAt = Date.now(); ready = null; clearAim();
         return speakReply(rep, head, endText(t)).then(function(ok){ if (!task) { offerTip(t.id); if (ok) listen(); setTimeout(function(){ if (!task && !speaking) caption(''); }, 6000); } });
       };
       var end = function(){ clearTimeout(settleTimer); task = null; ready = null; clearAim(); stopListening(); sayBox.hidden = true; askShow(voice); place(); };
@@ -522,8 +524,12 @@
         text = noNames((text || '').trim()); if (!text) return;
         if (task && task.i >= task.steps.length) { task = null; ready = null; clearAim(); }
         var my = ++turn; clearTimeout(settleTimer); settleFor = -1; hush();
-        note('tutor', text);
+        note('tutor', text); lastAsk = { text: text, at: Date.now() };
         if (/^(stop|stop it|never ?mind|cancel( that)?|that'?s (all|enough))[.!]?$/i.test(text)) { end(); play(line('okay')); return; }
+        /* THANKED OR SENT AWAY (Ramy, 1 Dec 2026: "until I say like thank you or stop or go away"): Help turns off. */
+        if (/^(ok(ay)?[, ]+)?(thank you|thanks|cheers|go away|bye|goodbye|you can (stop|go)( now)?|i'?m (done|fine|good)( now)?|that'?s it)([, ]+(so much|very much|a lot|help|bye|goodbye|that'?s all))*[.!]?$/i.test(text)) {
+          voice = false; end(); askShow(false); play(line('okay')).then(function(){ show('idle'); }); return;
+        }
         show('thinking');
         /* no word while it thinks (Ramy, 30 Nov 2026: "is it always going to be sure? ... sounds like it's not really
            listening"): the caption says One moment, and the next thing heard is the answer */
@@ -536,6 +542,7 @@
           if (intent === 'none' || (intent === 'ack' && !j.say)) { show('idle'); listen(); return; }
           lastActive = Date.now();
           if (intent === 'stop') { end(); return speakReply(rep, j).then(function(){ if (!task) { sayBox.hidden = true; place(); } }); }
+          if (intent === 'start') walkAsk = lastAsk;
           if (intent === 'start' && typeof j.task === 'string' && Object.prototype.hasOwnProperty.call(GUIDE, j.task) && availOf(j.task)) {
             var steps = stepsOf(j.task), i = firstOpen(steps, 0);
             clearAim(); ready = null;
@@ -642,6 +649,38 @@
       try {
         var after = JSON.parse(window.sessionStorage.getItem(AFTER_KEY) || 'null'); window.sessionStorage.removeItem(AFTER_KEY);
         if (after && after.text && after.page === PAGE && Date.now() - after.at < 30000) { caption(after.text); setTimeout(function(){ if (!task && !speaking && !voice) caption(''); }, 9000); }
+      } catch (e) {}
+      /* ONTO THE NEXT PAGE (Ramy, 1 Dec 2026: "you click on it, and then you end up in a different page, and obviously
+         help stops ... could it carry over to the next page until I say like thank you or stop or go away"). While Help is
+         on, leaving the page writes a note in this tab's own storage: that it was on, what was said, and, if a walk was
+         open or had just ended, what was asked for. The next page's Help reads it once, within a minute and a half, and
+         comes on by itself. With a walk, it asks what comes next on this page; without one, it asks how it can help. It
+         stops when it is thanked or sent away, when Help is pressed, after the usual quiet minute, or when the tab is
+         closed. Words only: nothing written on the page goes in the note. */
+      var CARRY_KEY = 'hub:o:helpCarry';
+      window.addEventListener('pagehide', function(){
+        try {
+          if (!voice) { window.sessionStorage.removeItem(CARRY_KEY); return; }
+          var goal = walkAsk && (task || Date.now() - walkEndAt < 15000) ? walkAsk.text : '';
+          window.sessionStorage.setItem(CARRY_KEY, JSON.stringify({ at: Date.now(), from: PAGE, history: history.slice(-8), goal: goal }));
+        } catch (e) {}
+      });
+      try {
+        var carry = JSON.parse(window.sessionStorage.getItem(CARRY_KEY) || 'null'); window.sessionStorage.removeItem(CARRY_KEY);
+        if (carry && Date.now() - carry.at < 90000 && !dictating()) {
+          (carry.history || []).forEach(function(h){ if (h && (h.who === 'tutor' || h.who === 'help')) note(h.who, h.text); });
+          try { if (!ctx) ctx = new AC(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { ctx = null; }
+          /* sound may wait for a first click on a new page: the first click or key wakes it, and the words are written meanwhile */
+          var wake = function(){ try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) {} document.removeEventListener('pointerdown', wake, true); document.removeEventListener('keydown', wake, true); };
+          document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
+          off = false; voice = true; greeted = true; lastActive = Date.now(); show('idle'); if (TYPE) askShow(true);
+          if (carry.goal) {
+            /* the walk went on to this page: Help is asked, with what was said, what comes next here */
+            setTimeout(function(){ if (voice && !task && !speaking) heard('I have just opened this page from the last one. If what I asked for goes on here, give me the next step. If not, ask how you can help.'); }, 500);
+          } else {
+            setTimeout(function(){ if (voice && !task && !speaking) sayLine('more', 'How can I help?').then(function(){ if (voice) listen(); }); }, 500);
+          }
+        }
       } catch (e) {}
       /* For the checks that walk each page: what Help is doing, its guide, and a way to speak to it without a microphone. */
       window.HubHelp = {
