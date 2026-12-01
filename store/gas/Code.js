@@ -3816,8 +3816,8 @@ case 'inbox': {
       var peList = courseUpdate_(course.id, 'stream', function (list) {
         return list.map(function (p) {
           if (!p || String(p.id) !== peId) return p;
-          var ahead = p.publishAt && new Date(String(p.publishAt)).getTime() > Date.now();
-          if (!p.draft && !ahead) throw new Error('That post is already out, so its words stay as they were read. Delete it and post it again.');
+          /* any post, out or held (Ramy, 1 Dec 2026: "we should be able to edit all posts"): the words change in place and
+             editedAt says so; its group, its place and who has read it stay */
           peFound = true; p.text = peText; p.editedAt = new Date().toISOString();
           return p;
         });
