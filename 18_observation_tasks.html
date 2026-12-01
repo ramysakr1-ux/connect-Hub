@@ -51,7 +51,7 @@
 <title>Connect Lite — Observation tasks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Sans:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011309">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011323">
 <style>
   /* The palette lives on each screen, not in hub-house.css. */
   :root{
@@ -238,21 +238,21 @@
   .aud{font-size:.74rem; color:var(--grey); margin-left:8px;}
   .aud.now{font-size:.84rem; color:inherit; font-weight:600; flex:1 1 220px; line-height:1.45;}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011309">
+<link rel="stylesheet" href="hub-house.css?v=202612011323">
 </head>
 <body class="hub-obs hub-paper hub-course">
 <div class="board">
   <a class="back" id="back" href="index.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="observation-defaults.js?v=202612011309"></script>
-<script src="hub-shared.js?v=202612011309"></script>
-<script src="hub-store.js?v=202612011309"></script>
-<script src="hub-say.js?v=202612011309"></script>
-<script src="hub-rotation.js?v=202612011309"></script>
-<script src="hub-peers.js?v=202612011309"></script>
-<script src="hub-sync.js?v=202612011309"></script>
-<script src="hub-notebook.js?v=202612011309"></script>
+<script src="observation-defaults.js?v=202612011323"></script>
+<script src="hub-shared.js?v=202612011323"></script>
+<script src="hub-store.js?v=202612011323"></script>
+<script src="hub-say.js?v=202612011323"></script>
+<script src="hub-rotation.js?v=202612011323"></script>
+<script src="hub-peers.js?v=202612011323"></script>
+<script src="hub-sync.js?v=202612011323"></script>
+<script src="hub-notebook.js?v=202612011323"></script>
 <script type="text/x-hub-app">
 /* A trainee's own work. A tutor or an assessor READS it -- they have to, it
    is portfolio evidence -- so the page is not refused them; the fields are
@@ -817,7 +817,7 @@ function sheet(t, sit){
   /* The filmed and live sheets open with the lesson's particulars; the peer
      ones do not -- the trainee was in the room. */
   const header = /^(notes|parts|questions)$/.test(t.shape)
-    ? (function(){ const df = demoFacts(t); return `<div class="hdrow">${t.id.startsWith('live') ? field(k,'hTeacher','Teacher observed', df.teacher) : ''}${field(k,'hLesson','Lesson', df.lesson)}${field(k,'hLevel','Level', df.level)}${t.minutes ? `<div><label>Length</label><input value="${esc(t.minutes + ' min')}" readonly tabindex="-1" aria-readonly="true" class="setlen"></div>` : field(k,'hLength','Length', df.length)}${field(k,'hLearners','Learners present')}${field(k,'hDate', t.id.startsWith('live') ? 'Date' : 'Date watched', df.date)}${field(k,'hSigned','Signature of observed teacher', null, 'if your center asks')}</div>`; })() :'';
+    ? (function(){ const df = demoFacts(t); return `<div class="hdrow">${t.id.startsWith('live') ? field(k,'hTeacher','Teacher observed', df.teacher) : ''}${field(k,'hLesson','Lesson focus', null, 'Ask your tutor')}${field(k,'hLevel','Level', df.level)}${t.minutes ? `<div><label>Length</label><input value="${esc(t.minutes + ' min')}" readonly tabindex="-1" aria-readonly="true" class="setlen"></div>` : field(k,'hLength','Length', df.length)}${field(k,'hLearners','Learners present')}${field(k,'hDate', t.id.startsWith('live') ? 'Date' : 'Date watched', df.date)}${field(k,'hSigned','Signature of observed teacher', null, 'if your center asks')}</div>`; })() :'';
 
   $('back').href = location.pathname + (KEYQ ? '?' + KEYQ : '');
   $('app').innerHTML = `
@@ -843,7 +843,7 @@ function sheet(t, sit){
   const touch = el => {
     WORK[k].a[el.dataset.f] = el.value; WORK[k].editedAt = new Date().toISOString(); save();
     if (turnsIn(t) && turned && !$('turnIn')) { const bar = document.querySelector('.bar'); if (bar) { bar.innerHTML = '<button class="btn primary" id="turnIn">Turn in your changes</button><span class="status" id="status"></span>'; $('turnIn').addEventListener('click', () => { WORK[k].turnedInAt = new Date().toISOString(); save(); sheet(t, sit); }); } }
-    const s = $('status'); if (s) { s.textContent = 'Saved'; clearTimeout(t0); t0 = setTimeout(() => { if ($('status')) $('status').textContent = !turnsIn(t) ? 'Your notes save as you type.' : $('turnIn') ? '' : 'Turned in. Anything you add saves as you type.'; }, 1200); }
+    const s = $('status'); if (s) { s.style.color = ''; s.textContent = 'Saved'; clearTimeout(t0); t0 = setTimeout(() => { if ($('status')) $('status').textContent = !turnsIn(t) ? 'Your notes save as you type.' : $('turnIn') ? '' : 'Turned in. Anything you add saves as you type.'; }, 1200); }
   };
   document.querySelectorAll('textarea[data-f], input[data-f]').forEach(el => { el.addEventListener('input', () => touch(el)); if (el.type === 'radio') el.addEventListener('change', () => touch(el)); });
   /* Bullets that carry themselves (Ramy, 29 Sep 2026: "just makes it easier
@@ -870,6 +870,15 @@ function sheet(t, sit){
   document.querySelectorAll('[data-cnsay]').forEach(b => b.addEventListener('click', () => { const say = b.parentNode.querySelector('.aud'); if (say) { say.textContent = b.dataset.cnsay; say.classList.add('now'); } }));
   document.querySelectorAll('[data-unshare]').forEach(b => b.addEventListener('click', () => takeBack(t, sit, k, +b.dataset.unshare, b)));
   if ($('turnIn')) $('turnIn').addEventListener('click', () => {
+    /* THE LESSON FOCUS IS THE TRAINEE'S TO WRITE (Ramy, 1 Dec 2026: "it should be on the observation task itself ... the
+       trainees would ask the tutor, and then we would tell them, and then they would write it down. This goes for all the
+       observation tasks, the film observation tasks and the demo lessons"). A filmed or demo sheet is not turned in
+       without it: it is what the CELTA 5 prints as the lesson. */
+    const lf = document.querySelector('.hdrow [data-f="hLesson"]');
+    if (lf && !String(lf.value || '').trim()) {
+      const s = $('status'); if (s) { s.textContent = 'Write the lesson focus first. Ask your tutor if you are not sure.'; s.style.color = 'var(--brick)'; }
+      lf.focus(); lf.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
+    }
     /* Handbook 12.1.2 asks for the tutor's name and date on feedback and progress records; dating a turned-in sheet is the center's own practice. */
     WORK[k].turnedInAt = new Date().toISOString(); save(); sheet(t, sit);
     fileSheet(t, sit);
