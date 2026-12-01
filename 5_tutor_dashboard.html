@@ -23,7 +23,7 @@
 <title>Connect Lite — Tutor dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011149">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011201">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand); padding:0 20px 90px;}
@@ -565,6 +565,7 @@
   .trc-v.amber::before{content:none;}
   .trc-v.amber .trc-w{font-family:'Karla',sans-serif; font-size:11px; font-weight:500; letter-spacing:0; text-transform:none;}
   .trc-n{font-size:0.78rem; color:var(--grey);}
+  a.trc-v{text-decoration:none;} a.trc-v.amber:hover{filter:brightness(.96);}
   .trc-act{display:flex; justify-content:flex-end; gap:6px; white-space:nowrap;}
   /* TEACHING PRACTICE: EVERY STATUS IS A PILL (Ramy, 23 Nov 2026: "We don't need a separate line. We just needed to make
      it clear what is in and what is already sort of done ... Let it speak to us"). One size down each column. Mustard is
@@ -756,7 +757,7 @@
   #dv6Tut li{font-size:.84rem; padding:5px 10px; border-radius:999px; background:color-mix(in oklch, var(--a-forest) 9%, var(--paper));}
   #dv6Tut li b{margin-right:4px;} #dv6Tut li.free{background:none; border:1px dashed var(--sand-line); color:var(--grey);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011149">
+<link rel="stylesheet" href="hub-house.css?v=202612011201">
 </head>
 <body>
 <div class="board">
@@ -888,27 +889,27 @@
 
 </div>
 
-<script src="hub-due.js?v=202612011149"></script>
-<script src="observation-defaults.js?v=202612011149"></script>
-<script src="hub-rotation.js?v=202612011149"></script>
-<script src="hub-peers.js?v=202612011149"></script>
-<script src="hub-shared.js?v=202612011149"></script>
+<script src="hub-due.js?v=202612011201"></script>
+<script src="observation-defaults.js?v=202612011201"></script>
+<script src="hub-rotation.js?v=202612011201"></script>
+<script src="hub-peers.js?v=202612011201"></script>
+<script src="hub-shared.js?v=202612011201"></script>
 <script src="hub-notes.js?v=202611101919"></script>
 <script src="input-sessions/library.js?v=202611101919"></script>
-<script src="hub-store.js?v=202612011149"></script>
-<script src="hub-say.js?v=202612011149"></script>
-<script src="hub-hand.js?v=202612011149"></script>
-<script src="hub-ink.js?v=202612011149"></script>
-<script src="hub-shelf.js?v=202612011149"></script>
+<script src="hub-store.js?v=202612011201"></script>
+<script src="hub-say.js?v=202612011201"></script>
+<script src="hub-hand.js?v=202612011201"></script>
+<script src="hub-ink.js?v=202612011201"></script>
+<script src="hub-shelf.js?v=202612011201"></script>
 <!-- This screen shows no assignment wording. It loads the defaults so the
      tutor's LANDING page is where a course still on the superseded criteria
      adopts the corrected ones and heals the store (hub-sync's plan()), rather
      than waiting for someone to open the tracker or the wording editor. -->
-<script src="assignment-defaults.js?v=202612011149"></script>
-<script src="hub-sync.js?v=202612011149"></script>
-<script src="hub-notebook.js?v=202612011149"></script>
-<script src="hub-tracker.js?v=202612011149"></script>
-<script src="hub-feedback.js?v=202612011149"></script>
+<script src="assignment-defaults.js?v=202612011201"></script>
+<script src="hub-sync.js?v=202612011201"></script>
+<script src="hub-notebook.js?v=202612011201"></script>
+<script src="hub-tracker.js?v=202612011201"></script>
+<script src="hub-feedback.js?v=202612011201"></script>
 <script type="text/x-hub-app">
 /* the course's mismatches, above the working list; drawn once the course is in this browser, and again when it changes */
 function paintCourseNotes(){
@@ -1420,6 +1421,11 @@ function paintRows(){
     try { obs = (window.hubObservationHours(tr.observations || {}) || {}).turnedIn || 0; } catch (e) {}
     return { n: n0 && n0 !== '—' ? n0 : '', tp: s.label==='Returned' ? 3 : s.act ? 2 : /^Plan in|^Material in/.test(s.label) ? 1 : 0,
              sub: Object.keys(subs).filter(k => (subs[k]||{}).stage && subs[k].stage !== 'draft').length, obs }; };
+  const obsMissing = recs => { const set = window.hubObservationSet(); let w = null;
+    try { w = JSON.parse(localStorage.getItem('connect_observation_wording_v1')); } catch (e) {}
+    const src = (w && (w.filmed || w.live)) ? w : (window.CONNECT_HUB_OBSERVATION_DEFAULTS || {}), title = {};
+    ['filmed', 'live'].forEach(g => ((src && src[g]) || []).forEach(t => { if (t && t.id) title[t.id] = String(t.title || t.id).trim(); }));
+    return set.all.filter(k => !(recs[k] && recs[k].turnedInAt)).map(k => title[k] || k); };
   const trRow = ({tr, f, late}) => {
       const L=late||{};
       const subs=tr.assignments||{}, st=k=>(subs[k]||{}).stage||'';
@@ -1433,22 +1439,35 @@ function paintRows(){
       const tpTone = s.act ? 'amber' : s.label==='Returned' ? 'ok' : L.tp ? 'late' : /^Plan in|^Material in/.test(s.label) ? 'in' : 'faint';
       const aWord = toMark ? toMark + ' to mark' : toReturn ? toReturn + ' to return' : back ? back + ' back with them' : closed ? closed + ' of 4 closed' : 'None closed yet';
       const aTone = toMark || toReturn ? 'amber' : back ? 'brick' : closed === 4 ? 'ok' : L.sub ? 'late' : closed ? 'in' : 'faint';
+      /* "1 TO MARK" OPENS IT (Ramy, 1 Dec 2026: "clicking on it and nothing happens"). What waits on the tutor is a door: one
+         assignment opens its marking page; two or more open the Assignments tab on the first of them. */
+      const waitKeys = keys.filter(k => toMark ? ((st(k)==='submitted'||st(k)==='resubmitted') && !asgMarked(subs[k])) : asgMarked(subs[k]));
+      const aHref = !(toMark || toReturn) ? '' : waitKeys.length === 1
+        ? '10_tutor_assignment_marking.html?trainee=' + encodeURIComponent(tr.id) + '&a=' + waitKeys[0]
+        : '#assignments" data-asgopen="' + waitKeys[0];
       let oWord = '—', oTone = 'plain', oNote = '';
       try { const h = window.hubObservationHours(tr.observations || {});
         if (h.of) { const done = h.turnedIn === h.of && h.totalMinutes >= 360;
           oWord = done ? 'All ' + h.of + ' turned in' : h.turnedIn + ' of ' + h.of + ' turned in';
           oTone = done ? 'ok' : L.obs ? 'late' : h.turnedIn ? 'in' : 'faint';
-          oNote = (h.totalMinutes ? hubHoursText(h.totalMinutes) : '0 h') + ' of 6 h watched'; } } catch (e) {}
+          oNote = (h.totalMinutes ? hubHoursText(h.totalMinutes) : '0 h') + ' of 6 h watched';
+          /* WHICH ONE IS NOT IN (Ramy, 1 Dec 2026: "5 of 6 turned in. Now, I don't know which one is not turned in ... it doesn't
+             get too crowded in there"). With one or two still to come, the small line under the count names them in place of the
+             hours; the hours come back once every sheet is in, when they are what matters. A demonstration class is "Demo 2" here (Ramy: "It's called a demo too"). */
+          const missing = obsMissing(tr.observations || {});
+          if (!done && missing.length && missing.length <= 2) oNote = 'Not in: ' + missing.map(m => m.replace(/^Demonstration class\b/i, 'Demo').replace(/ (\d+)$/, '\u00a0$1')).join(', '); } } catch (e) {}
       return `<div class="trc trc-t${s.act || toMark ? ' need' : ''}">
          ${twho(tr, tpN)}
          <div class="trc-cells">
          ${cell('Teaching practice', tpWord, tpTone)}
-         ${cell('Assignments', aWord, aTone, toMark || back ? closed + ' of 4 closed' : '')}
+         ${aHref ? cell('Assignments', aWord, aTone, toMark || back ? closed + ' of 4 closed' : '', { href: aHref }) : cell('Assignments', aWord, aTone, toMark || back ? closed + ' of 4 closed' : '')}
          ${cell('Observations', oWord, oTone, oNote)}
          </div>
          <div class="trc-act"><a class="rowbtn" href="20_celta5.html?trainee=${encodeURIComponent(tr.id)}">CELTA 5</a><a class="rowbtn" href="12_assessor_pack.html?trainee=${encodeURIComponent(tr.id)}">Portfolio</a></div>
        </div>`;
     };
+  host.onclick = e => { const a = e.target.closest('a[data-asgopen]'); if (!a) return; e.preventDefault();
+    try { localStorage.setItem('chub:asgOpen', a.dataset.asgopen); } catch (er) {} TAB = 'assignments'; FILTER = null; paint(); };
   host.innerHTML = bar +
     byGroup(list.map(tr => ({ tr, f: trFacts(tr) })), r => r.tr.group).map(([g, rs]) => { markBehind(rs, ['tp'], r => r.f.n); markBehind(rs, ['sub', 'obs']);
       return groupCard(g, rs.length, { kind: 'g-tr', cols: ['Teaching practice', 'Assignments', 'Observations'], rows: rs.map(trRow).join('') }); }).join('');

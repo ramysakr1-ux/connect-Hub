@@ -43,6 +43,19 @@ window.hubHoursText = function(min){
   var h = Math.floor(min / 60), m = min % 60;
   return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min';
 };
+/* A sheet's Length as minutes (1 Dec 2026). The digits were run together, so a video length written as a clock time read
+   "1:03:41" as 10,341 minutes, and a trainee showed 406 h of 6 h watched. A clock time is h:mm:ss, or mm:ss (or h:mm up to
+   4 hours); "1 h 30", "1h30m" and "90 min" read as they say; a plain number is minutes. */
+window.hubLengthMinutes = function(v){
+  var t = String(v == null ? '' : v).trim().toLowerCase(); if (!t) return 0;
+  var c = t.match(/(\d+)\s*[:.]\s*(\d{1,2})(?:\s*[:.]\s*(\d{1,2}))?/);
+  if (c && /:/.test(t)) { var a = +c[1], b = +c[2];
+    if (c[3] != null) return Math.round(a * 60 + b + (+c[3]) / 60);
+    return a <= 4 ? a * 60 + b : Math.round(a + b / 60); }
+  var h = t.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)(?![a-z])/), mm = t.match(/(\d+)\s*(?:minutes?|mins?|m)(?![a-z])/);
+  if (h || mm) { var hm = h ? parseFloat(h[1]) * 60 : 0, rest = mm ? +mm[1] : (h ? (+((t.slice(t.indexOf(h[0]) + h[0].length).match(/\d+/) || [0])[0])) : 0); return Math.round(hm + rest); }
+  var n = t.match(/\d+/); return n ? +n[0] : 0;
+};
 window.hubObservationHours = function(records){
   var set = window.hubObservationSet(), w = records || {};
   /* A sheet that declares its own length counts at that length when the
@@ -57,7 +70,7 @@ window.hubObservationHours = function(records){
   })();
   var mins = function(list){ var t = 0, n = 0;
     list.forEach(function(k){ var r = w[k]; if (!r || !r.turnedInAt) return; n++;
-      var m = parseInt(String(((r.a || {}).hLength) || '').replace(/[^0-9]/g, ''), 10);
+      var m = window.hubLengthMinutes((r.a || {}).hLength);
       if (!(m > 0)) m = declared[k] || 0;
       if (m > 0) t += m; });
     return { minutes: t, turnedIn: n }; };
