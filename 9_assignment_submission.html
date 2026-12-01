@@ -46,7 +46,7 @@
 <title>Connect Lite — Assignment</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Sans:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011323">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011333">
 <style>
   *{box-sizing:border-box;}
   a{color:var(--teal);} a:hover{color:oklch(30% 0.06 195);}
@@ -318,6 +318,7 @@
      line under the heading says what is sent. The gray "No changes asked for" pill is gone with the rule it described. */
   .rt-tag.chg{background:var(--a-mustard); color:var(--ink);}
   .rt-tag[hidden], .rt-tagline[hidden]{display:none;}
+  .box-ok > label{display:flex; align-items:center; gap:8px; flex-wrap:wrap;} .box-ok .rt-tag{margin:0;}
   .rt-tagline{margin:-2px 0 10px; font-size:0.86rem; line-height:1.5; color:var(--grey);}
   /* a long link in a tutor's comment breaks inside its card, never past it (23 Nov 2026) */
   .rt-say, .rt-sayc, .rt-wasc, .rt-cn, .rt-ct, .rt-by, .rt-cr .fb-ev, body.rt-on .tmcard p, body.rt-on .tmcard .tmq{overflow-wrap:anywhere;}
@@ -358,7 +359,7 @@
   }
   @media print{ .rt-bar{display:none !important;} .rt-cta{display:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011323">
+<link rel="stylesheet" href="hub-house.css?v=202612011333">
 </head>
 <body class="hub-assign hub-paper">
 <div class="board">
@@ -366,20 +367,20 @@
 <div class="picker" id="picker"></div>
   <div id="app"></div>
 </div>
-<script src="assignment-defaults.js?v=202612011323"></script>
-<script src="assignment-history.js?v=202612011323"></script>
-<script src="assignment-examples.js?v=202612011323"></script>
-<script src="hub-due.js?v=202612011323"></script>
-<script src="hub-shared.js?v=202612011323"></script>
-<script src="hub-store.js?v=202612011323"></script>
-<script src="hub-drive-pick.js?v=202612011323"></script>
-<script src="hub-say.js?v=202612011323"></script>
-<script src="hub-sync.js?v=202612011323"></script>
-<script src="hub-notebook.js?v=202612011323"></script>
-<script src="observation-defaults.js?v=202612011323"></script>
-<script src="hub-rotation.js?v=202612011323"></script>
-<script src="hub-peers.js?v=202612011323"></script>
-<script src="fol-interview.js?v=202612011323"></script>
+<script src="assignment-defaults.js?v=202612011333"></script>
+<script src="assignment-history.js?v=202612011333"></script>
+<script src="assignment-examples.js?v=202612011333"></script>
+<script src="hub-due.js?v=202612011333"></script>
+<script src="hub-shared.js?v=202612011333"></script>
+<script src="hub-store.js?v=202612011333"></script>
+<script src="hub-drive-pick.js?v=202612011333"></script>
+<script src="hub-say.js?v=202612011333"></script>
+<script src="hub-sync.js?v=202612011333"></script>
+<script src="hub-notebook.js?v=202612011333"></script>
+<script src="observation-defaults.js?v=202612011333"></script>
+<script src="hub-rotation.js?v=202612011333"></script>
+<script src="hub-peers.js?v=202612011333"></script>
+<script src="fol-interview.js?v=202612011333"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTraineeRoomOnly in hub-shared.js. A tutor or an
    assessor who reached this page got the trainee's submission form with a
@@ -1114,11 +1115,25 @@ function render(){
            so an item that has moved in the list shows its own first answer and its tutor's comments, and a new
            item shows none. It was read by place. */
         const wasItems = onRound2 ? rtFirstItems(a, sub, i) : [];
+        /* ONE BOX AT A TIME (Ramy, 1 Dec 2026: "if they have nothing to work on, should the box open or not? Like the comment
+           is just good. Why is the box open for ... LRT?"). A resubmission opened every box of a section that had one thing
+           to work on, so a Form box the tutor had only praised opened too. Where the tutor wrote a to-work-on comment in this
+           section, a box with none of its own stays closed: its first answer, its comments, and "Nothing to change". It is
+           sent as it was (rtPlan carries an untouched box). A box the trainee has already changed stays open. With no
+           to-work-on comment anywhere in the section, every box opens, as before. */
+        const fixAt = {}; if (onRound2 && sub.stage === 'resubmission_needed') ((sub.margin || {}).sub1 || []).forEach(c => {
+          if (c && !c.tick && c.tone === 'fix' && String(c.text || '').trim() && String(c.loc || '').indexOf('f:s' + i + '_') === 0) fixAt[c.loc] = 1; });
+        const boxShut = Object.keys(fixAt).length > 0;
         items.forEach((item, ii) => {
           html += `<div class="itemblock"><span class="tag">${esc(item)}</span>`;
           const wj = wasItems.indexOf(item);
           s.fields.forEach((f, fi) => {
             const first = onRound2 && wj >= 0 && sub.sub1 && sub.sub1.fields ? (sub.sub1.fields[`s${i}_i${wj}_f${fi}`]||'') : '';
+            const typedHere = String(FIELDS[`s${i}_i${ii}_f${fi}`] || '').trim();
+            if (boxShut && first && !fixAt[`f:s${i}_i${wj}_f${fi}`] && (!typedHere || typedHere === String(first).trim())) {
+              html += `<div class="row box-ok"><label>${esc(f.label)}<span class="rt-tag ok">Nothing to change</span></label><div class="tmloc" data-loc="f:s${i}_i${wj}_f${fi}" data-round="sub1"><div class="readonly fr-inline">${nl2br(first)}</div><div class="tmgut"></div></div></div>`;
+              return;
+            }
             html += `<div class="row"><label>${esc(f.label)}</label>${f.hint?`<p class="hint">${esc(f.hint)}</p>`:''}${first?`<div class="tmloc" data-loc="f:s${i}_i${wj}_f${fi}" data-round="sub1"><div class="readonly fr-inline">${nl2br(first)}</div><div class="tmgut"></div></div>`:''}
               ${(sub.stage === 'closed' && ((sub.sub2 || sub.sub1 || {}).fields || {})[`s${i}_i${ii}_f${fi}`]) ? `<div class="tmloc" data-loc="f:s${i}_i${ii}_f${fi}" data-round="${sub.sub2 ? 'sub2' : 'sub1'}"><div class="readonly">${nl2br((sub.sub2 || sub.sub1).fields[`s${i}_i${ii}_f${fi}`])}</div><div class="tmgut"></div></div>` : `<textarea data-role="field" data-i="${i}" data-ii="${ii}" data-fi="${fi}" rows="2" class="${onRound2?'resub':''}" ${locked?'disabled':''} ${onRound2?'placeholder="Your resubmission"':''}>${esc((FIELDS[`s${i}_i${ii}_f${fi}`])||'')}</textarea>`}</div>`;
           });
