@@ -25,7 +25,7 @@
 <title>Connect Lite — Assessor pack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011738">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011902">
 <style>
   :root{
     /* the control fill, for the shared confirm modal's Cancel button */
@@ -118,6 +118,17 @@
   .att-lvl header h3{font-family:'Newsreader',Georgia,serif; font-size:1.2rem; margin:0;}
   .att-lvl header h3 small{font-family:'Karla',sans-serif; font-size:.75rem; font-weight:600; color:var(--grey); margin-left:6px;}
   .att-lvl header p{margin:2px 0 10px; color:var(--grey); font-size:.88rem;}
+  .att-bars{display:flex; align-items:flex-end; gap:4px; margin:4px 0 6px; padding:0 2px;}
+  .att-bar{flex:1 1 0; min-width:0; max-width:44px; display:flex; flex-direction:column; align-items:center; text-align:center;}
+  .att-n{font-family:'Instrument Sans','Karla',sans-serif; font-size:.74rem; font-weight:700; color:var(--ink); min-height:1.1em; line-height:1.1;}
+  .att-col{display:flex; align-items:flex-end; width:100%; height:92px; margin-top:3px; border-bottom:1px solid var(--sand-line);}
+  .att-col i{display:block; width:100%; min-height:2px; background:var(--teal); border-radius:4px 4px 0 0; overflow:hidden;}
+  .att-col em{display:block; width:100%; background:color-mix(in srgb, var(--teal) 45%, white);}
+  .att-bar.wait .att-col i{height:100%; background:none; border:1px dashed var(--sand-line); border-bottom:0;}
+  .att-d{font-size:.62rem; color:var(--grey); line-height:1.15; margin-top:4px;} .att-d b{display:block; font-size:.74rem; color:var(--ink); font-weight:600;}
+  .att-t{font-size:.7rem; font-weight:700; color:var(--teal); margin-top:3px; padding-top:3px; border-top:1px solid var(--line); width:100%;}
+  .att-key{display:flex; flex-wrap:wrap; gap:4px 14px; margin:0 0 12px; font-size:.74rem; color:var(--grey);}
+  .att-key span{display:inline-flex; align-items:center; gap:5px;} .att-key i{width:10px; height:10px; border-radius:2px; background:var(--teal);} .att-key i.k2{background:color-mix(in srgb, var(--teal) 45%, white);} .att-key b{color:var(--teal);}
   table.att-days{width:100%; border-collapse:collapse; font-size:.9rem;}
   table.att-days th{font-family:'Instrument Sans','Karla',sans-serif; font-size:.66rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--grey); text-align:center; padding:6px 4px; border-bottom:1px solid var(--sand-line);}
   table.att-days td{padding:7px 4px; border-bottom:1px solid var(--line); text-align:center; vertical-align:top;}
@@ -519,7 +530,7 @@
   .jr-desk{padding-top:8px;}
   .jr-papers .pf-btn, .jr-desk .pf-all .pf-btn{background:none !important; border:0 !important; box-shadow:none !important; padding:0 0 1px !important; border-radius:0 !important; border-bottom:1.5px solid #D9B45A !important; font-size:.84rem; font-weight:700; color:var(--teal);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011738">
+<link rel="stylesheet" href="hub-house.css?v=202612011902">
 </head>
 <body data-signout="float">
 <div class="board">
@@ -551,17 +562,17 @@
 
 </div>
 
-<script src="observation-defaults.js?v=202612011738"></script>
-<script src="hub-shared.js?v=202612011738"></script>
-<script src="fol-interview.js?v=202612011738"></script>
-<script src="gtky-bank.js?v=202612011738"></script>
-<script src="assignment-defaults.js?v=202612011738"></script>
-<script src="hub-tracker.js?v=202612011738"></script>
-<script src="hub-rotation.js?v=202612011738"></script>
-<script src="hub-attendance.js?v=202612011738"></script>
-<script src="hub-store.js?v=202612011738"></script>
-<script src="hub-say.js?v=202612011738"></script>
-<script src="hub-sync.js?v=202612011738"></script>
+<script src="observation-defaults.js?v=202612011902"></script>
+<script src="hub-shared.js?v=202612011902"></script>
+<script src="fol-interview.js?v=202612011902"></script>
+<script src="gtky-bank.js?v=202612011902"></script>
+<script src="assignment-defaults.js?v=202612011902"></script>
+<script src="hub-tracker.js?v=202612011902"></script>
+<script src="hub-rotation.js?v=202612011902"></script>
+<script src="hub-attendance.js?v=202612011902"></script>
+<script src="hub-store.js?v=202612011902"></script>
+<script src="hub-say.js?v=202612011902"></script>
+<script src="hub-sync.js?v=202612011902"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const $ = id => document.getElementById(id);
@@ -1017,9 +1028,9 @@ function volunteerStudents(){
   list.forEach(st => { const l = LN(st.level); if (l && !order.includes(l)) order.push(l); });
   const codeOf = l => { const k = (((SETTINGS.classes || {}).list) || []).find(k => k && LN(k.level) === l); return k && k.level && k.level !== l ? k.level : ''; };
 
-  const cards = order.map(L => {
+  const data = order.map(L => {
     const mine = list.filter(st => LN(st.level) === L);
-    if (!mine.length) return '';
+    if (!mine.length) return null;
     const sample = (mine.find(st => st.level) || {}).level || L;
     const days = A.daysFor(cd, sample, null).filter(d => d <= TODAY || mine.some(st => marksOf(st)[d]));
     const rows = days.map(d => {
@@ -1036,15 +1047,30 @@ function volunteerStudents(){
       const marked = pres + part > 0 || d < TODAY;
       return { d, what, teach, n: pres + part, part, marked };
     });
+    return { L, mine, rows };
+  }).filter(Boolean);
+  /* THE PICTURE (Ramy, 1 Dec 2026: "keep it simple but yet kind of impressive"). The same register as a row of bars,
+     a bar a class day: its height is the students in the room, the lighter top the ones who came for part, the figure
+     under the date the trainees teaching. Both classes share one scale, so a taller bar is a fuller room whichever
+     card it is on. Nothing is worked out that the table does not say. */
+  const top = Math.max(1, ...data.flatMap(c => c.rows.map(r => r.n)));
+  const dayNo = d => +d.slice(8), mon = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+  const bars = rows => `<div class="att-bars" aria-hidden="true">${rows.map((r, i) => {
+    const newMon = i === 0 || rows[i - 1].d.slice(0, 7) !== r.d.slice(0, 7);
+    return `<div class="att-bar${r.marked ? '' : ' wait'}" title="${esc(nice(r.d))}${r.what ? ', ' + esc(r.what) : ''}"><span class="att-n">${r.marked ? r.n : ''}</span><span class="att-col">${r.marked ? `<i style="height:${Math.round(r.n / top * 100)}%">${r.part ? `<em style="height:${Math.round(r.part / Math.max(1, r.n) * 100)}%"></em>` : ''}</i>` : '<i></i>'}</span><span class="att-d"><b>${dayNo(r.d)}</b>${newMon ? mon(r.d) : '&nbsp;'}</span><span class="att-t">${r.teach}</span></div>`;
+  }).join('')}</div>
+  <p class="att-key"><span><i class="k1"></i>Students in the room</span>${rows.some(r => r.part) ? '<span><i class="k2"></i>Came for part of a class</span>' : ''}<span><b>4</b>Trainees teaching, under each date</span></p>`;
+  const cards = data.map(({ L, mine, rows }) => {
     const done = rows.filter(r => r.marked);
     const code = codeOf(L);
     return `<section class="att-lvl">
       <header><h3>${esc(L)}${code ? ` <small>${esc(code)}</small>` : ''}</h3><p>${done.length} class day${done.length === 1 ? '' : 's'} so far &middot; ${mine.length} student${mine.length === 1 ? '' : 's'} on the register</p></header>
+      ${rows.length ? bars(rows) : ''}
       <table class="att-days" data-stacked="keep"><tr><th>Date</th><th>Trainees teaching</th><th>Students</th></tr>
       ${rows.map(r => `<tr${r.marked ? '' : ' class="att-today"'}><td><b>${nice(r.d)}</b>${r.what ? `<span class="att-what">${esc(r.what)}</span>` : ''}</td><td>${r.teach}</td>${r.marked ? `<td>${r.n}${r.part ? `<span class="att-part">${r.part} for part</span>` : ''}</td>` : `<td class="att-nm">Today, not marked yet</td>`}</tr>`).join('')}
       </table>
     </section>`;
-  }).filter(Boolean).join('');
+  }).join('');
   const noLevel = list.filter(st => !LN(st.level)).length;
 
   return `<h2 class="sect">Attendance registers <small>Handbook 14.1 &middot; the volunteer students, the center's own register</small></h2>
