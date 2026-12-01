@@ -41,7 +41,7 @@
 <title>Connect Lite — CELTA 5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612011227">
+<link rel="stylesheet" href="hub-tokens.css?v=202612011309">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:1240px; margin:0 auto; padding:26px 20px 80px;}   /* wider, so the writing is not tight (Ramy, 19 Nov 2026); was 980px, same layout */
@@ -254,7 +254,7 @@
   @media(prefers-reduced-motion:reduce){ .c5r i{transition:none;} .c5r li.attn.first i, section.part:target{animation:none;} }
   @media print{ .c5r{display:none !important;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612011227">
+<link rel="stylesheet" href="hub-house.css?v=202612011309">
 </head>
 <body class="hub-celta5 hub-paper hub-course">
 <div class="board">
@@ -267,22 +267,22 @@
      fonts come from the store only when the button is pressed. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
-<script src="celta5-pdf.js?v=202612011227"></script>
-<script src="hub-hand.js?v=202612011227"></script>
-<script src="hub-ink.js?v=202612011227"></script>
-<script src="assignment-defaults.js?v=202612011227"></script>
-<script src="celta5-text.js?v=202612011227"></script>
-<script src="celta5-appendix.js?v=202612011227"></script>
-<script src="celta5-criteria.js?v=202612011227"></script>
-<script src="hub-crit-learn.js?v=202612011227"></script>
-<script src="hub-crit-vocab.js?v=202612011227"></script>
-<script src="hub-tracker.js?v=202612011227"></script>
-<script src="observation-defaults.js?v=202612011227"></script>
-<script src="hub-shared.js?v=202612011227"></script>
-<script src="hub-store.js?v=202612011227"></script>
-<script src="hub-say.js?v=202612011227"></script>
-<script src="hub-sync.js?v=202612011227"></script>
-<script src="hub-notebook.js?v=202612011227"></script>
+<script src="celta5-pdf.js?v=202612011309"></script>
+<script src="hub-hand.js?v=202612011309"></script>
+<script src="hub-ink.js?v=202612011309"></script>
+<script src="assignment-defaults.js?v=202612011309"></script>
+<script src="celta5-text.js?v=202612011309"></script>
+<script src="celta5-appendix.js?v=202612011309"></script>
+<script src="celta5-criteria.js?v=202612011309"></script>
+<script src="hub-crit-learn.js?v=202612011309"></script>
+<script src="hub-crit-vocab.js?v=202612011309"></script>
+<script src="hub-tracker.js?v=202612011309"></script>
+<script src="observation-defaults.js?v=202612011309"></script>
+<script src="hub-shared.js?v=202612011309"></script>
+<script src="hub-store.js?v=202612011309"></script>
+<script src="hub-say.js?v=202612011309"></script>
+<script src="hub-sync.js?v=202612011309"></script>
+<script src="hub-notebook.js?v=202612011309"></script>
 <script type="text/x-hub-app">
 const MODE = window.HubMode;            // trainee | tutor | assessor
 const IS_TRAINEE = MODE === 'trainee', IS_TUTOR = MODE === 'tutor';
@@ -898,10 +898,41 @@ function dayOnly(v){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim());
   return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric', timeZone:'UTC' }) : (v || '');
 }
+/* A DEMO'S OWN PARTICULARS (Ramy, 1 Dec 2026: "Why is it that ... Celta 5 isn't reading demo 2? ... Fix it"). The demo
+   sheet shows its date, lesson, level and teacher from the timetable, but a box left as it is shown is never saved, so
+   the booklet printed those blank for every trainee. Where the sheet saved nothing, the booklet reads the same facts
+   the sheet shows (18_observation_tasks.html demoFacts): the course's Nth demo lesson on the timetable, and the class
+   the trainee's group is with that day. What a trainee typed still wins. */
+function demoParticulars(k){
+  const out = {}; if (!/^live/.test(String(k))) return out;
+  try {
+    const n = window.hubObservationSet().live.indexOf(k) + 1;
+    const list = window.hubDemoLessons ? hubDemoLessons(rec('connect_timetable_v1')) : [];
+    const d = list.find(x => x.n === n) || list[n - 1];
+    const g = String((who.tr && who.tr.group) || (rec('hub:me') || {}).group || '');
+    if (d) { const parts = String(d.title).split(/\s+(?:\+|&|and|then)\s+/i); out.lesson = (parts.find(x => /\bdemo/i.test(x)) || d.title).trim(); out.date = d.date; }
+    const lv = window.hubLevelOn && hubLevelOn(SETTINGS, g, out.date || undefined); if (lv) out.level = String(lv);
+    const contacts = (SETTINGS.tutorContacts || []).filter(c => c && c.name);
+    const mine = g && contacts.find(c => String(c.group || '') === g), main = contacts.find(c => /main/i.test(String(c.role || '')));
+    const onDay = (out.date && window.hubTutorOn && window.hubClassPlan && hubClassPlan(SETTINGS, g)) ? String(hubTutorOn(SETTINGS, g, out.date) || '') : '';
+    const t = onDay || (mine && mine.name) || (main && main.name) || ''; if (t) out.teacher = String(t);
+    /* ONE TUTOR FOR EVERYBODY (Ramy, 1 Dec 2026: "the first demo lesson, I did the whole demo for everybody ... usually
+       different tutors do different demos"). A demo tile that names its tutor on the timetable was taught by that tutor
+       to every group: the teacher is that tutor and the level is that tutor's class, whichever group the trainee is in. */
+    if (d) { const tt = rec('connect_timetable_v1') || {}, day = (tt.days || []).find(x => x && x.date === d.date);
+      const tile = day && (day.sessions || day.slots || []).find(x => x && x.k === 'demo' && String(x.t || x.title || '').trim() === d.title && x.by !== undefined && x.by !== null && x.by !== '' && x.by !== 'all');
+      const names = window.hubTutorNames ? (hubTutorNames(SETTINGS) || []) : String(SETTINGS.tutorNames || '').split(/[,\n;]+/).map(x => x.trim()).filter(Boolean);
+      const by = tile ? names[+tile.by] : '';
+      if (by) { out.teacher = String(by); const kl = ((SETTINGS.classes || {}).list || []).find(c => c && String(c.tutor || '') === String(by)); if (kl && kl.level) out.level = String(kl.level); } }
+  } catch (e) {}
+  return out;
+}
+const obsParticulars = (k, a) => { const d = demoParticulars(k), sig = String(a.hSigned || '').trim();
+  return { date: a.hDate || d.date || '', level: a.hLevel || d.level || '', lesson: a.hLesson || d.lesson || '', teacher: (sig && sig !== '-' ? sig : '') || a.hTeacher || d.teacher || sig }; };
 function obsRows(){
   const w = who.tr.observations || {}; const out = [];
-  window.hubObservationSet().all.forEach(k => { const r = w[k]; if (!r || !r.turnedInAt) return; const a = r.a || {};
-    out.push([k.startsWith('filmed') ? 'Filmed' : 'Live', dayOnly(a.hDate), obsLength(k, a), (window.hubLevelName ? hubLevelName(a.hLevel || '') : a.hLevel || ''), a.hLearners || '', a.hLesson || '', a.hSigned || '', when(r.turnedInAt)]); });
+  window.hubObservationSet().all.forEach(k => { const r = w[k]; if (!r || !r.turnedInAt) return; const a = r.a || {}, p = obsParticulars(k, a);
+    out.push([k.startsWith('filmed') ? 'Filmed' : 'Live', dayOnly(p.date), obsLength(k, a), (window.hubLevelName ? hubLevelName(p.level) : p.level), a.hLearners || '', p.lesson, p.teacher, when(r.turnedInAt)]); });
   return out;
 }
 /* Cambridge's own Record of Assessment of Written Assignments (July 2023,
@@ -1295,11 +1326,11 @@ function bookletInput(asTrainee){
     const initials = String(f.fTutor || '').split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).join('');
     return { date: f.fDate ? shortDate(f.fDate) : '', lengthMinutes: f.fTime ? Number(f.fTime) || null : null, level: f.fLevel ? (window.hubLevelName ? hubLevelName(f.fLevel) : f.fLevel) : null, learnerCount: f.fStudents ? Number(String(f.fStudents).replace(/\D/g, '')) || null : null, lessonFocus: focus, tutorAssessment: code || null, tutorInitials: initials || null }; });
   const w = who.tr.observations || {};
-  const observations = window.hubObservationSet().all.filter(k => w[k] && w[k].turnedInAt).map(k => { const a = w[k].a || {};
-    return { date: a.hDate || '', lengthMinutes: obsLength(k, a) ? Number(String(obsLength(k, a)).replace(/\D/g, '')) || null : null, level: a.hLevel ? (window.hubLevelName ? hubLevelName(a.hLevel) : a.hLevel) : null,
+  const observations = window.hubObservationSet().all.filter(k => w[k] && w[k].turnedInAt).map(k => { const a = w[k].a || {}, op = obsParticulars(k, a);
+    return { date: op.date || '', lengthMinutes: obsLength(k, a) ? Number(String(obsLength(k, a)).replace(/\D/g, '')) || null : null, level: op.level ? (window.hubLevelName ? hubLevelName(op.level) : op.level) : null,
              learnersPresent: a.hLearners ? Number(String(a.hLearners).replace(/\D/g, '')) || null : null,
              observedTeacherSignature: a.hSigned || null,
-             lessonFocus: (k.startsWith('filmed') ? 'Filmed: ' : 'Live: ') + (a.hLesson || '') }; });
+             lessonFocus: (k.startsWith('filmed') ? 'Filmed: ' : 'Live: ') + op.lesson }; });
   const subs = who.tr.assignments || {};
   const WA = { fol: 'Focus on Learner', lrt: 'LRT', lsrt: 'Skills', lfc: 'LfC' };
   /* Cambridge's own-work column on the written-assignments page is a
