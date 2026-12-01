@@ -98,7 +98,7 @@
   var WAIT_MS = 15000, BLOCKED = 'Google\u2019s window stayed blank, so Lite closed it. This browser is probably blocking Google. Use A link instead, or try in Chrome without a private window';
   function escapeButton(onClose) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Close Google\u2019s window';
-    b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483000;font:700 14px/1 Karla,Arial,sans-serif;padding:12px 16px;border-radius:10px;border:1.5px solid #232220;background:#fff;color:#232220;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)';
+    b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483000;font:700 14px/1 Karla,Arial,sans-serif;padding:12px 16px;border-radius:10px;border:1.5px solid var(--ink, black);background:#fff;color:var(--ink, black);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)';
     b.addEventListener('click', onClose); document.body.appendChild(b); return b;
   }
   function open(tok, opts) {
