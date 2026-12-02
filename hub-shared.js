@@ -3407,8 +3407,40 @@ window.hubHeadHTML = function (text, heads) {
    too; the marking page's own Back steps back when it was opened from a Lite page, and its arrows replace. A Back that
    opens a page instead of stepping back makes a loop: the page it opens steps back into the one you left. */
 (function () {
-  function sameSite() {
-    try { var r = document.referrer ? new URL(document.referrer) : null; return !!(r && r.origin === location.origin && r.pathname + r.search !== location.pathname + location.search); } catch (e) { return false; }
+  /* THE WAY BACK IS KEPT BY LITE (Ramy, 2 Dec 2026: "I'm kind of in a loop between observation tasks and his portfolio. I
+     can't go out"). Back used to step the browser's own history whenever the page had been opened from another Lite
+     page. The browser's history is not always the way you came: a page that is the first in its tab has nothing behind
+     it, and a Back that then opens its own page (the sheets' Back opens the portfolio) puts the page you left behind
+     the new one, so the two Backs point at each other. Lite now keeps its own trail for the tab (sessionStorage
+     hub:trail: the Lite pages opened, in order). Back goes to the page before this one on the trail, and the page you
+     leave by Back comes OFF the trail, so no Back can ever lead to the page it was pressed on. With nothing on the
+     trail before this page, the link goes where it says. The browser's own history is still used for the step when it
+     agrees with the trail (the page keeps its scroll); otherwise the page is opened. */
+  var KEY = 'hub:trail', FLAG = 'hub:trailBack';
+  var here = function () { return location.pathname + location.search; };
+  var read = function () { try { var t = JSON.parse(sessionStorage.getItem(KEY) || '[]'); return Array.isArray(t) ? t : []; } catch (e) { return []; } };
+  var write = function (t) { try { sessionStorage.setItem(KEY, JSON.stringify(t.slice(-40))); } catch (e) {} };
+  function arrive() {
+    var t = read(), cur = here(), byBack = false;
+    try { byBack = sessionStorage.getItem(FLAG) === '1'; sessionStorage.removeItem(FLAG); } catch (e) {}
+    if (t[t.length - 1] === cur) return;                           /* the same page again: a reload, or Back landed where the trail said */
+    var i = t.lastIndexOf(cur);
+    if (byBack) t = i > -1 ? t.slice(0, i + 1) : [cur];            /* Back opened a page that was not behind this one: the trail starts again there */
+    else if (t.length > 1 && t[t.length - 2] === cur) t.pop();     /* the browser's own back button */
+    else t.push(cur);
+    write(t);
+  }
+  arrive();
+  window.addEventListener('pageshow', function (e) { if (e.persisted) arrive(); });   /* a page the browser kept and showed again */
+  function before() { var t = read(); return t.length > 1 && t[t.length - 1] === here() ? t[t.length - 2] : ''; }
+  /* does one step of the browser's history lead to that page? Only then is the browser's step used. */
+  function browserAgrees(prev) {
+    try {
+      var nav = window.navigation;
+      if (nav && nav.currentEntry && nav.entries) { var es = nav.entries(), k = nav.currentEntry.index; if (k < 1) return false; var u = new URL(es[k - 1].url); return u.origin === location.origin && u.pathname + u.search === prev; }
+      if (window.history.length < 2 || !document.referrer) return false;
+      var r = new URL(document.referrer); return r.origin === location.origin && r.pathname + r.search === prev;
+    } catch (e) { return false; }
   }
   function isBack(a) {
     if (!a || a.tagName !== 'A') return false;
@@ -3418,16 +3450,23 @@ window.hubHeadHTML = function (text, heads) {
     return /^back$/i.test(t) || ((a.classList.contains('back') || a.id === 'back' || a.id === 'backLink' || a.hasAttribute('data-back')) && /^back\b/i.test(t));
   }
   /* a back link that names a place ("Back to dashboard") says Back when it goes back, so it never names the wrong place */
-  function relabel() { if (!sameSite()) return; document.querySelectorAll('a.back, a#back, a#backLink, a[data-back]').forEach(function (a) { if (a.id !== 'hubAkBack' && /^back to\b/i.test((a.textContent || '').trim())) a.textContent = 'Back'; }); }
+  function relabel() { if (!before()) return; document.querySelectorAll('a.back, a#back, a#backLink, a[data-back]').forEach(function (a) { if (a.id !== 'hubAkBack' && /^back to\b/i.test((a.textContent || '').trim())) a.textContent = 'Back'; }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', relabel); else relabel();
   setTimeout(relabel, 1500);
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target && e.target.closest ? e.target.closest('a') : null;
+    if (!isBack(a)) return;
+    var prev = before(), t = read();
+    /* this page comes off the trail whichever way Back goes, and the next page is told it was reached by Back */
+    if (t[t.length - 1] === here()) { t.pop(); write(t); }
+    try { sessionStorage.setItem(FLAG, '1'); } catch (x) {}
+    if (!prev) return;                                             /* nothing behind this page: the link goes where it says */
+    e.preventDefault();
     /* window.history, never the bare name: a page with its own `history` (the feedback page's TP history) hid it, and Back did nothing */
-    if (!isBack(a) || !sameSite() || window.history.length < 2) return;
-    e.preventDefault(); window.history.back();
+    if (browserAgrees(prev)) window.history.back(); else location.href = prev;
   }, true);
+  window.hubBackTrail = { before: before };
 })();
 
 /* A MODAL HOLDS THE KEYBOARD (1 Nov 2026, the role-by-role review's R7: opening a timetable session left focus on the
