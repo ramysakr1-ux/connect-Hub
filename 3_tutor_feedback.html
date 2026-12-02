@@ -15,7 +15,7 @@
 <title>3 · TP Feedback — Tutor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612021508">
+<link rel="stylesheet" href="hub-tokens.css?v=202612021625">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink);
@@ -646,7 +646,7 @@
   .back:hover{text-decoration:underline;}
   .draftby{font-size:.78rem; color:var(--grey); margin-right:10px;}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612021508">
+<link rel="stylesheet" href="hub-house.css?v=202612021625">
 </head>
 <body>
 <div class="board">
@@ -838,14 +838,14 @@
   </div>
 </div>
 
-<script src="hub-exchange.js?v=202612021508"></script>
-<script src="hub-shared.js?v=202612021508"></script>
-<script src="hub-store.js?v=202612021508"></script>
-<script src="hub-say.js?v=202612021508"></script>
-<script src="hub-crit-learn.js?v=202612021508"></script>
-<script src="hub-crit-vocab.js?v=202612021508"></script>
-<script src="hub-sync.js?v=202612021508"></script>
-<script src="hub-notebook.js?v=202612021508"></script>
+<script src="hub-exchange.js?v=202612021625"></script>
+<script src="hub-shared.js?v=202612021625"></script>
+<script src="hub-store.js?v=202612021625"></script>
+<script src="hub-say.js?v=202612021625"></script>
+<script src="hub-crit-learn.js?v=202612021625"></script>
+<script src="hub-crit-vocab.js?v=202612021625"></script>
+<script src="hub-sync.js?v=202612021625"></script>
+<script src="hub-notebook.js?v=202612021625"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. A trainee or an
    assessor who reached this page got the whole editable feedback form, grade
@@ -856,7 +856,11 @@ if (window.hubTutorRoomOnly && hubTutorRoomOnly())
 const $ = id => document.getElementById(id);
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function nl2br(s){ return esc(s).replace(/\n/g,'<br>'); }
-function autoGrow(el){ el.style.height='auto'; el.style.height=(el.scrollHeight+2)+'px'; }
+/* THE PAGE KEEPS ITS PLACE WHILE A BOX GROWS (Ramy, 2 Dec 2026: "the overall comment jumps whenever I hit the space bar or
+   backspace ... the whole page scrolls up"). To measure a box it is set to auto for a moment, which shortens the page; at
+   the foot of the page the browser then pulled the page up to fit, and it stayed there when the box grew back. The
+   scroll is put back where it was. */
+function autoGrow(el){ const x=window.scrollX, y=window.scrollY; el.style.height='auto'; el.style.height=(el.scrollHeight+2)+'px'; if(window.scrollY!==y) window.scrollTo(x, y); }
 const BULLET='• ';
 const POINT_BULLET='\u2022\u00A0';
 function procText(v){
