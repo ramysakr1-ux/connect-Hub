@@ -521,7 +521,7 @@ function settleVersions_(op) {
 /* Recordings the input library plays through the store (op audio), whatever the course: the speed flat-mating
    demo lesson's two tracks, in Connect Lite materials / Connect Lite assets / Input library audio (12 Nov 2026). */
 /* What the trainee view (Maya, v224) may call: reads a trainee's pages make, and nothing that writes, mails or uploads. */
-var TEMPLATE_READS_ = { drivePicker: 1, checkLink: 1, boot: 1, version: 1, ping: 1, get: 1, me: 1, course: 1, audio: 1, celta5Assets: 1, getInterviewAudio: 1, getNoteAudio: 1, getQuestionAudio: 1,
+var TEMPLATE_READS_ = { tp78: 1, drivePicker: 1, checkLink: 1, boot: 1, version: 1, ping: 1, get: 1, me: 1, course: 1, audio: 1, celta5Assets: 1, getInterviewAudio: 1, getNoteAudio: 1, getQuestionAudio: 1,
   passInfo: 1, peerSheets: 1, questions: 1, bookings: 1, rehearsalNotes: 1, ivClaims: 1, trainerNotes: 1 };
 var LIBRARY_AUDIO_ = ['1NaCpWg9idnuJ9Xvz0rmdFJFBULNQeBOF', '1R192gsOe-ZBJa7j6TFX9THm4LBNk27B_', '1f1VCFnZYSRgH9GHDSHfWk9KQVrYfePRt',
   /* the emergency demo's book pages, English File Upper-intermediate 3rd edn, File 5A (12 Nov 2026): shown to course links only */
@@ -5507,7 +5507,10 @@ function tp78For_(course, reader, me, rec) {
   var o = rec || courseRead_(course.id, 'tp78') || {}, offers = o.offers || {}, out = { lessons: {} };
   var keys = [];
   if (reader) { out.offers = offers; out.sig = o.sig || {}; Object.keys(offers).forEach(function (tk) { (offers[tk] || []).forEach(function (x) { if (keys.indexOf(x.k) === -1) keys.push(x.k); }); }); }
-  else if (me) { out.offers = (offers[me.token] || []).map(function (x) { return { k: x.k }; }); out.offers.forEach(function (x) { keys.push(x.k); }); }
+  /* v331 (3 Dec 2026, Ramy: "If I want to click on materials, for example, to show them"): Maya, the trainee view, has no
+     offers of her own, so on the read she is shown the lessons offered to the place she stands in (mayaSeat_). Only the
+     lessons and their pages and tracks: not whose they are. She still cannot choose one; her writes are refused. */
+  else if (me) { var mineO = offers[me.token] || (me.template ? offers[mayaFirst_(course.id, me)] : null) || []; out.offers = mineO.map(function (x) { return { k: x.k }; }); out.offers.forEach(function (x) { keys.push(x.k); }); }
   else return out;
   keys.forEach(function (k) { var f = tp78Slot_(k); if (!f) return; var sl = f.slot;
     var l = { book: String(f.set.book || f.set.name || '').replace(/\s*\([^)]*\)\s*$/, ''), short: f.set.short || '', level: f.set.level || '', context: f.day.context || '', pages: sl.pages || '', tracks: sl.tracks || '',
@@ -5579,13 +5582,18 @@ function courseFeedbackFor_(courseId) {
    place of Group 1's first set: the store answers that place under her own link. Nothing is written, and nobody else's
    answer changes (seat is '' for everyone but her). */
 function mayaSeat_(courseId, me, tpp) {
+  var first = mayaFirst_(courseId, me, tpp);
+  return first ? standIn_(courseId, first) : '';
+}
+/* the real token of the place Maya stands in; for the store's own use only, never handed to a page */
+function mayaFirst_(courseId, me, tpp) {
   if (!me || !me.template) return '';
   try {
     var p = tpp || courseRead_(courseId, 'tppoints') || {};
     var sets = (p.sets || {})[String(me.group || '')];
     var first = Array.isArray(sets) && Array.isArray(sets[0]) && sets[0][0];
     if (!first) first = Object.keys((p.groups || {})[String(me.group || '')] || {})[0];
-    return first ? standIn_(courseId, first) : '';
+    return first ? String(first) : '';
   } catch (e) { return ''; }
 }
 function settingsFor_(course, s, reader, me) {
