@@ -112,6 +112,7 @@
   .tpbox .lab, .sofar .lab{display:block; font-size:0.64rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin:0 0 6px;}
   .tpbox .lab{color:var(--cd);} .sofar .lab{color:var(--grey);}
   .pills{display:flex; flex-wrap:wrap; gap:6px;}
+  .lab .upto{font-size:0.72rem; font-weight:600; letter-spacing:0; text-transform:none; color:var(--grey); margin-left:4px;}
   .pill{font:inherit; font-size:0.8rem; font-weight:600; line-height:1; padding:7px 12px; border-radius:999px; cursor:pointer;
     background:transparent; color:var(--cd); border:1px solid var(--cl); transition:transform .15s ease, background .15s ease;}
   .pill:hover{transform:translateY(-1px); color:var(--ci); border-color:var(--cd);}
@@ -259,6 +260,15 @@ function soFar(tr){
 }
 const AIM_WORD = { GRAMMAR:'Grammar', VOCAB:'Vocabulary', VOCABULARY:'Vocabulary', FUNCTIONAL:'Functional language', READING:'Reading', LISTENING:'Listening', SPEAKING:'Speaking', WRITING:'Writing' };
 const aimWord = a => AIM_WORD[String(a || '').toUpperCase()] || a || '';
+/* UP TO TWO AIMS IN A BOX (Ramy, 2 Dec 2026: "they can pick more than one for both. Sometimes also you have two main aims
+   or one main aim and two sub aims. So that should be an option"). A box keeps its aims as one line, "Reading, Speaking",
+   so the store, the tracker and the TP feedback form read it as they always did. Two at most: the store keeps an aim box
+   to 40 characters, and two is what a CELTA lesson needs. */
+const AIM_MAX = 2;
+const aimsOf = v => String(v || '').split(/\s*(?:,|\+|&|\band\b)\s*/i).map(x => aimWord(x.trim())).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
+const aimsLine = list => list.slice(0, AIM_MAX).join(', ');
+/* the kind of a box: 'l' all language, 's' all skills, 'm' both, '' none */
+const kindOf = v => { const a = aimsOf(v); if (!a.length) return ''; const l = a.filter(x => ['Grammar', 'Vocabulary', 'Functional language'].includes(x)).length; return l === a.length ? 'l' : l ? 'm' : 's'; };
 
 let grid = rec(KEY) || null;
 let busy = false, note = '', pendingRelease = null;   // pendingRelease: { group, on }
@@ -276,18 +286,19 @@ const released = g => IS_TRAINEE ? !!(grid && grid.released) : !!(grid && ((grid
    a language sub aim for a skills lesson. */
 const LANG = ['Grammar', 'Vocabulary', 'Functional language'];
 function aimWarn(main, sub){
-  const m = aimWord(main), s = aimWord(sub); if (!m || !s) return '';
-  if (m === s) return '<b>Check:</b> the main aim and the sub aim are the same. Choose a different sub aim.';
-  const ml = LANG.includes(m), sl = LANG.includes(s);
-  if (ml && sl) return '<b>Check:</b> both aims are language. A language lesson usually has a skill as its sub aim.';
-  if (!ml && !sl) return '<b>Check:</b> both aims are skills. A skills lesson usually has language as its sub aim.';
+  const m = aimsOf(main), s = aimsOf(sub); if (!m.length || !s.length) return '';
+  const both = m.find(x => s.includes(x));
+  if (both) return '<b>Check:</b> ' + esc(both) + ' is both a main aim and a sub aim. Choose a different sub aim.';
+  const mk = kindOf(main), sk = kindOf(sub);
+  if (mk === 'l' && sk === 'l') return '<b>Check:</b> all the aims are language. A language lesson usually has a skill as its sub aim.';
+  if (mk === 's' && sk === 's') return '<b>Check:</b> all the aims are skills. A skills lesson usually has language as its sub aim.';
   return '';
 }
 function sel(cls, value, opts, editable){
-  const v = aimWord(value);
-  if (!editable) return `<div class="ro${value ? '' : ' empty'}">${v ? `<span class="pill on">${esc(v)}</span>` : 'not chosen'}</div>`;
-  return `<div class="pills" role="radiogroup">${AIMS.map(a => `<button type="button" class="pill${v === a ? ' on' : ''}" role="radio" aria-checked="${v === a}" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>`
-    + `<select class="${cls}" hidden aria-hidden="true" tabindex="-1"><option value=""></option>${AIMS.map(a => `<option value="${esc(a)}"${v === a ? ' selected' : ''}>${a}</option>`).join('')}</select>`;
+  const v = aimsOf(value);
+  if (!editable) return `<div class="ro${v.length ? '' : ' empty'}">${v.length ? v.map(a => `<span class="pill on">${esc(a)}</span>`).join(' ') : 'not chosen'}</div>`;
+  return `<div class="pills" role="group" aria-label="Up to two">${AIMS.map(a => `<button type="button" class="pill${v.includes(a) ? ' on' : ''}" role="checkbox" aria-checked="${v.includes(a)}" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>`
+    + `<input type="hidden" class="${cls} aimval" value="${esc(aimsLine(v))}">`;
 }
 function selOld(cls, value, opts, editable){
   return `<div class="house-sel"><select class="${cls}"><option value="">Choose…</option>${AIMS.map(a => `<option value="${esc(a)}"${aimWord(value) === a ? ' selected' : ''}>${a}</option>`).join('')}</select></div>`;
@@ -382,9 +393,9 @@ function render(){
     const orderRows = TPS.map(tp => { const { days, k } = seatsFor(tp);
       if (!days.length) return `<div class="orow"><span class="tp">TP${tp}</span><p class="none">The timetable has no TP${tp} days yet.</p></div>`;
       const cols = days.map(d => { const on = [];
-        const seats = Array.from({ length: k }, (x, i) => { const r = whoAt(tp, d + '|' + (i + 1)); if (r) on.push(aimWord((r.plan['tp' + tp] || {}).main));
+        const seats = Array.from({ length: k }, (x, i) => { const r = whoAt(tp, d + '|' + (i + 1)); if (r) on.push((r.plan['tp' + tp] || {}).main || '');
           return r ? `<span class="seat${r.mine ? ' me' : ''}"><span>${i + 1}</span>${esc(firstName(r.name))}</span>` : `<span class="seat open"><span>${i + 1}</span>free</span>`; }).join('');
-        const sk = on.filter(a => a && !isLang(a)).length, lg = on.filter(a => a && isLang(a)).length;
+        const sk = on.filter(a => kindOf(a) === 's').length, lg = on.filter(a => kindOf(a) === 'l').length;
         if (sk >= 3) warns.push(`<div class="dwarn"><b>Check:</b> ${dayLabel(d)} has ${sk} lessons with a skills main aim. Not a problem if the group means it. Worth a word if not.</div>`);
         if (lg >= 3) warns.push(`<div class="dwarn"><b>Check:</b> ${dayLabel(d)} has ${lg} lessons with a language main aim. Not a problem if the group means it. Worth a word if not.</div>`);
         return `<div class="dayx"><p class="d">${dayLabel(d)}</p><div class="seats">${seats}</div></div>`; }).join('');
@@ -400,8 +411,9 @@ function render(){
         /* Ramy, 26 Nov 2026: no colours for the aims taught; the kind is a word */
         if (t.length) who += `<div class="done"><span class="lab3">Taught so far</span>${lang.length ? `<p class="kind"><span>Language</span>${lang.map(chip).join('')}</p>` : ''}${sk.length ? `<p class="kind"><span>Skills</span>${sk.map(chip).join('')}</p>` : ''}${notYet.length ? `<span class="lab3">Not yet</span><div class="chips">${notYet.map(a => `<em class="n">${esc(a)}</em>`).join('')}</div>` : ''}</div>`; }
       if (IS_STAFF && tk) who += `<a class="theirs" href="43_tp78_material.html?t=${encodeURIComponent(tk)}">Their material</a>`;
-      const mains = TPS.map(tp => aimWord((r.plan['tp' + tp] || {}).main));
-      const bothSame = mains[0] && mains[1] && isLang(mains[0]) === isLang(mains[1]);
+      const mains = TPS.map(tp => (r.plan['tp' + tp] || {}).main || '');
+      const kinds = mains.map(kindOf), hasL = kinds.some(k => k === 'l' || k === 'm'), hasS = kinds.some(k => k === 's' || k === 'm');
+      const bothSame = kinds[0] && kinds[1] && (!hasL || !hasS);
       return `<tr class="${r.mine ? 'mine' : ''}" data-token="${esc(tk)}"><td>${who}</td>`
         + TPS.map((tp, ti) => { const p = r.plan['tp' + tp] || {}; const key = tk + '|' + tp;
           const pl = p.place && /^(\d{4}-\d{2}-\d{2})\|(\d)$/.exec(p.place);
@@ -418,8 +430,8 @@ function render(){
           else if (editable) lesson = `<div class="cell mat" data-tp="${tp}" data-f="material"><span class="lab">Own material: book, page and exercises</span><input type="text" class="material" value="${esc(p.material || '')}" placeholder="English File, p. 74, ex 2–5"></div>`;
           else lesson = p.material ? `<div class="chosen"><b>${esc(p.material)}</b></div>` : `<div class="chosen empty">Not chosen yet</div>`;
           const block = clashWith ? `<p class="aimblock"><b>Same page as ${esc(firstName(clashWith.who))}.</b> Write the exercises you will use, different from theirs.</p>` : '';
-          const w = (ti === 1 && bothSame) ? `<p class="aimwarn"><b>Check:</b> TP${TPS[0]} and TP${TPS[1]} both have a ${isLang(mains[0]) ? 'language' : 'skills'} main aim. One of them should have a ${isLang(mains[0]) ? 'skills' : 'language'} main aim.</p>` : '';
-          return `<td class="tpcol"><div class="tpbox"><div class="tph">TP${tp}</div><div><span class="lab">${r.mine ? 'Your lesson' : 'Lesson'}</span>${lesson}</div>${block}${when}${picker}<div class="cell" data-tp="${tp}" data-f="main"><span class="lab">Main aim</span>${sel('main', p.main, AIMS, editable)}</div><div class="cell" data-tp="${tp}" data-f="sub"><span class="lab">Sub aim</span>${sel('sub', p.sub, AIMS, editable)}</div>${(x => `<p class="aimwarn" role="status"${x ? '' : ' hidden'}>${x}</p>`)(aimWarn(p.main, p.sub))}${w}</div></td>`; }).join('')
+          const w = (ti === 1 && bothSame) ? `<p class="aimwarn"><b>Check:</b> TP${TPS[0]} and TP${TPS[1]} have only ${hasL ? 'language' : 'skills'} main aims. One of them should have a ${hasL ? 'skills' : 'language'} main aim.</p>` : '';
+          return `<td class="tpcol"><div class="tpbox"><div class="tph">TP${tp}</div><div><span class="lab">${r.mine ? 'Your lesson' : 'Lesson'}</span>${lesson}</div>${block}${when}${picker}<div class="cell" data-tp="${tp}" data-f="main"><span class="lab">Main aim${editable ? ' <small class="upto">up to two</small>' : ''}</span>${sel('main', p.main, AIMS, editable)}</div><div class="cell" data-tp="${tp}" data-f="sub"><span class="lab">Sub aim${editable ? ' <small class="upto">up to two</small>' : ''}</span>${sel('sub', p.sub, AIMS, editable)}</div>${(x => `<p class="aimwarn" role="status"${x ? '' : ' hidden'}>${x}</p>`)(aimWarn(p.main, p.sub))}${w}</div></td>`; }).join('')
         + `</tr>`;
     }).join('');
     const dueIso = IS_TRAINEE ? '' : ((grid && grid.due) || {})[g.group] || '';
@@ -459,6 +471,8 @@ function wire(){
         } catch(err) { note = 'Could not save — ' + (err.message || err); setStatus(); }
       };
       if (el.tagName === 'SELECT') el.addEventListener('change', fire);
+      /* an aim box: wait a moment, so two quick taps save once, with both aims */
+      else if (el.type === 'hidden') { let t = null; el.addEventListener('change', () => { clearTimeout(t); t = setTimeout(fire, 700); }); }
       else { let t = null; el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(fire, 900); }); el.addEventListener('blur', () => { clearTimeout(t); fire(); }); }
     });
   });
@@ -475,12 +489,16 @@ function wire(){
     render();
   }));
   app.querySelectorAll('.pills .pill').forEach(b => b.addEventListener('click', () => {
-    const cell = b.closest('.cell'), s = cell && cell.querySelector('select'); if (!s) return;
-    const v = b.classList.contains('on') ? '' : b.dataset.v;
-    cell.querySelectorAll('.pill').forEach(x => { const on = x === b && !!v; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
-    s.value = v;
-    const box = b.closest('.tpbox'), w = box && box.querySelector('.aimwarn');
-    if (w) { const pick = f => { const x = box.querySelector('.cell[data-f="' + f + '"] select'); return x ? x.value : ''; }; const t = aimWarn(pick('main'), pick('sub')); w.innerHTML = t; w.hidden = !t; }
+    const cell = b.closest('.cell'), s = cell && cell.querySelector('.aimval'); if (!s) return;
+    const cur = aimsOf(s.value), a = b.dataset.v;
+    let next;
+    if (cur.includes(a)) next = cur.filter(x => x !== a);
+    else if (cur.length >= AIM_MAX) { note = 'Two at most. Take one off first.'; setStatus(); return; }
+    else next = cur.concat([a]);
+    cell.querySelectorAll('.pill').forEach(x => { const on = next.includes(x.dataset.v); x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+    s.value = aimsLine(next);
+    const box = b.closest('.tpbox'), w = box && box.querySelector('.aimwarn[role="status"]');
+    if (w) { const pick = f => { const x = box.querySelector('.cell[data-f="' + f + '"] .aimval'); return x ? x.value : ''; }; const t = aimWarn(pick('main'), pick('sub')); w.innerHTML = t; w.hidden = !t; }
     s.dispatchEvent(new Event('change'));
   }));
   app.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { pendingRelease = { group: b.dataset.rel, on: b.dataset.on === '1' }; openMode = 'tt'; render(); }));
@@ -549,7 +567,7 @@ render();
       const tps = [...new Set([...sec.querySelectorAll('.cell[data-tp]')].map(td => td.dataset.tp))];
       const lines = tps.map(tp => {
         const c = {}; let none = 0;
-        rows.forEach(tr => { const v = cellVal(tr.querySelector('.cell[data-tp="' + tp + '"][data-f="main"]')); if (v) c[v] = (c[v] || 0) + 1; else none++; });
+        rows.forEach(tr => { const v = cellVal(tr.querySelector('.cell[data-tp="' + tp + '"][data-f="main"]')); const list = aimsOf(v); if (list.length) list.forEach(a => { c[a] = (c[a] || 0) + 1; }); else none++; });
         const chips = Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b)).map(a =>
           '<span class="ag-chip' + (c[a] > 1 ? ' clash' : '') + '" data-ag-tp="' + esc(tp) + '" data-ag-aim="' + esc(a) + '" title="' + c[a] + ' chose ' + esc(a) + '">' + esc(a) + (c[a] > 1 ? ' <b>\u00d7' + c[a] + '</b>' : '') + '</span>').join('');
         return '<span class="tp">TP' + esc(tp) + '</span><div class="ag-chips">' + chips
@@ -578,7 +596,7 @@ render();
     const chip = e.target.closest('.ag-chip'); app.querySelectorAll('.ag-lit').forEach(x => x.classList.remove('ag-lit'));
     if (!chip) return;
     const sec = chip.closest('section.group');
-    sec.querySelectorAll('.cell[data-tp="' + chip.dataset.agTp + '"][data-f="main"]').forEach(td => { if (cellVal(td) === chip.dataset.agAim) td.classList.add('ag-lit'); });
+    sec.querySelectorAll('.cell[data-tp="' + chip.dataset.agTp + '"][data-f="main"]').forEach(td => { if (aimsOf(cellVal(td)).includes(chip.dataset.agAim)) td.classList.add('ag-lit'); });
   });
   let t = null; const soon = () => { clearTimeout(t); t = setTimeout(apply, 120); };
   new MutationObserver(m => { if (m.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && !String(n.className || '').startsWith('ag-')))) soon(); }).observe(app, { childList: true });
