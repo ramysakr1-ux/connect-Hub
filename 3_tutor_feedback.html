@@ -175,6 +175,7 @@
   #xDone .xp-row.off{cursor:default; color:var(--grey);}
   #xDone .xp-acts{display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
   #xDone .xp-note{display:block; font-size:.8rem; color:var(--grey);}
+  .kindnote{margin:4px 0 0; font-size:.78rem; font-weight:600; color:color-mix(in oklch, var(--a-mustard) 72%, var(--ink));}
   .pastenote{margin:4px 0 0; font-size:.78rem; font-weight:600; color:color-mix(in oklch, var(--a-mustard) 72%, var(--ink));}
   .gchip{display:none;}
   /* A QUIETER BAR (Ramy, 17 Nov 2026: "the bottom line, still busy ... Return to blah blah, it's too big ... just blocking the
@@ -1434,6 +1435,23 @@ function addPoint(listId, html, _unused){
      now"): it was put under a point after a paste and nothing ever took it away. The next key in that point, or moving
      into another point, takes it away. */
   box.addEventListener('keydown',e=>{ if(e.isTrusted && !e.metaKey && !e.ctrlKey){ const pn=row.querySelector('.pastenote'); if(pn) pn.hidden=true; } });
+  /* A TYPED CODE OF THE OTHER KIND IS SAID (Ramy, 3 Dec 2026, C/21: a 4c typed on a teaching strength and a 4e on another
+     were tagged with no word, and both reached the trainee). A pasted code of the wrong kind was already left out with a
+     note; a typed one is the tutor's own choice, so it stays, and a line under the point says what kind it is. The line
+     follows the tags: it goes as soon as the code is changed or taken off. It is checked only while the tutor writes, so
+     an old returned record opens as it was. */
+  const kindNote=()=>{
+    const wrong=[...new Set([...box.querySelectorAll('.tag')].map(t=>t.dataset.c).filter(c=>c && (scope==='planning') !== (c.charAt(0)==='4')))];
+    let n=row.querySelector('.kindnote');
+    if(!wrong.length){ if(n) n.hidden=true; return; }
+    if(!n){ n=document.createElement('p'); n.className='kindnote'; n.setAttribute('role','status'); row.appendChild(n); }
+    const many=wrong.length>1;
+    const kind=scope==='planning'?'teaching':'planning';
+    n.textContent=wrong.join(' and ')+(many?' are '+kind+' criteria':' is a '+kind+' criterion')+'. This is a '+scope+' point.';
+    n.hidden=false;
+  };
+  box.addEventListener('input',e=>{ if(e.isTrusted) setTimeout(kindNote,0); });
+  box.addEventListener('blur',()=>setTimeout(kindNote,0));
   box.addEventListener('keydown',e=>{
     if(e.key!=='Enter' || e.shiftKey) return;
     e.preventDefault();
