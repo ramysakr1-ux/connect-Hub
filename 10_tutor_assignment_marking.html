@@ -98,6 +98,9 @@
   .picker button.active{background:var(--teal); border-color:var(--teal); color:var(--paper);}
   .header{background:var(--surface); border-radius:6px; margin-bottom:20px; border-top:2px solid var(--teal); padding:22px 26px;}
   .header h1{font-family:'Newsreader',Georgia,serif; font-size:1.6rem; margin:0;}
+  /* THE BOX IS NAMED (Ramy, 2 Dec 2026: the box's suggested date, three days on, read as a real deadline: "Why does it say
+     Saturday, December 5th instead of December 2nd?"). "New deadline" before it until it is set; "Extended to" after. */
+  .extlab{font-size:0.8rem; font-weight:700; color:var(--grey);}
   .duerow{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px;
     padding:10px 14px; border-radius:6px; background:var(--box); border:1.5px solid var(--sand-line);}
   .duerow.past{background:oklch(96% 0.03 27); border-color:oklch(45% 0.15 27);}
@@ -694,17 +697,20 @@ function dueRowHTML(a, sub){
     : (st.past ? (isResub ? 'Resubmission closed ' : 'Closed ') + esc(st.due)
                : 'Due ' + esc(st.due) + ' \u00b7 ' + esc(st.text))
       + (mine.extended ? ' \u2014 extended for this trainee' : '');
-  /* Three days after the deadline as it stands, so the box offers a real extension.
+  /* (Until 2 Dec 2026 the box offered three days after the deadline as it stands; see below.)
      It was three days from the machine's clock, which on a demo pinned to March
      offered "Mon 26 Oct" beside a 17 March deadline (tutor walk, 24 Oct 2026). */
   const fromMs = st.has && isFinite(new Date(mine.iso).getTime()) ? new Date(mine.iso).getTime()
     : (window.hubToday && hubToday() ? new Date(hubToday() + 'T17:00:00').getTime() : Date.now());
-  const prefill = HubDue.toLocalInput(new Date(fromMs + 3 * HubDue.DAY).toISOString());
+  /* THE DEADLINE AS IT STANDS (Ramy, 2 Dec 2026: "it should read the old one"). The box offered three days on, which
+     read as a deadline nobody had set; it now starts at the real one, and the tutor moves it. */
+  const prefill = HubDue.toLocalInput(new Date(fromMs).toISOString());
   /* red only while the passed deadline still needs somebody: once the work is
      in (or the assignment closed) the date is a fact, not an alarm */
   return `<div class="duerow ${st.past && !settled ? 'past' : ''}">
     <span class="dueline">${line}</span>
     ${settled ? '' : `<span class="dueacts">
+      <label class="extlab" for="extAt">${mine.extended ? 'Extended to' : 'New deadline'}</label>
       <input type="datetime-local" id="extAt" data-saved="${esc(mine.extended ? HubDue.toLocalInput(mine.iso) : '')}" value="${esc(HubDue.toLocalInput(mine.extended ? mine.iso : '') || prefill)}">
       <button type="button" class="btn btn-quiet" id="extSet"${mine.extended ? ' disabled' : ''}>${mine.extended ? 'Change it' : 'Give more time'}</button>
       ${mine.extended ? '<button type="button" class="btn btn-quiet" id="extClear">Remove</button>' : ''}
@@ -2151,7 +2157,7 @@ function mknUnmarkedSheet(){
    function writes it (setExtension), to the same place. */
 function mknTimeSheet(){
   const st = mknState(); if (!st) return;
-  const h = dueRowHTML(st.a, st.sub).replace('id="extAt"', 'id="mknExtAt" aria-label="The new deadline"').replace('id="extSet"', 'id="mknExtSet"').replace('id="extClear"', 'id="mknExtClear"');
+  const h = dueRowHTML(st.a, st.sub).replace('for="extAt"', 'for="mknExtAt"').replace('id="extAt"', 'id="mknExtAt"').replace('id="extSet"', 'id="mknExtSet"').replace('id="extClear"', 'id="mknExtClear"');
   if (!h) return;
   mknSheet({ id: 'time', narrow: true, sticky: true, title: 'Give ' + esc(st.first || 'the trainee') + ' more time', html: h, foot: 'For this trainee only. The deadline for everyone else stays as it is.' });
 }
