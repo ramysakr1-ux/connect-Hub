@@ -3837,6 +3837,33 @@ window.hubTp78Ensure = function(){
   }).catch(function(){ return finish(0); });
 };
 
+/* "COPY KEPT" BESIDE A TRAINEE'S LINK (2 Dec 2026, store v330). Lite keeps a copy of each file a trainee linked on a
+   handed-in plan or a submitted assignment (the store's keepLinked_), so a tutor or the assessor still has it when the
+   trainee stops sharing or deletes it. Wherever a tutor's or an assessor's page shows a link to such a file, a quiet
+   "Copy kept" link follows it and opens Lite's copy. The trainee's own link is never changed, and a trainee's page
+   shows nothing. One place for every page: the links are found by the file id in their address. */
+(function(){
+  var kept = function(){ try { return JSON.parse(localStorage.getItem('connect_kept_v1') || 'null') || {}; } catch (e) { return {}; } };
+  var idOf = function(u){ u = String(u || ''); if (!/^https?:\/\/(drive|docs)\.google\.com\//.test(u)) return ''; var m = u.match(/\/folders\/([A-Za-z0-9_-]{20,})/) || u.match(/\/d\/([A-Za-z0-9_-]{20,})/) || u.match(/[?&]id=([A-Za-z0-9_-]{20,})/); return m ? m[1] : ''; };
+  var css = false;
+  function mark(){
+    if (window.HubMode !== 'tutor' && window.HubMode !== 'assessor') return;   /* set by hub-sync, after this file */
+    var K = kept(); if (!Object.keys(K).length) return;
+    document.querySelectorAll('a[href*="google.com/"]:not([data-kept])').forEach(function(a){
+      if (a.classList.contains('hub-kept')) return;
+      a.setAttribute('data-kept', '1');
+      var id = idOf(a.getAttribute('href')), url = id && K[id]; if (!url) return;
+      if (!css) { css = true; var st = document.createElement('style'); st.textContent = '.hub-kept{margin-left:8px; font:600 0.78em Karla,sans-serif; color:var(--grey,#6B6B76); text-decoration:underline; text-underline-offset:2px; white-space:nowrap;} .hub-kept:hover{color:var(--a-forest,var(--teal,#1E6B63));} @media print{.hub-kept{display:none;}}'; document.head.appendChild(st); }
+      var k = document.createElement('a'); k.className = 'hub-kept'; k.setAttribute('data-kept', '1'); k.href = url; k.target = '_blank'; k.rel = 'noopener';
+      k.textContent = 'Copy kept'; k.title = 'Lite’s own copy of this file, kept when the work was handed in. Use it if the link does not open.';
+      a.insertAdjacentElement('afterend', k);
+    });
+  }
+  var t = null, soon = function(){ clearTimeout(t); t = setTimeout(mark, 300); };
+  var start = function(){ mark(); try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) {} };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  document.addEventListener('hub:ready', soon);
+})();
 /* A TUTOR CORRECTS THE TOP OF AN OBSERVATION SHEET (Ramy, 2 Dec 2026: "we should have a way to edit the obs tasks";
    built for after C/21). Omar wrote his two demos' lesson focus the wrong way round, and a tutor could only read the
    sheet. A tutor can now correct the facts at the top of a filmed or demo sheet: the teacher, the lesson focus, the

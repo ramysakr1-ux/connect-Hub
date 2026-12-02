@@ -1899,6 +1899,7 @@ case 'inbox': {
          -- the key already proves the course; the random half is the secret. */
       var boot = { course: { id: course.id, settings: settingsFor_(course, courseRead_(course.id, 'settings'), reader, me), wording: courseRead_(course.id, 'wording'), observations: courseRead_(course.id, 'observations'), stream: streamFor_(course, courseRead_(course.id, 'stream'), tutor, me), grid: gridFor_(course, courseRead_(course.id, 'grid'), reader, me), timetable: timetableFor_(courseRead_(course.id, 'timetable'), tutor), tppoints: tpPointsFor_(courseRead_(course.id, 'tppoints'), reader, me), volunteers: reader ? withoutVolunteerEmails_(courseRead_(course.id, 'volunteers'), assessor) : null, shared: sharedFor_(course.id, tutor || assessor, me), folpool: vol ? null : folPoolFor_(courseRead_(course.id, 'folpool') || {}, tutor || assessor, course.id, me), folprofiles: vol ? null : folProfilesFor_(courseRead_(course.id, 'folprofiles') || {}, tutor || assessor, course.id, me), volunteerNames: (me && !tutor && !assessor && !vol) ? volunteerNamesFor_(course.id, me) : null, coming: comingFor_(course.id), guidance: reader ? guidanceFor_(course.id) : null } };
       if (tutor) boot.course.courseFeedback = courseFeedbackFor_(course.id);
+      if (tutor || assessor) boot.course.kept = keptFor_(course.id);   /* v330: the copies kept of what trainees linked */
       /* v205: the versions of the three records a page writes whole, so its next write can say which one it started from */
       if (tutor) boot.course.revs = courseRead_(course.id, 'revs') || {};
       /* v210: whether Course admin has a PIN, so its door knows before it opens (never the PIN, nor its hash) */
@@ -2076,6 +2077,7 @@ case 'inbox': {
       if (!course) throw new Error('This link is not on a course');
       var cres = { settings: settingsFor_(course, courseRead_(course.id, 'settings'), reader, me), wording: courseRead_(course.id, 'wording'), observations: courseRead_(course.id, 'observations'), stream: streamFor_(course, courseRead_(course.id, 'stream'), tutor, me), grid: gridFor_(course, courseRead_(course.id, 'grid'), reader, me), timetable: timetableFor_(courseRead_(course.id, 'timetable'), tutor), tppoints: tpPointsFor_(courseRead_(course.id, 'tppoints'), reader, me), volunteers: reader ? withoutVolunteerEmails_(courseRead_(course.id, 'volunteers'), assessor) : null, shared: sharedFor_(course.id, tutor || assessor, me), folpool: vol ? null : folPoolFor_(courseRead_(course.id, 'folpool') || {}, tutor || assessor, course.id, me), folprofiles: vol ? null : folProfilesFor_(courseRead_(course.id, 'folprofiles') || {}, tutor || assessor, course.id, me), volunteerNames: (me && !tutor && !assessor && !vol) ? volunteerNamesFor_(course.id) : null };
       if (tutor) cres.courseFeedback = courseFeedbackFor_(course.id);
+      if (tutor || assessor) cres.kept = keptFor_(course.id);   /* v330 */
       /* briefs: every version of each assignment brief, by its key, so the marking page opens the one an attempt answered (R30, 31 Oct 2026) */
       if (tutor || assessor) cres.briefs = courseRead_(course.id, 'briefs') || null;
       // critLearn: what this course's tutors have tagged, for the criteria suggester (26 Sep 2026).
@@ -7253,6 +7255,98 @@ function autoClose_(courseId, set, props, why) {
    course that has a center folder, if anything on the course has changed since the last look, file what is newly
    finished, a few documents at a time. What has been filed is remembered per course (kind 'exported'). A demo course
    is never exported by the job. A folder that cannot be opened is skipped quietly: Course admin shows that in red. */
+/* A COPY OF WHAT A TRAINEE LINKED IS KEPT (v330, 2 Dec 2026). Ramy, 26 Nov: files picked from a trainee's own Drive, and
+   pasted links, "are only links: if the trainee stops sharing or deletes them, the tutor and assessor lose them"; he
+   asked for the cost first ("I don't want to just go and build it if it's going to cost me a ton of money"), saw it on
+   2 Dec (C/21 after two and a half weeks: 40 files, 35 MB) and said "Build it."
+   What is copied: the materials a trainee linked on a lesson plan that has been handed in (the plan as it sits on the
+   feedback and in the TP history, and the current plan once it is submitted) and on an assignment that has been
+   submitted (round 1 and round 2). Never a draft, never the admissions files or the tutors' own links.
+   Where: "Linked files, kept" inside the course's own folder in Lite's Drive, a folder of its own, so the handouts copy
+   to the center (exportHandouts_, which reads files and not folders) is unchanged. A linked folder becomes a folder
+   there holding its files (the first 25, not the folders inside it).
+   When: on the half-hourly job, never inside anyone's save. Ten things a run, forty seconds at most.
+   A file already in the course's own folder (an upload) needs no copy. A file Lite cannot open is tried again on
+   later runs (the trainee may share it), six times, then left. A file over 30 MB is not copied.
+   The original link is never changed. The record of what was kept is the course kind 'kept':
+     { <source id>: { url, name, at, folder? } | { x: 'closed'|'big'|'own'|'gone', tries, at } }
+   A tutor and an assessor are handed { <source id>: url } with the course, and their pages put "Copy kept" beside the
+   link (hub-shared.js). A trainee is handed nothing: the link is theirs already. */
+var KEPT_MAX_BYTES_ = 30 * 1024 * 1024;
+function keptIds_(text) {
+  var out = [], seen = {};
+  String(text || '').replace(/https?:\/\/(?:drive|docs)\.google\.com\/[^\s"'<>)\\]+/g, function (u) {
+    var folder = (u.match(/\/folders\/([A-Za-z0-9_-]{20,})/) || [])[1];
+    var id = folder || (u.match(/\/d\/([A-Za-z0-9_-]{20,})/) || u.match(/[?&]id=([A-Za-z0-9_-]{20,})/) || [])[1];
+    if (id && !seen[id]) { seen[id] = 1; out.push({ id: id, folder: !!folder }); }
+    return u;
+  });
+  return out;
+}
+/* the links of one handed-in plan, or one submitted round of an assignment: the link box and the attached files */
+function keptOfPlan_(plan) { if (!plan || typeof plan !== 'object') return ''; return [plan.matsLink, plan.matsFile && plan.matsFile.url].concat((plan.matsFiles || []).map(function (f) { return f && f.url; })).filter(Boolean).join('\n'); }
+function keptOfRound_(sub) { if (!sub || typeof sub !== 'object') return ''; return [sub.materialsLink].concat((sub.materialsFiles || []).map(function (f) { return f && f.url; })).filter(Boolean).join('\n'); }
+function keptWanted_(courseId) {
+  var want = [], seen = {};
+  var add = function (text, who) { keptIds_(text).forEach(function (x) { if (seen[x.id]) return; seen[x.id] = 1; x.who = who; want.push(x); }); };
+  rosterWithRecords_(courseId, { plan: 1, feedback: 1, tpHistory: 1, assignments: 1 }).forEach(function (t) {
+    var r = t.records || {}, who = String(t.name || '').trim().split(/\s+/)[0] || 'Trainee';
+    var p = r.plan || {};
+    if (p.status && p.status !== 'draft' && p.state) add(keptOfPlan_(p.state.plan), who);          /* the current plan, once handed in */
+    var fb = r.feedback || {}; if (fb.state && fb.state.doc) add(keptOfPlan_(fb.state.doc.plan), who);   /* the plan the tutor is writing on */
+    var h = r.tpHistory || {}; Object.keys(h).forEach(function (n) { var d = h[n] && h[n].state && h[n].state.doc; if (d) add(keptOfPlan_(d.plan), who); });
+    var a = r.assignments || {}; Object.keys(a).forEach(function (k) { var s = a[k] || {}; if (s.stage && s.stage !== 'draft') { add(keptOfRound_(s.sub1), who); add(keptOfRound_(s.sub2), who); } });
+  });
+  return want;
+}
+function keepLinked_(courseId, max) {
+  var course = courseById_(courseId); if (!course) return { kept: 0, waiting: 0 };
+  var state = courseRead_(courseId, 'kept') || {}, want = keptWanted_(courseId);
+  var todo = want.filter(function (x) { var s = state[x.id]; return !s || (s.x === 'closed' && (s.tries || 0) < 6); });
+  if (!todo.length) return { kept: 0, waiting: 0 };
+  var mats = materialsFolder_(course), matsId = mats.getId(), dest = null, started = Date.now(), kept = 0, waiting = 0, changed = false;
+  var now = function () { return new Date().toISOString(); };
+  var named = function (who, name) { return who + ' · ' + String(name || 'file'); };
+  var open = function (f) { try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {} };
+  todo.forEach(function (x) {
+    if (kept >= (max || 10) || Date.now() - started > 40000) { waiting++; return; }
+    var was = state[x.id] || {};
+    try {
+      if (x.folder) {
+        var src = DriveApp.getFolderById(x.id), fname = src.getName();
+        if (!dest) dest = childFolder_(mats, 'Linked files, kept');
+        var into = childFolder_(dest, named(x.who, fname)), it = src.getFiles(), n = 0;
+        while (it.hasNext() && n < 25 && Date.now() - started < 50000) { var f = it.next(); if (f.getSize() > KEPT_MAX_BYTES_) continue; if (!into.getFilesByName(f.getName()).hasNext()) f.makeCopy(f.getName(), into); n++; }
+        open(into);
+        state[x.id] = { url: into.getUrl(), name: fname, at: now(), folder: true };
+      } else {
+        var file = DriveApp.getFileById(x.id), own = false, ps = file.getParents();
+        while (ps.hasNext()) { if (ps.next().getId() === matsId) own = true; }
+        if (own) state[x.id] = { x: 'own', at: now() };                       /* an upload: it is Lite's already */
+        else if (file.getSize() > KEPT_MAX_BYTES_) state[x.id] = { x: 'big', at: now() };
+        else {
+          if (!dest) dest = childFolder_(mats, 'Linked files, kept');
+          var copy = file.makeCopy(named(x.who, file.getName()), dest);
+          try { copy.setDescription(JSON.stringify({ by: 'trainee', copyOf: x.id })); } catch (eD) {}
+          open(copy);
+          state[x.id] = { url: copy.getUrl(), name: file.getName(), at: now() };
+        }
+      }
+      kept++; changed = true;
+    } catch (e) {
+      /* not shared with Lite, or gone: tried again on later runs, in case the trainee opens it */
+      state[x.id] = { x: 'closed', tries: (was.tries || 0) + 1, at: now() }; changed = true;
+    }
+  });
+  if (changed) courseWrite_(courseId, 'kept', state);
+  return { kept: kept, waiting: waiting };
+}
+/* what a tutor's or an assessor's page is handed: the copies only, by source id */
+function keptFor_(courseId) {
+  var st = courseRead_(courseId, 'kept') || {}, out = {}, any = false;
+  Object.keys(st).forEach(function (id) { if (st[id] && st[id].url) { out[id] = st[id].url; any = true; } });
+  return any ? out : null;
+}
 function exportTick_() {
   var started = Date.now(), props = PropertiesService.getScriptProperties();
   courses_().forEach(function (c) {
@@ -7261,6 +7355,9 @@ function exportTick_() {
       var set = courseRead_(c.id, 'settings') || {};
       try { if (!set.demoToday && !set.presentToday) libraryEnd_(c.id, set); } catch (e9) {}   /* v279: the library is for the course only */
       try { if (autoClose_(c.id, set, props)) return; } catch (e0) {}   /* v278: finished, filed and quiet for two days */
+      /* v330: a copy of what the trainees linked, once a run for a course that has moved since the last look */
+      try { if (!set.demoToday && !set.presentToday) { var kVer = props.getProperty(verKey_(String(c.id))) || '', kKey = 'KEPT_SEEN_' + c.id;
+        if (!kVer || props.getProperty(kKey) !== kVer) { var kr = keepLinked_(c.id, 10); if (!kr.waiting) props.setProperty(kKey, props.getProperty(verKey_(String(c.id))) || kVer); } } } catch (eK) {}
       if (set.demoToday || set.presentToday || !driveFolderId_(set.exportFolder)) return;
       var ver = props.getProperty(verKey_(String(c.id))) || '', seenKey = 'EXPORT_SEEN_' + c.id;
       if (ver && props.getProperty(seenKey) === ver + '|2') return;
