@@ -1100,6 +1100,8 @@
        the assessor only, so a trainee's copy is always null here. */
     out['connect_marking_guidance_v1'] = course.guidance ? JSON.stringify(course.guidance) : null;
     out['connect_observation_wording_v1'] = course.observations ? JSON.stringify(course.observations) : null;
+    /* the copies Lite keeps of what trainees linked (store v330, 2 Dec 2026): read-only, tutors and the assessor only */
+    out['connect_kept_v1'] = course.kept ? JSON.stringify(course.kept) : null;
     /* The course stream (28 Sep 2026): read-only here for every mode -- a
        tutor posts through the store's own post/unpost ops, never by putting
        the list whole. */
