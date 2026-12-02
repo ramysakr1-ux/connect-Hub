@@ -33,6 +33,7 @@ HubHelpGuides.add('16_final_report', function(h){
     'The teaching practice hours are worked out from the TP sessions on the course timetable. With no TP sessions on the timetable, the paragraph is read off the trainee\'s returned lessons instead.',
     'The performance descriptors are Cambridge\'s own words, from Appendix 2 of the CELTA 5.',
     'Trainees cannot open this page. The center gives a trainee their report after the course, once the grade is confirmed.',
+    'File it in the trainee\'s folder, at the top of the page, puts the report as a PDF in that trainee\'s portfolio folder in the center\'s Drive. The trainee can open that folder, so file it only once the grade is confirmed. The button shows on a tutor\'s link, when the course has a center folder.',
     'Print / Save as PDF, at the top of the page, prints the cover and the report on two A4 pages.',
     function(){ return 'Right now the page shows ' + noun() + '.'; }
   ];

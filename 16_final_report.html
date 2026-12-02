@@ -49,6 +49,9 @@
   .btn{font-family:'Karla',sans-serif; font-size:0.85rem; font-weight:600; padding:9px 18px; border-radius:6px;
     border:1.5px solid var(--sand-line); background:var(--box); color:var(--ink); cursor:pointer;}
   .note{font-size:0.86rem; color:var(--grey); line-height:1.6; max-width:560px;}
+  .filed-line{font-size:0.86rem; color:var(--ink); margin:-8px 0 16px;}
+  .filed-line.bad{color:var(--brick);}
+  @media print{ .filed-line{display:none;} }
 
   /* ---- the two sheets ---- */
   .sheet{background:var(--surface); border-radius:6px; padding:44px 52px; margin-bottom:22px; position:relative;
@@ -151,7 +154,14 @@
          tutor attaches the PDF they just saved. Shown only when the roster
          holds an address for this trainee and this is a tutor's link. -->
     <a class="btn" id="mailReport" hidden title="Opens your mail app with the trainee's address and the subject filled in. Save the report as a PDF first and attach it.">Email it to the trainee</a>
+    <!-- THE REPORT INTO THE TRAINEE'S FOLDER (Ramy, 2 Dec 2026: "I want to finish all the builds tonight ... start with 1").
+         The last piece of the course's filing: the trainee's folder in the center's Drive holds their TPs, assignments,
+         CELTA 5 and observation sheets; the final report joins them when a tutor presses this, and only then, because the
+         trainee can open that folder and the grade has to be confirmed first. A tutor's link, a real trainee with a final
+         grade, and a course with a center folder. -->
+    <button class="btn" id="fileReport" type="button" hidden></button>
   </div>
+  <p class="filed-line" id="fileLine" hidden aria-live="polite"></p>
   <div id="doc"></div>
 </div>
 
@@ -427,7 +437,77 @@ if (!who) {
       </div>
       ${(g.overall || '').trim() ? `<div class="section"><h2>Overall Comment</h2><div class="comment">${esc(g.overall.trim())}</div></div>` : ''}
     </div>`;
+    fileReportWire();
   }
+}
+/* THE REPORT AS A PLAIN DOCUMENT, FOR THE FOLDER. The store makes the PDF from simple HTML (its own plain styles: headings,
+   paragraphs, a table), so the report is handed over in that form, read off the page as it stands: every word the same,
+   the cover on one page and the full report on the next. */
+function reportPlainHTML(){
+  const T = el => esc((el.textContent || '').replace(/\s+/g, ' ').trim());
+  const mid = 'text-align:center;';
+  const out = [], frame = doc.querySelector('.sheet.cover .frame'), full = doc.querySelectorAll('.sheet')[1];
+  if (frame) [...frame.children].forEach(el => {
+    if (el.classList.contains('corner') || el.classList.contains('divider')) return;
+    if (el.tagName === 'IMG') { if (String(el.src || '').length < 200000) out.push(`<p style="${mid}"><img src="${esc(el.src)}" style="max-height:60pt;"></p>`); return; }
+    if (el.classList.contains('centre')) return void out.push(`<h1 style="${mid}">${T(el)}</h1>`);
+    if (el.classList.contains('eyebrow')) return void out.push(`<p class="eyebrow" style="${mid}font-size:10pt;">${T(el)}</p>`);
+    if (el.classList.contains('name')) return void out.push(`<p style="${mid}font-size:20pt;font-weight:bold;margin:10pt 0;">${T(el)}</p>`);
+    if (el.classList.contains('badge')) return void out.push(`<p style="${mid}"><span class="outcome-badge" style="font-size:14pt;">${T(el)}</span></p>`);
+    if (el.classList.contains('signrow')) return void out.push(`<table style="margin-top:24pt;"><tr>${[...el.querySelectorAll('.signblock')].map(b => `<td style="${mid}border:0;"><b>${T(b.querySelector('.signname'))}</b><br>${T(b.querySelector('.signrole'))}</td>`).join('')}</tr></table>`);
+    out.push(`<p style="${mid}${el.classList.contains('disclaimer') ? 'font-size:9pt;color:#555;' : ''}">${T(el)}</p>`);
+  });
+  if (full) {
+    out.push('<div style="page-break-before:always;"></div>');
+    const h = full.querySelector('.rhead');
+    if (h) out.push(`<h1>${T(h.querySelector('h1'))}</h1><p class="eyebrow">${T(h.querySelector('.meta'))}</p>`);
+    full.querySelectorAll('.section').forEach(sec => {
+      const rows = [], bullets = [];
+      out.push('<div class="section">');
+      [...sec.children].forEach(el => {
+        if (el.tagName === 'H2') return void out.push(`<h2>${T(el)}</h2>`);
+        if (el.classList.contains('grow')) return void rows.push(`<tr><td>${T(el.querySelector('.lab'))}</td><td><b>${T(el.querySelector('.val'))}</b></td></tr>`);
+        if (el.classList.contains('bullet')) return void bullets.push(`<li>${T(el.lastElementChild)}</li>`);
+        if (rows.length) out.push(`<table>${rows.splice(0).join('')}</table>`);
+        if (bullets.length && !el.classList.contains('bullet')) out.push(`<ul>${bullets.splice(0).join('')}</ul>`);
+        if (el.classList.contains('comment')) return void out.push(`<div class="comment readonly">${esc((el.textContent || '').trim())}</div>`);
+        out.push(`<p>${T(el)}</p>`);
+      });
+      if (rows.length) out.push(`<table>${rows.join('')}</table>`);
+      if (bullets.length) out.push(`<ul>${bullets.join('')}</ul>`);
+      out.push('</div>');
+    });
+  }
+  return out.join('\n');
+}
+function fileReportWire(){
+  const btn = document.getElementById('fileReport'), line = document.getElementById('fileLine');
+  if (!btn || SAMPLE || !who || !who.id || window.HubMode !== 'tutor' || !window.hubFileDoc) return;
+  if (!String(cs.exportFolder || '').trim()) return;                       /* no center folder on this course: nothing to file into */
+  const first = String(who.name || '').trim().split(/\s+/)[0] || 'the trainee';
+  const when = iso => { try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: cs.timeZone || undefined }); } catch (e) { return ''; } };
+  const filedAt = () => { try { const r = JSON.parse(localStorage.getItem('connect_roster_v1') || '{}') || {}; return ((((r.trainees || {})[who.id] || {}).tracker || {}).grades || {}).reportFiledAt || ''; } catch (e) { return ''; } };
+  const paint = () => { const at = filedAt(); btn.textContent = at ? 'File it again' : 'File it in ' + first + '\u2019s folder'; if (at && line.hidden) { line.hidden = false; line.classList.remove('bad'); line.textContent = 'Filed in ' + first + '\u2019s folder on ' + when(at) + '.'; } };
+  btn.hidden = false; paint();
+  btn.addEventListener('click', () => {
+    const ask = first + ' can open this folder with their portfolio link, so they will be able to read the report and the grade. File it only once the grade is confirmed. File the final report now?';
+    (window.confirmModal ? confirmModal(ask, 'File it') : Promise.resolve(window.confirm(ask))).then(ok => {
+      if (!ok) return;
+      btn.disabled = true; line.hidden = false; line.classList.remove('bad'); line.textContent = 'Filing the report\u2026';
+      hubFileDoc({ token: who.id, name: 'Final report', html: reportPlainHTML() }).then(r => {
+        btn.disabled = false;
+        if (r && r.filed) {
+          /* the day it was filed is kept with the trainee's grades (a tutor's record), so the page says so next time */
+          try { const ro = JSON.parse(localStorage.getItem('connect_roster_v1') || '{}') || {}; const tr = (ro.trainees || {})[who.id];
+            if (tr) { tr.tracker = tr.tracker || {}; tr.tracker.grades = tr.tracker.grades || {}; tr.tracker.grades.reportFiledAt = new Date().toISOString(); localStorage.setItem('connect_roster_v1', JSON.stringify(ro)); } } catch (e) {}
+          line.textContent = 'Filed in ' + first + '\u2019s folder, as \u201cFinal report.pdf\u201d.'; paint();
+        } else {
+          line.classList.add('bad');
+          line.textContent = r && r.why === 'nofolder' ? 'Not filed: this course has no center folder yet. Add it in Course admin.' : r && r.why === 'folder' ? 'Not filed: the center folder could not be opened.' : r && r.why === 'demo' ? 'Not filed: a demo course files nothing.' : 'Not filed. Try again in a moment.';
+        }
+      });
+    });
+  });
 }
 </script>
 </body>
