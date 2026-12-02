@@ -673,11 +673,14 @@ function setExtension(sub, iso){
   render();
 }
 /* THE DATE BOX SAYS WHAT HAPPENED (Ramy, 27 Nov 2026: "when I say change it, it should do something ... otherwise you can't
-   tell that it's changed"). After a save the box says Saved, and Change it stays grey until a different date is chosen. */
+   tell that it's changed"). After a save the box says Saved, and the button rests until a different date is chosen (2 Dec: it reads Saved, then Change the date). */
 var EXT_SAVED = false, EXT_SAVED_T = 0;
 document.addEventListener('input', e => { const i = e.target; if (!i || !/^(extAt|mknExtAt)$/.test(i.id)) return;
   const b = document.getElementById(i.id === 'extAt' ? 'extSet' : 'mknExtSet'); if (!b) return;
   const saved = i.dataset.saved || ''; b.disabled = !!saved && i.value === saved;
+  /* SAVED, NOT CHANGE IT (Ramy, 2 Dec 2026: "why does it read change it?"). Once the extension is saved the button says
+     Saved and rests; a different date wakes it as Change the date. */
+  if (saved) b.textContent = b.disabled ? 'Saved' : 'Change the date';
   if (!b.disabled) document.querySelectorAll('.extsaved').forEach(x => { x.textContent = ''; }); });
 function baseDue(a, sub){
   if (sub && sub.stage === 'resubmission_needed') return HubDue.resubFor(a, sub);
@@ -712,7 +715,7 @@ function dueRowHTML(a, sub){
     ${settled ? '' : `<span class="dueacts">
       <label class="extlab" for="extAt">${mine.extended ? 'Extended to' : 'New deadline'}</label>
       <input type="datetime-local" id="extAt" data-saved="${esc(mine.extended ? HubDue.toLocalInput(mine.iso) : '')}" value="${esc(HubDue.toLocalInput(mine.extended ? mine.iso : '') || prefill)}">
-      <button type="button" class="btn btn-quiet" id="extSet"${mine.extended ? ' disabled' : ''}>${mine.extended ? 'Change it' : 'Give more time'}</button>
+      <button type="button" class="btn btn-quiet" id="extSet"${mine.extended ? ' disabled' : ''}>${mine.extended ? 'Saved' : 'Give more time'}</button>
       ${mine.extended ? '<button type="button" class="btn btn-quiet" id="extClear">Remove</button>' : ''}
       <span class="extsaved" role="status">${EXT_SAVED ? 'Saved' : ''}</span>
     </span>`}
