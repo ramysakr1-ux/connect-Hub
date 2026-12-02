@@ -929,9 +929,11 @@ function demoParticulars(k){
 }
 const obsParticulars = (k, a) => { const d = demoParticulars(k), sig = String(a.hSigned || '').trim();
   return { date: a.hDate || d.date || '', level: a.hLevel || d.level || '', lesson: a.hLesson || d.lesson || '', teacher: (sig && sig !== '-' ? sig : '') || a.hTeacher || d.teacher || sig }; };
+/* the sheet's answers with a tutor's correction of its top boxes (hub-shared.js, HUB_OBS_FIXABLE) */
+const obsAns = (k, r) => window.hubObsAnswers ? hubObsAnswers((r && r.a) || {}, hubObsFixes(who.tr.tracker, k)) : ((r && r.a) || {});
 function obsRows(){
   const w = who.tr.observations || {}; const out = [];
-  window.hubObservationSet().all.forEach(k => { const r = w[k]; if (!r || !r.turnedInAt) return; const a = r.a || {}, p = obsParticulars(k, a);
+  window.hubObservationSet().all.forEach(k => { const r = w[k]; if (!r || !r.turnedInAt) return; const a = obsAns(k, r), p = obsParticulars(k, a);
     out.push([k.startsWith('filmed') ? 'Filmed' : 'Live', dayOnly(p.date), obsLength(k, a), (window.hubLevelName ? hubLevelName(p.level) : p.level), a.hLearners || '', p.lesson, p.teacher, when(r.turnedInAt)]); });
   return out;
 }
@@ -1326,7 +1328,7 @@ function bookletInput(asTrainee){
     const initials = String(f.fTutor || '').split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).join('');
     return { date: f.fDate ? shortDate(f.fDate) : '', lengthMinutes: f.fTime ? Number(f.fTime) || null : null, level: f.fLevel ? (window.hubLevelName ? hubLevelName(f.fLevel) : f.fLevel) : null, learnerCount: f.fStudents ? Number(String(f.fStudents).replace(/\D/g, '')) || null : null, lessonFocus: focus, tutorAssessment: code || null, tutorInitials: initials || null }; });
   const w = who.tr.observations || {};
-  const observations = window.hubObservationSet().all.filter(k => w[k] && w[k].turnedInAt).map(k => { const a = w[k].a || {}, op = obsParticulars(k, a);
+  const observations = window.hubObservationSet().all.filter(k => w[k] && w[k].turnedInAt).map(k => { const a = obsAns(k, w[k]), op = obsParticulars(k, a);
     return { date: op.date || '', lengthMinutes: obsLength(k, a) ? Number(String(obsLength(k, a)).replace(/\D/g, '')) || null : null, level: op.level ? (window.hubLevelName ? hubLevelName(op.level) : op.level) : null,
              learnersPresent: a.hLearners ? Number(String(a.hLearners).replace(/\D/g, '')) || null : null,
              observedTeacherSignature: a.hSigned || null,

@@ -1721,10 +1721,11 @@ if (fbBack){
   (function(){
     try {
       if (beforeStart || afterEnd) return;
-      const OBS = rec('connect_observations_v1') || {}, names = [];
+      const OBS = rec('connect_observations_v1') || {}, TRK = rec('chub:tracker') || {}, names = [];
+      const ans = (k, a) => window.hubObsAnswers ? hubObsAnswers(a, hubObsFixes(TRK, k)) : (a || {});   // a tutor's correction counts
       Object.keys(OBS).map(k => /^(live|filmed)(\d+)$/.exec(k)).filter(Boolean)
         .sort((a, b) => (a[1] === b[1] ? 0 : a[1] === 'live' ? -1 : 1) || (+a[2] - +b[2]))
-        .forEach(m => { const r = OBS[m[0]]; if (r && r.turnedInAt && !String((r.a || {}).hLesson || '').trim()) names.push({ id: m[0], label: (m[1] === 'live' ? 'Demo ' : 'Film ') + m[2] }); });
+        .forEach(m => { const r = OBS[m[0]]; if (r && r.turnedInAt && !String(ans(m[0], r.a).hLesson || '').trim()) names.push({ id: m[0], label: (m[1] === 'live' ? 'Demo ' : 'Film ') + m[2] }); });
       if (!names.length) return;
       const list = names.length > 1 ? names.slice(0, -1).map(x => x.label).join(', ') + ' and ' + names[names.length - 1].label : names[0].label;
       add('Add the lesson focus to your ' + list + ' observation sheet' + (names.length > 1 ? 's' : '') + '. Ask your tutor if you are not sure', '18_observation_tasks.html?task=' + names[0].id, 'amber');

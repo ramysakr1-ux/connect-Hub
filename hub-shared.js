@@ -3836,3 +3836,22 @@ window.hubTp78Ensure = function(){
     });
   }).catch(function(){ return finish(0); });
 };
+
+/* A TUTOR CORRECTS THE TOP OF AN OBSERVATION SHEET (Ramy, 2 Dec 2026: "we should have a way to edit the obs tasks";
+   built for after C/21). Omar wrote his two demos' lesson focus the wrong way round, and a tutor could only read the
+   sheet. A tutor can now correct the facts at the top of a filmed or demo sheet: the teacher, the lesson focus, the
+   level, the learners present and the date. The trainee's own answers below stay the trainee's.
+   The correction is kept on the trainee's tracker (tracker.obsFix[sheet][box] = { v, by, at }), which only tutors write,
+   so a trainee's browser saving its older copy of the sheet can never put the old words back. Every reader of those
+   boxes reads them through hubObsAnswers. The trainee sees the correction on the sheet, with a line saying who made it;
+   if the trainee then changes that box, their own words win (a._fx[box] = the correction they changed). */
+window.HUB_OBS_FIXABLE = { hTeacher: 'Teacher observed', hLesson: 'Lesson focus', hLevel: 'Level', hLearners: 'Learners present', hDate: 'Date' };
+window.hubObsFixes = function(tracker, key){ var f = ((tracker || {}).obsFix || {})[key]; return f && typeof f === 'object' ? f : {}; };
+window.hubObsAnswers = function(a, fixes){
+  a = a || {}; var out = {}, seen = (a._fx && typeof a._fx === 'object') ? a._fx : {};
+  Object.keys(a).forEach(function(k){ if (k !== '_fx') out[k] = a[k]; });
+  Object.keys(fixes || {}).forEach(function(f){ var x = fixes[f]; if (x && window.HUB_OBS_FIXABLE[f] && seen[f] !== x.at) out[f] = x.v; });
+  return out;
+};
+/* the correction still showing on a box, or null (the trainee has since written over it) */
+window.hubObsFixOn = function(a, fixes, f){ var x = (fixes || {})[f]; if (!x) return null; var seen = ((a || {})._fx) || {}; return seen[f] === x.at ? null : x; };

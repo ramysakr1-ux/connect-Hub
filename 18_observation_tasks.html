@@ -140,6 +140,10 @@
   @media(max-width:700px){ .hdrow{grid-template-columns:repeat(2,1fr);} }
   .hdrow label{display:block; font-size:0.7rem; letter-spacing:.06em; text-transform:uppercase;
     color:var(--grey); font-weight:700; margin-bottom:4px;}
+  .hdrow > div.fixed input{background:var(--box);}
+  .hdrow .fixnote{display:block; font-size:0.72rem; letter-spacing:0; text-transform:none; font-weight:600; color:var(--a-forest, var(--teal)); margin-top:2px;}
+  .fixhelp{font-size:0.82rem; color:var(--grey); margin:0 0 10px; padding:8px 11px; border:1px dashed var(--sand-line); border-radius:8px;}
+  .fixhelp.done{color:var(--ink); border-style:solid;}
   .hdrow input.setlen{background:transparent; border-color:transparent; padding-left:0; box-shadow:none;}
   .hdrow input{width:100%; font-family:'Karla',sans-serif; font-size:0.86rem; color:var(--ink);
     background:var(--paper); border:1px solid var(--sand-line); border-radius:6px; padding:7px 9px; box-sizing:border-box;}
@@ -274,14 +278,17 @@ const TASKS = (WORDING && WORDING.peer) ? WORDING : (window.CONNECT_HUB_OBSERVAT
 
 /* The trainee's own copy, or -- for a tutor or assessor -- the trainee
    named in the link, out of the roster the boot brought down. */
-let WORK = {}, WHO = '';
+let WORK = {}, WHO = '', TRK = {};
+/* a tutor (never an assessor) may correct the facts at the top of a filmed or demo sheet: see HUB_OBS_FIXABLE in hub-shared.js */
+const FIXER = window.HubMode === 'tutor' && !!P.get('trainee') && !!window.hubObsAnswers;
 try {
   if (!READONLY) WORK = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
   else {
     const roster = JSON.parse(localStorage.getItem('connect_roster_v1') || '{}') || {};
     const tr = ((roster.trainees || {})[P.get('trainee') || ''] || null);
-    if (tr) { WORK = tr.observations || {}; WHO = tr.name || ''; }
+    if (tr) { WORK = tr.observations || {}; WHO = tr.name || ''; TRK = tr.tracker || {}; }
   }
+  if (!READONLY) TRK = JSON.parse(localStorage.getItem('chub:tracker') || '{}') || {};
 } catch(e) {}
 /* The first version of this screen was a checklist under the same key; its
    ticks are not sheets and are dropped rather than carried. */
@@ -344,7 +351,7 @@ function fileSheet(t, sit){
       else if (src && src.tagName === 'INPUT') { out = document.createElement('span'); out.textContent = ': ' + (src.value || ''); }   /* a one-line fact (Lesson, Level, Date) sits beside its label */
       else { out = document.createElement('div'); out.style.whiteSpace = 'pre-wrap'; out.textContent = (src && src.value) || ''; }
       el.replaceWith(out); });
-    copy.querySelectorAll('button, script, .ipa-bar, [data-share], [data-unshare]').forEach(x => x.remove());
+    copy.querySelectorAll('button, script, .ipa-bar, .fixnote, [data-share], [data-unshare]').forEach(x => x.remove());
     const kind = t.tp ? 'Peer observation \u00b7 TP' + t.tp + (sit || '') : (String(t.id).indexOf('filmed') === 0 ? 'Filmed observation' : 'Live observation of experienced teachers');
     const html = '<p class="eyebrow">' + esc(kind) + '</p><h1>' + esc(t.title) + '</h1>' + (t.brief ? '<p>' + esc(t.brief) + '</p>' : '') + copy.innerHTML;
     hubFileDoc({ own: true, token: HubStore.token(), name: 'Observation - ' + (t.tp ? 'TP' + t.tp + (sit ? ' ' + String(sit).trim() : '') + ' ' : '') + t.title, html: html });
@@ -355,7 +362,7 @@ function fileSheet(t, sit){
    have read as "Complete" on its own. Every other shape counts filled boxes. */
 const answered = k => {
   const a = (WORK[k] || {}).a || {};
-  const keys = Object.keys(a).filter(f => String(a[f]||'').trim());
+  const keys = Object.keys(a).filter(f => f !== '_fx' && String(a[f]||'').trim());
   const parts = new Set(keys.map(f => (f.match(/^p(\d+)/) || [])[1]).filter(Boolean));
   return parts.size ? parts.size : keys.length;
 };
@@ -478,9 +485,13 @@ const box = (k, field) => {
    level, so those two start filled in and the trainee can still change it.
    The filmed recordings vary course to course and declare none. */
 const field = (k, name, label, fallback, hint) => {
-  const v = (((WORK[k]||{}).a)||{})[name];
+  const a = ((WORK[k]||{}).a)||{}, fixes = window.hubObsFixes ? hubObsFixes(TRK, k) : {};
+  const on = window.hubObsFixOn ? hubObsFixOn(a, fixes, name) : null;
+  const v = on ? on.v : a[name];
   const shown = (v === undefined || v === '') && fallback != null ? String(fallback) : (v || '');
-  return `<div><label>${label}</label><input data-f="${name}" value="${esc(shown)}"${hint ? ` placeholder="${esc(hint)}"` : ''}${READONLY ? ' readonly' : ''}></div>`;
+  const fixable = FIXER && window.HUB_OBS_FIXABLE && HUB_OBS_FIXABLE[name];
+  const note = on ? `<span class="fixnote">Corrected${on.by ? ' by ' + esc(on.by) : ''}</span>` : '';
+  return `<div${on ? ' class="fixed"' : ''}><label>${label}${note}</label><input data-f="${name}"${fixable ? ` data-fix="${name}"` : ''} value="${esc(shown)}"${hint && !READONLY ? ` placeholder="${esc(hint)}"` : ''}${READONLY && !fixable ? ' readonly' : ''}></div>`;
 };
 
 /* ---------------------------------------------------------- connecting a sheet
@@ -817,7 +828,7 @@ function sheet(t, sit){
   /* The filmed and live sheets open with the lesson's particulars; the peer
      ones do not -- the trainee was in the room. */
   const header = /^(notes|parts|questions)$/.test(t.shape)
-    ? (function(){ const df = demoFacts(t); return `<div class="hdrow">${t.id.startsWith('live') ? field(k,'hTeacher','Teacher observed', df.teacher) : ''}${field(k,'hLesson','Lesson focus', null, 'Ask your tutor')}${field(k,'hLevel','Level', df.level)}${t.minutes ? `<div><label>Length</label><input value="${esc(t.minutes + ' min')}" readonly tabindex="-1" aria-readonly="true" class="setlen"></div>` : field(k,'hLength','Length', df.length)}${field(k,'hLearners','Learners present')}${field(k,'hDate', t.id.startsWith('live') ? 'Date' : 'Date watched', df.date)}${field(k,'hSigned','Signature of observed teacher', null, 'if your center asks')}</div>`; })() :'';
+    ? (function(){ const df = demoFacts(t); return `${FIXER ? `<p class="fixhelp" id="fixhelp">You can correct the boxes at the top. ${esc(String(WHO || 'The trainee').split(/\s+/)[0])} sees your correction on this sheet. The answers below stay as written.</p>` : ''}<div class="hdrow">${t.id.startsWith('live') ? field(k,'hTeacher','Teacher observed', df.teacher) : ''}${field(k,'hLesson','Lesson focus', null, 'Ask your tutor')}${field(k,'hLevel','Level', df.level)}${t.minutes ? `<div><label>Length</label><input value="${esc(t.minutes + ' min')}" readonly tabindex="-1" aria-readonly="true" class="setlen"></div>` : field(k,'hLength','Length', df.length)}${field(k,'hLearners','Learners present')}${field(k,'hDate', t.id.startsWith('live') ? 'Date' : 'Date watched', df.date)}${field(k,'hSigned','Signature of observed teacher', null, 'if your center asks')}</div>`; })() :'';
 
   $('back').href = location.pathname + (KEYQ ? '?' + KEYQ : '');
   $('app').innerHTML = `
@@ -838,10 +849,14 @@ function sheet(t, sit){
       ? `<div class="bar">${turned && !(WORK[k].editedAt && WORK[k].editedAt > turned) ? '<span class="status" id="status">Turned in. Anything you add saves as you type.</span>' : `<button class="btn primary" id="turnIn">${turned ? 'Turn in your changes' : 'Turn in'}</button><span class="status" id="status"></span>`}</div>`
       : `<div class="bar"><span class="status" id="status">Your notes save as you type.</span></div>`}`;
 
+  if (FIXER) wireFixes(k);
   if (READONLY) return;
   let t0;
   const touch = el => {
-    WORK[k].a[el.dataset.f] = el.value; WORK[k].editedAt = new Date().toISOString(); save();
+    WORK[k].a[el.dataset.f] = el.value; WORK[k].editedAt = new Date().toISOString();
+    { const fx = window.hubObsFixOn ? hubObsFixOn(WORK[k].a, hubObsFixes(TRK, k), el.dataset.f) : null;
+      if (fx) { WORK[k].a._fx = Object.assign({}, WORK[k].a._fx || {}, { [el.dataset.f]: fx.at }); const w = el.parentNode.querySelector('.fixnote'); if (w) w.remove(); el.parentNode.classList.remove('fixed'); } }
+    save();
     if (turnsIn(t) && turned && !$('turnIn')) { const bar = document.querySelector('.bar'); if (bar) { bar.innerHTML = '<button class="btn primary" id="turnIn">Turn in your changes</button><span class="status" id="status"></span>'; $('turnIn').addEventListener('click', () => { WORK[k].turnedInAt = new Date().toISOString(); save(); sheet(t, sit); }); } }
     const s = $('status'); if (s) { s.style.color = ''; s.textContent = 'Saved'; clearTimeout(t0); t0 = setTimeout(() => { if ($('status')) $('status').textContent = !turnsIn(t) ? 'Your notes save as you type.' : $('turnIn') ? '' : 'Turned in. Anything you add saves as you type.'; }, 1200); }
   };
@@ -883,6 +898,31 @@ function sheet(t, sit){
     WORK[k].turnedInAt = new Date().toISOString(); save(); sheet(t, sit);
     fileSheet(t, sit);
   });
+}
+
+/* THE TUTOR'S CORRECTION IS SAVED (2 Dec 2026). Kept on the trainee's tracker in the roster; the roster's own sync sends
+   the tracker to the course. A correction that only puts back what the trainee wrote is no correction, and is taken off. */
+function wireFixes(k){
+  const tok = P.get('trainee');
+  document.querySelectorAll('input[data-fix]').forEach(el => el.addEventListener('change', () => {
+    const f = el.dataset.fix, v = String(el.value || '').trim();
+    let roster; try { roster = JSON.parse(localStorage.getItem('connect_roster_v1') || '{}') || {}; } catch (e) { return; }
+    const tr = (roster.trainees || {})[tok]; if (!tr) return;
+    const own = String((((tr.observations || {})[k] || {}).a || {})[f] || '').trim();
+    tr.tracker = tr.tracker || {}; tr.tracker.obsFix = tr.tracker.obsFix || {};
+    const box = Object.assign({}, tr.tracker.obsFix[k] || {});
+    const by = (function(){ try { return localStorage.getItem('chub:tutorName') || ''; } catch (e) { return ''; } })();
+    if (v === own) delete box[f]; else box[f] = { v: v, by: String(by).trim().split(/\s+/)[0] || '', at: new Date().toISOString() };
+    if (Object.keys(box).length) tr.tracker.obsFix[k] = box; else delete tr.tracker.obsFix[k];
+    try { localStorage.setItem('connect_roster_v1', JSON.stringify(roster)); } catch (e) { return; }
+    TRK = tr.tracker;
+    const wrap = el.parentNode, old = wrap.querySelector('.fixnote'); if (old) old.remove();
+    const on = window.hubObsFixOn(((WORK[k] || {}).a) || {}, hubObsFixes(TRK, k), f);
+    wrap.classList.toggle('fixed', !!on);
+    if (on) { const n = document.createElement('span'); n.className = 'fixnote'; n.textContent = 'Corrected' + (on.by ? ' by ' + on.by : ''); wrap.querySelector('label').appendChild(n); }
+    const h = document.getElementById('fixhelp');
+    if (h) { h.textContent = on ? 'Saved. ' + String(WHO || 'The trainee').split(/\s+/)[0] + ' sees your correction on this sheet.' : 'Saved. The box is back to what ' + String(WHO || 'the trainee').split(/\s+/)[0] + ' wrote.'; h.classList.add('done'); }
+  }));
 }
 
 const id = P.get('task');
