@@ -1285,12 +1285,11 @@ window.hubVisitPlan = function(settings, tt){
   var ss = (day && Array.isArray(day.sessions) ? day.sessions : []).filter(function(x){ return x && x.s; })
     .slice().sort(function(a, b){ return String(a.s).localeCompare(String(b.s)); });
   /* who teaches in each TP: the places trainees took in the teaching order on the TP7-TP8 page (3 Dec 2026). Seat 1 on the
-     day is the day's first TP, seat 2 the second; one name per group. */
+     day is the day's first TP, seat 2 the second. Not shown on the line: the pack lists the trainees observed in this order. */
   var rd = function(k){ try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   var grid = rd('connect_tp_grid_v1') || {}, roster = rd('connect_roster_v1') || {};
   var people = roster.trainees ? (Array.isArray(roster.trainees) ? roster.trainees : Object.keys(roster.trainees).map(function(k){ return roster.trainees[k]; })) : [];
-  var groups = {}; people.forEach(function(p){ if (p && p.group) groups[p.group] = 1; });
-  var many = Object.keys(groups).length > 1, seats = {};
+  var seats = {};
   Object.keys(grid.rows || {}).forEach(function(id){
     var row = grid.rows[id] || {}, p = people.filter(function(q){ return q && q.id === id; })[0];
     if (!p || p.withdrawn) return;
@@ -1298,27 +1297,31 @@ window.hubVisitPlan = function(settings, tt){
       var pl = row[k] && row[k].place; if (!/^tp\d+$/.test(k) || typeof pl !== 'string') return;
       var bits = pl.split('|'); if (bits[0] !== iso) return;
       var n = parseInt(bits[1], 10); if (!(n >= 1)) return;
-      (seats[n] = seats[n] || []).push({ name: p.name || '', group: String(p.group || '') });
+      (seats[n] = seats[n] || []).push({ id: id, name: p.name || '', group: String(p.group || '') });
     });
   });
   var tpAt = 0, tpCount = ss.filter(function(x){ return x.k === 'tp'; }).length;
   var whoFor = function(i){
     var list = [];
     Object.keys(seats).forEach(function(n){ n = +n; if (Math.min(n, tpCount) === i) list = list.concat(seats[n]); });
-    return list.sort(function(a, b){ return a.group.localeCompare(b.group); })
-      .map(function(x){ return x.name + (many && x.group ? ' (Group ' + x.group + ')' : ''); }).join('\n');   /* one name a line */
+    return list.sort(function(a, b){ return a.group.localeCompare(b.group); }).map(function(x){ return x.id; });
   };
   var out = [];
   ss.forEach(function(x, i){
     var prev = ss[i - 1], next = ss[i + 1];
     if (x.k === 'assessor') out.push({ s: x.s, e: x.e || '', t: x.t || 'Assessor meeting' });
-    else if (x.k === 'tp') { tpAt++; out.push({ s: x.s, e: x.e || '', t: 'TP' + (day && day.tp ? day.tp : ''), who: whoFor(tpAt) });   /* with its number, from the timetable's day */ }
+    else if (x.k === 'tp') { tpAt++; out.push({ s: x.s, e: x.e || '', t: 'TP' + (day && day.tp ? day.tp : ''), ids: whoFor(tpAt) });   /* with its number, from the timetable's day */ }
     else if (x.k === 'feedback') out.push({ s: x.s, e: x.e || '', t: x.t || 'TP feedback' });
     else if (x.k === 'break' && prev && next && prev.k === 'tp' && next.k === 'tp') out.push({ s: x.s, e: x.e || '', t: 'Break' });
   });
   var g = settings && settings.gradesMeeting;
   if (g && g.s) out.push({ s: g.s, e: g.e || '', t: 'Grades meeting' });
   return out.sort(function(a, b){ return String(a.s).localeCompare(String(b.s)); });
+};
+/* the trainees teaching on the visit day, in the order they teach (3 Dec 2026) */
+window.hubVisitOrder = function(settings, tt){
+  var ids = []; (window.hubVisitPlan(settings, tt) || []).forEach(function(x){ (x.ids || []).forEach(function(id){ if (ids.indexOf(id) < 0) ids.push(id); }); });
+  return ids;
 };
 window.hubVisitDate = function(settings, tt){
   var typed = String((settings && settings.visitDate) || '').slice(0, 10);
