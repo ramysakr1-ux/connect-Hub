@@ -1,4 +1,5 @@
-import fitz, sys, json, os
+import fitz, sys, json, os, io
+from PIL import Image
 from clean import clean
 from polish import polish
 """Render book pages: single 150 dpi JPEGs for the card, or one 300 dpi PDF
@@ -84,6 +85,10 @@ def offset(k, page):
 
 # A SPREAD SCAN WHOSE OFFSET DRIFTS (a unit opener scanned on its own, a repeated page): an explicit map read off
 # the printed folios, tools/spreadmaps.json {BOOK: {page: [index, side]}}, wins over the offset arithmetic (11 Oct 2026).
+# side is 0 (left half), 1 (right half) or null: the PDF page is ONE printed page, not a spread, and is shown whole.
+# New Total English mixes the two (every unit's opener and its Reference page are single pages). The first maps
+# halved those too, so p. 19 came out as a narrow strip of p. 20; rewritten 3 Dec 2026 by walking the PDF (a single
+# page is one printed page, a spread two) and checking the folio at every place the old map disagreed.
 import json as _json, os as _os
 SPREADMAPS = _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'spreadmaps.json'))) if _os.path.exists(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'spreadmaps.json')) else {}
 def spread_side(k, page):
@@ -108,9 +113,27 @@ def index(k, page):
 SCANNED = ('SF_SB', 'SF_WB', 'SF_TB', 'SOB1_SB', 'LHU_SB', 'LHU_WB', 'NTI_SB', 'NTI_WB', 'EB2_SB', 'EB2_WB', 'NTP_SB', 'NTP_WB')
 SPREADS = ('SOE_WB', 'NTI_SB', 'NTP_SB',)
 
+# A FRAMED SCAN: each PDF page holds the whole two-page spread as one image and shows one half of it through a
+# frame that leaves off the bottom of the page (the last lines, the folio). Ramy, 2 Dec 2026: "page 98 is cut at
+# the bottom" -- every Language Hub Upper-int page was. The image itself is complete, so the page is cut from it.
+FRAMED = ('LHU_SB',)
+
+def render_framed(pg, dpi, out, quality):
+    d = pg.parent; x = pg.get_images(full=True)[0]; r = pg.get_image_rects(x[0])[0]
+    im = Image.open(io.BytesIO(d.extract_image(x[0])['image'])).convert('RGB'); W, H = im.size
+    if W > H:   # a spread: the frame sits on the right half when the image starts left of the page
+        im = im.crop((W // 2, 0, W, H)) if r.x0 < 0 else im.crop((0, 0, W // 2, H))
+    w = round(pg.rect.width * dpi / 72)
+    im.resize((w, round(w * im.height / im.width)), Image.LANCZOS).save(out, quality=quality, dpi=(dpi, dpi))
+
 def render(k, page, dpi, quality, out, floor=82):
     pg = doc(k)[index(k, page)]
-    if k in SPREADS:
+    if k in FRAMED:
+        # The publisher's own page edge to edge: no scanner band to trim, and polish's band and shadow steps
+        # took 40-50 px off the bottom of photo pages (p. 5's folio, p. 50), the very thing this fixes. It has
+        # no stamp boxes in stamps.json either, so polish has nothing left to do here.
+        render_framed(pg, dpi, out, max(quality, floor)); return
+    if k in SPREADS and pg.rect.width > pg.rect.height:
         r = pg.rect; right = spread_side(k, page)
         clip = fitz.Rect(r.x0 + (r.width / 2 if right else 0), r.y0, r.x0 + (r.width if right else r.width / 2), r.y1)
         pg.get_pixmap(dpi=dpi, clip=clip).save(out, jpg_quality=quality)
