@@ -1284,11 +1284,35 @@ window.hubVisitPlan = function(settings, tt){
   var day = iso && tt && Array.isArray(tt.days) ? tt.days.filter(function(d){ return d && d.date === iso; })[0] : null;
   var ss = (day && Array.isArray(day.sessions) ? day.sessions : []).filter(function(x){ return x && x.s; })
     .slice().sort(function(a, b){ return String(a.s).localeCompare(String(b.s)); });
+  /* who teaches in each TP: the places trainees took in the teaching order on the TP7-TP8 page (3 Dec 2026). Seat 1 on the
+     day is the day's first TP, seat 2 the second; one name per group. */
+  var rd = function(k){ try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  var grid = rd('connect_tp_grid_v1') || {}, roster = rd('connect_roster_v1') || {};
+  var people = roster.trainees ? (Array.isArray(roster.trainees) ? roster.trainees : Object.keys(roster.trainees).map(function(k){ return roster.trainees[k]; })) : [];
+  var groups = {}; people.forEach(function(p){ if (p && p.group) groups[p.group] = 1; });
+  var many = Object.keys(groups).length > 1, seats = {};
+  Object.keys(grid.rows || {}).forEach(function(id){
+    var row = grid.rows[id] || {}, p = people.filter(function(q){ return q && q.id === id; })[0];
+    if (!p || p.withdrawn) return;
+    Object.keys(row).forEach(function(k){
+      var pl = row[k] && row[k].place; if (!/^tp\d+$/.test(k) || typeof pl !== 'string') return;
+      var bits = pl.split('|'); if (bits[0] !== iso) return;
+      var n = parseInt(bits[1], 10); if (!(n >= 1)) return;
+      (seats[n] = seats[n] || []).push({ name: p.name || '', group: String(p.group || '') });
+    });
+  });
+  var tpAt = 0, tpCount = ss.filter(function(x){ return x.k === 'tp'; }).length;
+  var whoFor = function(i){
+    var list = [];
+    Object.keys(seats).forEach(function(n){ n = +n; if (Math.min(n, tpCount) === i) list = list.concat(seats[n]); });
+    return list.sort(function(a, b){ return a.group.localeCompare(b.group); })
+      .map(function(x){ return x.name + (many && x.group ? ' (Group ' + x.group + ')' : ''); }).join('\n');   /* one name a line */
+  };
   var out = [];
   ss.forEach(function(x, i){
     var prev = ss[i - 1], next = ss[i + 1];
     if (x.k === 'assessor') out.push({ s: x.s, e: x.e || '', t: x.t || 'Assessor meeting' });
-    else if (x.k === 'tp') out.push({ s: x.s, e: x.e || '', t: 'TP' });
+    else if (x.k === 'tp') { tpAt++; out.push({ s: x.s, e: x.e || '', t: 'TP', who: whoFor(tpAt) }); }
     else if (x.k === 'feedback') out.push({ s: x.s, e: x.e || '', t: x.t || 'TP feedback' });
     else if (x.k === 'break' && prev && next && prev.k === 'tp' && next.k === 'tp') out.push({ s: x.s, e: x.e || '', t: 'Break' });
   });
