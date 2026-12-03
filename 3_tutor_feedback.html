@@ -15,7 +15,7 @@
 <title>3 · TP Feedback — Tutor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612031558">
+<link rel="stylesheet" href="hub-tokens.css?v=202612031740">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink);
@@ -647,7 +647,7 @@
   .back:hover{text-decoration:underline;}
   .draftby{font-size:.78rem; color:var(--grey); margin-right:10px;}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612031558">
+<link rel="stylesheet" href="hub-house.css?v=202612031740">
 </head>
 <body>
 <div class="board">
@@ -839,14 +839,14 @@
   </div>
 </div>
 
-<script src="hub-exchange.js?v=202612031558"></script>
-<script src="hub-shared.js?v=202612031558"></script>
-<script src="hub-store.js?v=202612031558"></script>
-<script src="hub-say.js?v=202612031558"></script>
-<script src="hub-crit-learn.js?v=202612031558"></script>
-<script src="hub-crit-vocab.js?v=202612031558"></script>
-<script src="hub-sync.js?v=202612031558"></script>
-<script src="hub-notebook.js?v=202612031558"></script>
+<script src="hub-exchange.js?v=202612031740"></script>
+<script src="hub-shared.js?v=202612031740"></script>
+<script src="hub-store.js?v=202612031740"></script>
+<script src="hub-say.js?v=202612031740"></script>
+<script src="hub-crit-learn.js?v=202612031740"></script>
+<script src="hub-crit-vocab.js?v=202612031740"></script>
+<script src="hub-sync.js?v=202612031740"></script>
+<script src="hub-notebook.js?v=202612031740"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. A trainee or an
    assessor who reached this page got the whole editable feedback form, grade
@@ -941,7 +941,7 @@ function critPanelHTML(scope){
 }
 /* the paste cleaner's reading of pasted lines: [{ text, codes }], the codes it left out, and whether it changed anything */
 function pasteClean(raw, scope){
-  const CODE='[1-9][a-zA-Z]', LIST='(?:'+CODE+')(?:\\s*(?:\\/|,|&|and|\\+)\\s*'+CODE+')*';
+  const CODE='[1-9][a-zA-Z](?![a-zA-Z])', LIST='(?:'+CODE+')(?:(?:\\s*(?:\\/|,|&|and|\\+)\\s*|\\s+)'+CODE+')*';
   const lead=new RegExp('^(?:criteri(?:on|a)\\s*)?\\(?\\[?\\s*('+LIST+')\\s*\\]?\\)?\\s*[:.\\-\u2013\u2014]?\\s*','i');
   const tail=new RegExp('\\s*[\\(\\[]\\s*(?:criteri(?:on|a)\\s*)?('+LIST+')\\s*[\\)\\]]\\s*\\.?$','i');
   let cleaned=false; const items=[], dropped=[];
@@ -952,7 +952,7 @@ function pasteClean(raw, scope){
     t=t.replace(/\*\*|__/g,'').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:!?]|$)/g,'$1$2').replace(/`/g,'').replace(/\*+\s*$/,'').replace(/^\s*\*+/,'');
     t=t.replace(/[\s\u00A0]+/g,' ').trim();
     let codes=[];
-    const take=list=>String(list).split(/\s*(?:\/|,|&|and|\+)\s*/i).map(c=>c.trim().toLowerCase()).filter(Boolean);
+    const take=list=>String(list).split(/\s*(?:\/|,|&|and|\+)\s*|\s+/i).map(c=>c.trim().toLowerCase()).filter(Boolean);
     let m=t.match(lead); if(m && m[0].length<t.length){ codes=codes.concat(take(m[1])); t=t.slice(m[0].length).trim(); }
     m=t.match(tail); if(m){ codes=codes.concat(take(m[1])); t=t.slice(0, m.index).trim(); }
     t=t.replace(/^[:\-\u2013\u2014.]\s*/,'').trim();
@@ -980,6 +980,12 @@ function pasteRoute(raw){
     if(at && line.trim()) out[at].push(line);
   });
   return n>=2 ? out : null;
+}
+/* CODES ON THE RIGHT (Ramy, 3 Dec 2026: "they should all be on the right"; "yes change it"). A code pressed goes in at
+   the cursor, after the words; pasted points and Fill put their codes in front of the words. They now go after them. */
+function codesAfter(textHTML, codes){
+  const t=String(textHTML||'').replace(/\s+$/,'');
+  return (codes&&codes.length) ? t+(t?'&nbsp;':'')+codes.map(tagHTML).join('') : t;
 }
 function tagHTML(code){
   return `<span class="tag" contenteditable="false" data-c="${code}" title="${esc(CRIT_TEXT[code]||'')}">${code}</span>&nbsp;`;
@@ -1377,7 +1383,7 @@ function addPoint(listId, html, _unused){
         const sc=id==='lSP'||id==='lAP'?'planning':'teaching', got2=pasteClean(routed[id].join('\n'), sc), h2=$(id);
         got2.dropped.forEach(d=>lost.push(d.code));
         got2.items.forEach(it=>{
-          const html=POINT_BULLET+it.codes.map(tagHTML).join('')+esc(it.text);
+          const html=POINT_BULLET+codesAfter(esc(it.text), it.codes);
           const blank=[...h2.querySelectorAll('.pt')].find(r=>isBlankPoint(r.querySelector('.pt-text')));
           if(blank){ blank.querySelector('.pt-text').innerHTML=html; blank.querySelector('.pt-text').dispatchEvent(new Event('ai-suggest')); }
           else addPoint(id, html).querySelector('.pt-text').dispatchEvent(new Event('ai-suggest'));
@@ -1394,7 +1400,7 @@ function addPoint(listId, html, _unused){
     if(!got.items.length){ say(''); return; }
     const plainOnly=got.items.length===1 && !got.items[0].codes.length && !got.cleaned;
     if(plainOnly){ document.execCommand('insertText',false,got.items[0].text); say(''); return; }
-    const one=it=>it.codes.map(tagHTML).join('')+esc(it.text);
+    const one=it=>codesAfter(esc(it.text), it.codes);
     if(isBlankPoint(box)){ box.innerHTML=POINT_BULLET+one(got.items[0]); caretToEnd(); }
     else document.execCommand('insertHTML',false,'&nbsp;'+one(got.items[0]));
     let after=row;
@@ -2846,7 +2852,7 @@ if (window.hubIPA) hubIPA.bar('#tNotes, #tOverall, #tSelf, #tLA, .pt-text, texta
     var rows = v.map(function(x){
       var g = pasteClean(String(x.text || ''), (id === 'lSP' || id === 'lAP') ? 'planning' : 'teaching'), it = g.items[0] || { text: '', codes: [] };
       g.dropped.forEach(function(d){ lost.push(d); });
-      return { html: POINT_BULLET + it.codes.map(tagHTML).join('') + esc(g.items.map(function(y){ return y.text; }).join(' ')), star: !!x.star };
+      return { html: POINT_BULLET + codesAfter(esc(g.items.map(function(y){ return y.text; }).join(' ')), it.codes), star: !!x.star };
     }).filter(function(x){ return x.html.replace(/<[^>]+>|&nbsp;|•|\s/g, '') !== ''; });
     return { rows: rows, lost: lost };
   }
