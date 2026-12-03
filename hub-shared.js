@@ -1312,7 +1312,7 @@ window.hubVisitPlan = function(settings, tt){
   ss.forEach(function(x, i){
     var prev = ss[i - 1], next = ss[i + 1];
     if (x.k === 'assessor') out.push({ s: x.s, e: x.e || '', t: x.t || 'Assessor meeting' });
-    else if (x.k === 'tp') { tpAt++; out.push({ s: x.s, e: x.e || '', t: 'TP', who: whoFor(tpAt) }); }
+    else if (x.k === 'tp') { tpAt++; out.push({ s: x.s, e: x.e || '', t: 'TP' + (day && day.tp ? day.tp : ''), who: whoFor(tpAt) });   /* with its number, from the timetable's day */ }
     else if (x.k === 'feedback') out.push({ s: x.s, e: x.e || '', t: x.t || 'TP feedback' });
     else if (x.k === 'break' && prev && next && prev.k === 'tp' && next.k === 'tp') out.push({ s: x.s, e: x.e || '', t: 'Break' });
   });
