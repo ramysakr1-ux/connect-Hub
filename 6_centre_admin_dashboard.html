@@ -17,7 +17,7 @@
 <title>Connect Lite — Course admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612032044">
+<link rel="stylesheet" href="hub-tokens.css?v=202612032116">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand);
@@ -450,6 +450,10 @@
   #assignmentRows .asg-state{font-size:.74rem; padding:6px 12px;}
   @media (max-width:560px){ #assignmentRows.asg-grid{grid-template-columns:1fr;} #assignmentRows .asg{min-height:130px; padding:22px 22px 20px;} #assignmentRows .asg h3{font-size:1.4rem;} }
   #onlineRooms{scroll-margin-top:70px;}
+  .gm-row{display:flex; gap:10px; align-items:center;}
+  .gm-row input#gradesFrom, .gm-row input#gradesTo{width:auto !important; min-width:0; flex:0 0 auto; display:inline-block; margin:0;}   /* Safari: a stretched time field takes no typing */
+  .vplan{margin-top:14px;} #visitPlanShow{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:auto 1fr; gap:3px 14px;}
+  #visitPlanShow li{display:contents;} #visitPlanShow .t{min-width:8.5em; white-space:nowrap; flex:none; font-weight:600; font-variant-numeric:tabular-nums;}
   .asg:hover, .asg:focus-within, .asg:active{background:color-mix(in oklch, var(--a-forest, var(--teal)) 4%, var(--paper)); box-shadow:var(--nb-shadow, 0 8px 24px -16px rgba(0,0,0,.3)), 0 0 0 2px color-mix(in oklch, var(--a-forest, var(--teal)) 28%, transparent);}
   .asg.on{border-top-color:var(--a-forest, var(--teal));} .asg.soon{border-top-color:var(--gold);}
   .asg-head{display:flex; align-items:center; justify-content:space-between; gap:10px;}
@@ -724,7 +728,7 @@
   @media (max-width:560px){ .readylist li{grid-template-columns:1fr auto;} .readylist .rk{grid-column:1 / -1;} }
   .datewarn{color:var(--brick); font-weight:600;} .datewarn a{color:var(--brick);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612032044">
+<link rel="stylesheet" href="hub-house.css?v=202612032116">
 </head>
 <body>
 <div class="board">
@@ -1264,9 +1268,16 @@
         <input type="text" id="assessorName" maxlength="80" placeholder="As Cambridge gave it, and as it goes on Appian">
         <p class="hintline">Their link card is addressed to them by name.</p>
       </div>
+      <!-- THE GRADES MEETING (Ramy, 3 Dec 2026): the one line of the visit timetable that is not on the course timetable -->
+      <div>
+        <label for="gradesFrom">Grades meeting <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0;">with the assessor, on the visit day</span></label>
+        <div class="gm-row"><input type="time" id="gradesFrom" aria-label="Grades meeting from"><span>to</span><input type="time" id="gradesTo" aria-label="Grades meeting to"></div>
+      </div>
     </div>
+    <!-- THE VISIT TIMETABLE, AS THE ASSESSOR WILL SEE IT (hubVisitPlan): read from the course timetable, with the grades meeting -->
+    <div class="guide-box gb-plain vplan"><div class="gb"><p style="margin:0 0 6px;"><b>The visit timetable</b> on the assessor’s pack. It reads the visit day on the timetable, keeping only what the assessor attends. To change a line, change the timetable.</p><ol id="visitPlanShow"></ol></div></div>
     <div class="fields docs">
-      <div class="wide"><label for="docAssessTimetable">Assessment timetable <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0;">the assessor’s own plan for the visit day. It shows as Visit timetable at the top of the assessor’s pack. Leave it empty and there is no button.</span></label><input type="text" id="docAssessTimetable" placeholder="https://…"></div>
+      <div class="wide"><label for="docAssessTimetable">Assessment timetable <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0;">the assessor’s own plan for the visit day. Only if they send one. Leave it empty and the pack’s Visit timetable button opens the visit timetable above.</span></label><input type="text" id="docAssessTimetable" placeholder="https://…"></div>
       <div class="wide"><label for="docDescriptions">Candidate descriptions <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0;">a short description of each trainee, with a photo if you can. Tell them it is shared with the assessor.</span></label><input type="text" id="docDescriptions" placeholder="https://…"></div>
       <div class="wide"><label for="docApplications">Application task <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0;">the application tasks and interview notes for everyone who applied, including anyone you turned down and anyone who has since withdrawn. Names only, nothing else that identifies them. Usually your Appian course folder.</span></label><input type="text" id="docApplications" placeholder="https://…">
         <!-- ONE FOLDER, EACH TRAINEE'S OWN (Ramy, 27 Oct 2026: centers keep one folder with a subfolder per trainee;
@@ -1358,20 +1369,20 @@
 
 </div>
 
-<script src="assignment-defaults.js?v=202612032044"></script>
-<script src="hub-store.js?v=202612032044"></script>
-<script src="hub-xlsx.js?v=202612032044"></script>
-<script src="hub-say.js?v=202612032044"></script>
-<script src="agreement-defaults.js?v=202612032044"></script>
-<script src="observation-defaults.js?v=202612032044"></script>
-<script src="hub-shared.js?v=202612032044"></script>
+<script src="assignment-defaults.js?v=202612032116"></script>
+<script src="hub-store.js?v=202612032116"></script>
+<script src="hub-xlsx.js?v=202612032116"></script>
+<script src="hub-say.js?v=202612032116"></script>
+<script src="agreement-defaults.js?v=202612032116"></script>
+<script src="observation-defaults.js?v=202612032116"></script>
+<script src="hub-shared.js?v=202612032116"></script>
 <script src="hub-notes.js?v=202611101919"></script>
-<script src="hub-rotation.js?v=202612032044"></script>
-<script src="hub-due.js?v=202612032044"></script>
-<script src="hub-sync.js?v=202612032044"></script>
-<script src="hub-notebook.js?v=202612032044"></script>
-<script src="hub-hand.js?v=202612032044"></script>
-<script src="hub-ink.js?v=202612032044"></script>
+<script src="hub-rotation.js?v=202612032116"></script>
+<script src="hub-due.js?v=202612032116"></script>
+<script src="hub-sync.js?v=202612032116"></script>
+<script src="hub-notebook.js?v=202612032116"></script>
+<script src="hub-hand.js?v=202612032116"></script>
+<script src="hub-ink.js?v=202612032116"></script>
 <script>window.INPUTLIB_ONLY = true;</script>
 <script src="input-sessions/library.js?v=202610281502"></script>
 <script type="text/x-hub-app">
@@ -1415,7 +1426,7 @@ function esc(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&
     }
   }
   async function type(){
-    const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612032044'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
+    const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612032116'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
     if (!sheet) return;
     const given = await sheet.ask({ who: 'admin' }); if (!given) return;
     S.adminEnter(given);
@@ -1469,6 +1480,15 @@ function paintVisitHint(){
   box.hidden = true;
 }
 document.getElementById('visitDate') && document.getElementById('visitDate').addEventListener('input', paintVisitHint);
+function readGradesMeeting(){ const s = (document.getElementById('gradesFrom') || {}).value || '', e = (document.getElementById('gradesTo') || {}).value || ''; return s ? { s, e } : null; }
+function paintVisitPlan(){
+  const box = document.getElementById('visitPlanShow'); if (!box || !window.hubVisitPlan) return;
+  let tt = null; try { tt = JSON.parse(localStorage.getItem('connect_timetable_v1')); } catch (e) {}
+  const plan = hubVisitPlan({ visitDate: (document.getElementById('visitDate') || {}).value || '', gradesMeeting: readGradesMeeting() }, tt);
+  box.innerHTML = plan.length ? plan.map(x => `<li><span class="t">${esc(x.s ? hubClockRange(x.s, x.e) : '')}</span><span>${esc(x.t)}</span></li>`).join('')
+    : '<li>Nothing yet: set the visit date, or put the Assessor tile on the timetable.</li>';
+}
+['visitDate', 'gradesFrom', 'gradesTo'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', paintVisitPlan); });
 function paintAssessorPicks(chosen){
   const box = document.getElementById('avPick');
   if (!box) return;
@@ -1848,6 +1868,8 @@ try {
     if(cs.visitDate) document.getElementById('visitDate').value = cs.visitDate;
     if (document.getElementById('assessorName')) document.getElementById('assessorName').value = cs.assessorName || '';
     paintVisitHint();
+    if (cs.gradesMeeting) { document.getElementById('gradesFrom').value = cs.gradesMeeting.s || ''; document.getElementById('gradesTo').value = cs.gradesMeeting.e || ''; }
+    paintVisitPlan();
     paintAssessorPicks(cs.assessorVisit || []);
     if(cs.notificationRef) document.getElementById('notificationRef').value = cs.notificationRef;
     if(cs.courseNumber) document.getElementById('courseNumber').value = cs.courseNumber;
@@ -2003,6 +2025,7 @@ function saveSettings(how){
     notificationRef: document.getElementById('notificationRef').value.trim(),
     courseNumber: document.getElementById('courseNumber').value.trim(),
     assessorVisit: [...document.querySelectorAll('.avpick:checked')].map(b=>b.value),
+    gradesMeeting: readGradesMeeting(),
     agreement: AGREEMENT_FIELDS.reduce((o,k)=>{ const v = document.getElementById(k).value.trim(); if (v) o[k] = v; return o; }, {}),
     reportWording: [...document.querySelectorAll('#reportWording [data-rw]')].reduce((o, el) => { const v = el.value.trim(); if (v) o[el.dataset.rw] = v; return o; }, {}),
     docs: DOC_FIELDS.reduce((o,k)=>{ const v = document.getElementById(k).value.trim(); if (v) o[k] = v; return o; }, {}),
@@ -3148,7 +3171,7 @@ async function renderStoreRoster(next){
   const admBtn = document.getElementById('storeAdminPin');
   if (admBtn) admBtn.addEventListener('click', async () => {
     try {
-      const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612032044'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
+      const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612032116'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
       if (!sheet) return;
       const pin = await sheet.ask({ who: 'admin', choose: true, change: !!PINS.admin }); if (!pin) return;
       await S.setAdminPin(pin); PINS = await S.pins().catch(() => PINS); renderStoreRoster();

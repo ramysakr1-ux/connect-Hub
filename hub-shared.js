@@ -1275,6 +1275,27 @@ window.hubAssessorDayFromTimetable = function(tt){
   });
   return found;
 };
+/* THE VISIT TIMETABLE (Ramy, 3 Dec 2026: "it should read from the timetable. The only thing that is missing is the grades
+   meeting"). Only what the assessor attends, read from the visit day on the course timetable as it stands: the Assessor
+   tile, the TPs, a break between two TPs, TP feedback. The grades meeting is not on the trainees' timetable, so it comes
+   from Course admin (settings.gradesMeeting { s, e }). Lines in time order: { s, e, t }. */
+window.hubVisitPlan = function(settings, tt){
+  var v = window.hubVisitDate(settings, tt), iso = v && v.date;
+  var day = iso && tt && Array.isArray(tt.days) ? tt.days.filter(function(d){ return d && d.date === iso; })[0] : null;
+  var ss = (day && Array.isArray(day.sessions) ? day.sessions : []).filter(function(x){ return x && x.s; })
+    .slice().sort(function(a, b){ return String(a.s).localeCompare(String(b.s)); });
+  var out = [];
+  ss.forEach(function(x, i){
+    var prev = ss[i - 1], next = ss[i + 1];
+    if (x.k === 'assessor') out.push({ s: x.s, e: x.e || '', t: x.t || 'Assessor meeting' });
+    else if (x.k === 'tp') out.push({ s: x.s, e: x.e || '', t: 'TP' });
+    else if (x.k === 'feedback') out.push({ s: x.s, e: x.e || '', t: x.t || 'TP feedback' });
+    else if (x.k === 'break' && prev && next && prev.k === 'tp' && next.k === 'tp') out.push({ s: x.s, e: x.e || '', t: 'Break' });
+  });
+  var g = settings && settings.gradesMeeting;
+  if (g && g.s) out.push({ s: g.s, e: g.e || '', t: 'Grades meeting' });
+  return out.sort(function(a, b){ return String(a.s).localeCompare(String(b.s)); });
+};
 window.hubVisitDate = function(settings, tt){
   var typed = String((settings && settings.visitDate) || '').slice(0, 10);
   if (typed) return { date: typed, from: 'admin' };

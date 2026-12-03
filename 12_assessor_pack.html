@@ -25,7 +25,7 @@
 <title>Connect Lite — Assessor pack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612032044">
+<link rel="stylesheet" href="hub-tokens.css?v=202612032116">
 <style>
   :root{
     /* the control fill, for the shared confirm modal's Cancel button */
@@ -418,6 +418,8 @@
   .ap9 h1, .ap9 h2{margin:0; font-family:'Newsreader',Georgia,serif; font-weight:700; font-size:clamp(30px,4.4vw,46px); line-height:1.02; letter-spacing:-0.02em; color:var(--paper);}
   .ap9 .when{margin:12px 0 0; font-size:1rem; color:oklch(91% 0.018 190);} .ap9 .when b{color:var(--paper);}
   .ap9-stats{display:flex; gap:12px; flex-wrap:wrap; margin:20px 0 0;}
+  .ap9-plan{list-style:none; margin:12px 0 0; padding:0; display:grid; grid-template-columns:auto 1fr; gap:4px 14px; scroll-margin-top:80px;}
+  .ap9-plan li{display:contents; color:oklch(91% 0.018 190);} .ap9-plan li > span:not(.t){color:oklch(91% 0.018 190);} .ap9-plan .t{min-width:8.5em; white-space:nowrap; flex:none; color:var(--paper); font-weight:600; font-variant-numeric:tabular-nums;}
   .ap9-stats div{min-width:150px; padding:14px 16px 12px; border-radius:12px; background:var(--teal); border:1px solid var(--teal-lifted);}
   .ap9-stats b{display:block; font-family:'Newsreader',Georgia,serif; font-weight:700; font-size:2.1rem; line-height:1; color:var(--paper);}
   .ap9-stats b small{font-size:1rem; color:oklch(91% 0.018 190); font-weight:600;}
@@ -530,7 +532,7 @@
   .jr-desk{padding-top:8px;}
   .jr-papers .pf-btn, .jr-desk .pf-all .pf-btn{background:none !important; border:0 !important; box-shadow:none !important; padding:0 0 1px !important; border-radius:0 !important; border-bottom:1.5px solid #D9B45A !important; font-size:.84rem; font-weight:700; color:var(--teal);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612032044">
+<link rel="stylesheet" href="hub-house.css?v=202612032116">
 </head>
 <body data-signout="float">
 <div class="board">
@@ -562,17 +564,17 @@
 
 </div>
 
-<script src="observation-defaults.js?v=202612032044"></script>
-<script src="hub-shared.js?v=202612032044"></script>
-<script src="fol-interview.js?v=202612032044"></script>
-<script src="gtky-bank.js?v=202612032044"></script>
-<script src="assignment-defaults.js?v=202612032044"></script>
-<script src="hub-tracker.js?v=202612032044"></script>
-<script src="hub-rotation.js?v=202612032044"></script>
-<script src="hub-attendance.js?v=202612032044"></script>
-<script src="hub-store.js?v=202612032044"></script>
-<script src="hub-say.js?v=202612032044"></script>
-<script src="hub-sync.js?v=202612032044"></script>
+<script src="observation-defaults.js?v=202612032116"></script>
+<script src="hub-shared.js?v=202612032116"></script>
+<script src="fol-interview.js?v=202612032116"></script>
+<script src="gtky-bank.js?v=202612032116"></script>
+<script src="assignment-defaults.js?v=202612032116"></script>
+<script src="hub-tracker.js?v=202612032116"></script>
+<script src="hub-rotation.js?v=202612032116"></script>
+<script src="hub-attendance.js?v=202612032116"></script>
+<script src="hub-store.js?v=202612032116"></script>
+<script src="hub-say.js?v=202612032116"></script>
+<script src="hub-sync.js?v=202612032116"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const $ = id => document.getElementById(id);
@@ -613,7 +615,10 @@ function visitWhen(){
   if (!d) return '';
   const day = (function(){ try { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return d; } })();
   let times = '';
-  try {
+  /* with a visit timetable, the visit runs from its first item to its last (3 Dec 2026) */
+  const plan = visitPlan();
+  if (plan.length) { const a = plan[0].s, b = plan.reduce((m, x) => (x.e || x.s) > m ? (x.e || x.s) : m, ''); times = ' \u00b7 ' + (b && b !== a ? hubClockRange(a, b) : hubClock(a)); }
+  if (!times) try {
     const tt = rec('connect_timetable_v1') || {};
     const slots = (window.hubSlotsFor ? hubSlotsFor(tt, d) : (tt.slots || [])).filter(sl => sl && sl.kind === 'tp' && sl.from);
     if (slots.length) {
@@ -667,7 +672,7 @@ if (window.hubOnlineRoomsHTML && MODE === 'assessor') {
      follows it, because the room is the same one all day. */
   const day = at
     ? `<a class="or-join first" href="${esc(at)}" target="_blank" rel="noopener noreferrer">Visit timetable</a>`
-    : '';
+    : visitPlan().length ? '<a class="or-join first" href="#visitPlan">Visit timetable</a>' : '';
   /* Open Appian sits on the same line as the visit and the room, at the other end (Ramy, 21 Oct 2026) */
   const appianEnd = '<span class="or-appian">' + appianBtn('primary') + appianRef() + '</span>';
   document.getElementById('onlineRooms').innerHTML = strip
@@ -706,6 +711,7 @@ function visitCheckHTML(){
   return `<section class="vcheck" aria-label="Before the visit"><div class="vh"><b>Before the visit</b><span>Only the tutors see this. The assessor's link does not show it.</span></div>
     <ul>${items.map(([ok, t, href]) => `<li class="${ok ? 'ok' : ''}"><span class="rk">${ok ? 'Ready' : 'Still to do'}</span><span>${esc(t)}</span><a href="${href}">Open</a></li>`).join('')}</ul></section>`;
 }
+function visitPlan(){ try { return window.hubVisitPlan ? hubVisitPlan(SETTINGS, rec('connect_timetable_v1') || {}) : []; } catch (e) { return []; } }
 function ap9Visit(){
   const n = PEOPLE.length;
   const chosen = (SETTINGS.assessorVisit || []).filter(id => PEOPLE.some(p => p.id === id)).length;
@@ -717,6 +723,8 @@ function ap9Visit(){
     /* by name, when Course admin has it (Ramy, 28 Oct 2026: "their name will be on their landing page") */
     + '<h1>Welcome to the course' + (String(SETTINGS.assessorName || '').trim() ? ', ' + esc(String(SETTINGS.assessorName).trim()) : '') + '.</h1>'   /* the page's one H1: it began at H2 (accessibility pass, 12 Nov 2026) */
     + (when ? '<p class="when">Your visit: <b>' + esc(when) + '</b></p>' : '<p class="when">The center has not set the visit date yet.</p>')
+    /* the visit timetable: only what the assessor attends, read from the course timetable (3 Dec 2026) */
+    + (visitPlan().length ? '<ol class="ap9-plan" id="visitPlan" aria-label="Visit timetable">' + visitPlan().map(x => '<li><span class="t">' + esc(x.s ? hubClockRange(x.s, x.e) : '') + '</span><span>' + esc(x.t) + '</span></li>').join('') + '</ol>' : '')
     + '<div class="ap9-stats">' + stat(n, n === 1 ? 'trainee on the course' : 'trainees on the course')
       + (chosen ? stat(chosen, chosen === 1 ? 'you are observing' : 'you are observing') : '')
       + '</div>'
