@@ -1272,6 +1272,10 @@ RECIPES.append(dict(
   .sp-page{background:var(--paper); border:1.5px solid var(--sand-line); border-radius:var(--r-strip); padding:12px 16px;}
   .sp-head{margin:0; font-family:'Newsreader',Georgia,serif; font-weight:600; font-size:1.15rem;}
   .sp-sub{margin:2px 0 0; font-size:.82rem; color:var(--grey);}
+  .sp-scans{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0 2px;}
+  .sp-scan{display:block; text-decoration:none; color:var(--grey); font-size:.8rem; font-weight:600; text-align:center;}
+  .sp-scan img{display:block; width:100%; height:auto; border:1px solid var(--sand-line); border-radius:6px; background:var(--field); margin:0 0 5px;}
+  @media (max-width:640px){ .sp-scans{grid-template-columns:1fr;} }
   .sp-row{background:var(--paper); border:1.5px solid var(--sand-line); border-radius:var(--r-strip); padding:11px 14px; margin:0 0 8px;}
   .sp-t{margin:0 0 8px; font-size:.92rem; line-height:1.5;}
   .sp-opts{display:flex; gap:8px; flex-wrap:wrap;}
