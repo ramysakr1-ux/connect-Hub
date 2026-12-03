@@ -291,7 +291,7 @@ NOTES['teaching-writing'] = '''
 
 NOTES['lesson-framework'] = '''
 <h4>Before</h4>
-<p>Ten parts, about seventy-five minutes; parts 7 to 9 can go if time is short. Part 10 is one made-up page with all eight of its activities printed on it; no book is needed. Nothing to print.</p>
+<p>Ten parts, about seventy-five minutes; parts 7 to 9 can go if time is short. Part 10 is three real double pages from three books (Language Hub Elementary, Speakout Elementary, Empower B1), none of them the course’s own; the pages open from Drive. Nothing to print.</p>
 <h4>Running it</h4>
 ''' + T(mins=False, rows=[
     (5, 'The decision tree', 'Walk it from the top with one lesson they have taught this week. Language or skills, text or no text.'),
@@ -303,7 +303,7 @@ NOTES['lesson-framework'] = '''
     (6, 'The flaw', 'Two plans; what is structurally wrong. Read the fix aloud.'),
     (5, 'Pacing', 'Budget 45 minutes across three stages; the page checks the total. Then the question: which stage do you trim? (Practice, not clarification.)'),
     (7, 'Sequence', 'Pick a framework, order the stages, check. Four frameworks; two is enough.'),
-    (10, 'One page, three lessons', 'Eight activities from one printed page, put into three lessons in pairs, then the shape of each named. Check, and ask where they would cut.'),
+    (10, 'Three double pages', 'Pairs take a double page each (or all three if time allows): how many lessons, the main aim of each, and the shape. Pairs share before anyone opens One way to see it. It is one reading, not the key: a pair with a different split and a good reason is right too.'),
 ]) + '''
 <h4>The key</h4>
 <p>On the page for every task. The scenarios: TTT; text-based; language practice; productive skills; PPP; receptive skills. Meaning or form: gap-fill, sentence jumble and spot the mistake are form only; grammaring and transformation are meaning and form; contrastive analysis is meaning only. Pacing target: 10 to 12, 15, 15 to 18.</p>

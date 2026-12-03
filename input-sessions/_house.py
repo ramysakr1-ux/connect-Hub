@@ -1185,7 +1185,7 @@ RECIPES.append(dict(
     slug='lesson-framework',
     sources="""The six shapes and the decision tree follow the International House CELTA lesson shapes; the MFPA table is the course's own.""", src='lesson-framework/index.html', root='board', number_sections=True,
     title='Lesson frameworks: finding your shape', sub='Which shape fits which lesson. A decision tree, the six shapes, then nine ways to test yourself on them: sorting, a quiz, scenarios, meaning or form, flawed plans, pacing, sequencing, and one page split into lessons.',
-    nav=[('s1', '1 · Decision tree'), ('s2', '2 · Six shapes'), ('s3', '3 · Card sort'), ('s4', '4 · Quiz'), ('s5', '5 · Scenarios'), ('s6', '6 · Meaning or form'), ('s7', '7 · The flaw'), ('s8', '8 · Pacing'), ('s9', '9 · Sequence'), ('s10', '10 · One page')],
+    nav=[('s1', '1 · Decision tree'), ('s2', '2 · Six shapes'), ('s3', '3 · Card sort'), ('s4', '4 · Quiz'), ('s5', '5 · Scenarios'), ('s6', '6 · Meaning or form'), ('s7', '7 · The flaw'), ('s8', '8 · Pacing'), ('s9', '9 · Sequence'), ('s10', '10 · Three pages')],
     css=BOARD_CSS + r"""
   .flow, .sort-wrap{background:var(--surface); border-left:5px solid var(--gold); border-radius:var(--r-control); padding:18px 20px 20px; margin:0 0 14px;}
   @media(max-width:560px){ .flow, .sort-wrap{padding:14px 14px 16px;} }
@@ -1272,6 +1272,7 @@ RECIPES.append(dict(
   .sp-page{background:var(--paper); border:1.5px solid var(--sand-line); border-radius:var(--r-strip); padding:12px 16px;}
   .sp-head{margin:0; font-family:'Newsreader',Georgia,serif; font-weight:600; font-size:1.15rem;}
   .sp-sub{margin:2px 0 0; font-size:.82rem; color:var(--grey);}
+  .sp-page + .sp-page{margin-top:16px;}
   .sp-scans{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0 2px;}
   .sp-scan{display:block; text-decoration:none; color:var(--grey); font-size:.8rem; font-weight:600; text-align:center;}
   .sp-scan img{display:block; width:100%; height:auto; border:1px solid var(--sand-line); border-radius:6px; background:var(--field); margin:0 0 5px;}

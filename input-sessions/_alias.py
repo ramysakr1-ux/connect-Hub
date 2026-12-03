@@ -610,54 +610,43 @@ ALIAS['lesson-framework'] = [
     ('a:"Text-Based / Guided Discovery."}', 'a:"Text-Based."}'),
     # the sources line first
     ("The six shapes and the decision tree follow the International House CELTA lesson shapes; the MFPA table is the course's own.",
-     "The six shapes and the decision tree are made up for this session; they draw on common ways of shaping a language lesson. The coursebook pages in part 10 are from Language Hub Elementary (Macmillan Education), pages 14 and 15."),
-    # part 10: a real Elementary double page, not the trainees' own book or level (Ramy, 3 Dec 2026:
-    # "we need those scans ... What's the point of doing this task?"; "do elementary"; "just not theirs").
+     "The six shapes and the decision tree are made up for this session; they draw on common ways of shaping a language lesson. The coursebook pages in part 10 are from Language Hub Elementary (Macmillan Education), Speakout Elementary (Pearson) and Cambridge English Empower B1 (Cambridge University Press)."),
+    # part 10: three real double pages from three books, none of them the course's own (Ramy, 3 Dec 2026:
+    # "we need those scans ... What's the point of doing this task?"; "just not theirs"; "Make sure they're
+    # different lessons, just shapes"; "one page could be more than one main aim depending on how they tackle
+    # it. So be mindful"). Nothing is marked right or wrong: each page has "One way to see it", which names
+    # the shape it leans to and the other ways a tutor could take it.
     # The scans are the library's own copies in the Connect Lite shared drive, shown through Drive.
-    ("10 · Build your own lessons from a coursebook page", "10 · One page, three lessons"),
+    ("10 · Build your own lessons from a coursebook page", "10 · Three double pages"),
     ("""<div class="cb-grid" id="cbGrid"></div>""", '<div id="spread"></div>'),
     ("Pull up each page from your own copy of the coursebook using the reference on the card. As a group, decide: how many separate 45-minute lessons could you build from this page, and which framework would each one use? Tap the card to compare against a suggested breakdown.",
-     "A coursebook page usually holds more than one lesson. Here is a real double page from an Elementary coursebook. In pairs, open both pages and read them. Then put each activity into the lesson it belongs to, and name each lesson's shape."),
+     "A coursebook double page usually holds more than one lesson, and the same page can be taught in more than one way. Here are three, from three different books. Tap a page to open it full size."),
     (r"re:const cbItems = \[.*?\n\];\s*const cbGrid = document\.getElementById\('cbGrid'\);\s*cbItems\.forEach\(\(item, i\) => \{.*?cbGrid\.appendChild\(card\);\s*\}\);",
-     '''const SPREAD = [
-  { n: 'Vocabulary A', t: 'Match the people in photos 1 and 2 with words for hair, eyes and skin.', lesson: 0, why: 'The words the reading needs, taught before the class reads: the start of the reading lesson.' },
-  { n: 'Reading A', t: 'Look at the photo of the two babies. Choose three sentences that describe them.', lesson: 0, why: 'A prediction task on the photo: it raises interest before the first read.' },
-  { n: 'Reading B', t: 'Read “Two in a million” for gist. What is the name of the child on the left?', lesson: 0, why: 'The first read, for gist.' },
-  { n: 'Reading C', t: 'Read again and choose the correct words in four sentences.', lesson: 0, why: 'The second read, for detail.' },
-  { n: 'Reading D', t: 'Describe someone in the class. Your partner guesses who it is.', lesson: 0, why: 'A short speaking response to the text, to close the reading lesson.' },
-  { n: 'Grammar A', t: 'Work it out: complete three sentences with words from “Two in a million”.', lesson: 1, why: 'The grammar is found in the text the class read in lesson 1: a lesson that starts from a text they already know.' },
-  { n: 'Grammar B', t: 'Complete the table with haven’t, ’ve and hasn’t.', lesson: 1, why: 'Clarifying the form of the language they found in the text.' },
-  { n: 'Pronunciation A and B', t: 'Listen to the short forms of have and has. Is the sound /v/, /z/ or /s/?', lesson: 1, why: 'The pronunciation of the same language, inside the same lesson.' },
-  { n: 'Grammar D', t: 'Complete the conversation about the woman in the photo with the correct form.', lesson: 1, why: 'Controlled practice of the language.' },
-  { n: 'Listening A', t: 'In pairs, describe the man in the photo.', lesson: 2, why: 'A new photo and a new topic: the lead-in to a separate lesson.' },
-  { n: 'Listening B', t: 'Listen to a description of the man. Does it match yours?', lesson: 2, why: 'The listening gives the class a model of the description they will give themselves.' },
-  { n: 'Listening C and Speaking', t: 'Describe someone in your family to your partner. Then do the speaking task in the Communication Hub on page 154.', lesson: 2, why: 'The speaking task is the aim of the lesson: what the page calls “Talk about appearance”.' }
+     '''/* three real double pages, each leaning to a different shape; the reveal is one way to see it, never the only one */
+const PAGES = [
+  { book: 'Language Hub Elementary', pages: '14–15', unit: '2.2 The same, but different', scans: [['14', '1vpUAj4SKLITb3sfsSvji3Q2uVuxrVlRL'], ['15', '1CJmi9idLTXB78TGeG7xhUwepDx0zVkTO']],
+    way: [
+      ['Vocabulary and Reading (Vocabulary A–B, Reading A–D)', 'Receptive Skills. The main aim is reading “Two in a million” for gist and for detail. The words for hair, eyes and skin are what the text needs, so they come first.'],
+      ['Grammar and Pronunciation (Grammar A–E, Pronunciation A–C)', 'Text-Based. The class goes back to “Two in a million” and the grammar is lifted out of it, then practiced. If the class has not read the text before, the reading comes into this lesson as its context.'],
+      ['Listening and Speaking (Listening A–C, Speaking)', 'Productive Skills. The aim is the speaking task, describing people they know, and the listening shows them how. With one listening task only, a receptive skills lesson would need more.']
+    ],
+    also: 'The vocabulary could be a lesson of its own, or the reading and the grammar could be one text-based lesson. Two lessons or three both work.' },
+  { book: 'Speakout Elementary', pages: '42–43', unit: '4.3 Can I help you?', scans: [['42', '18k8-7Z6W1xF0k5jE7N2VeBlxZLyhPsKm'], ['43', '1dDu43l0vsA0_SnmYRwHohrS-ApU_7FXE']],
+    way: [
+      ['Vocabulary (1A–2D)', 'Things to buy and the shops that sell them: a short vocabulary stage, or the lead-in to the shopping lesson.'],
+      ['Function, Learn to and Speaking (3A–6B)', 'PPP. The shopping language is heard in conversations (3A–B), pulled out (3C–D), practiced with the flowchart and the polite “no” (4A–5C), then used in a role-play (6A–B).']
+    ],
+    also: 'Test-Teach-Test works well here: the role-play in 6 first, then the language they were missing, then the role-play again. If the role-play is the main aim, it becomes a speaking lesson.' },
+  { book: 'Cambridge English Empower B1', pages: '44–45', unit: '4D Are you free on Saturday?', scans: [['44', '1k0Be5ToXBxi1tQjTMrPZdaSYp13jyPux'], ['45', '187Llq5AOaUTBfuTk6kUxWrtlpCz0us3J']],
+    way: [
+      ['Speaking and Listening (1a–e)', 'Weekend plans, with a listening for gist and for detail. It can be a short lead-in, or a listening lesson of its own.'],
+      ['Reading, Writing skills and Writing (2a–4c)', 'Productive Skills, a writing lesson. The emails are the model, the table and the phrases are the useful language, the pairs write and reply, and 4c is the feedback.']
+    ],
+    also: 'If the main aim is the language of inviting and replying, it becomes a text-based lesson from the emails, with the writing as the freer practice.' }
 ];
-/* the activities in no order, so the right lesson is spread across the buttons */
-const SPREAD_ORDER = [9, 0, 5, 10, 2, 7, 11, 3, 6, 1, 8, 4];
-const LESSONS = ['Lesson 1: the reading', 'Lesson 2: language from the text', 'Lesson 3: a speaking lesson'];
-const SHAPES = [
-  { q: 'Lesson 1 is the vocabulary, then “Two in a million” read twice, with a short speaking task at the end. Which shape?', opts: ['Text-Based', 'PPP', 'Receptive Skills', 'Productive Skills'], r: 2, why: 'Receptive Skills: lead-in, prediction, gist, detail, response. The reading is the aim, and the vocabulary is what the reading needs.' },
-  { q: 'Lesson 2 goes back to “Two in a million” and lifts the language out of it. Which shape?', opts: ['Language Practice', 'Text-Based', 'Receptive Skills', 'Test-Teach-Test'], r: 1, why: 'Text-Based: the text comes first, and the language is highlighted, clarified and practiced from it.' },
-  { q: 'Lesson 3 is the photo of the man, one listening, then the class describes people they know. Which shape?', opts: ['Test-Teach-Test', 'Productive Skills', 'Text-Based', 'PPP'], r: 1, why: 'Productive Skills: a lead-in, a model to listen to, the speaking task, then feedback. Speaking is the aim; the listening is there to show them how.' }
-];
-const LH = [['14', '1vpUAj4SKLITb3sfsSvji3Q2uVuxrVlRL'], ['15', '1CJmi9idLTXB78TGeG7xhUwepDx0zVkTO']];
-const sp = document.getElementById('spread'); let spDone = 0;
-sp.innerHTML = '<div class="sp-page"><p class="sp-head">Language Hub Elementary · pages 14–15</p><p class="sp-sub">Unit 2.2, “The same, but different”. Tap a page to open it full size.</p><div class="sp-scans">' + LH.map(x => '<a class="sp-scan" href="https://drive.google.com/file/d/' + x[1] + '/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=' + x[1] + '&sz=w1600" alt="Language Hub Elementary, page ' + x[0] + '" loading="lazy"><span>Page ' + x[0] + '</span></a>').join('') + '</div></div><p class="sort-instructions" style="margin:12px 0 6px"><b>Step 1.</b> Which of three lessons does each activity belong to?</p><div id="spRows"></div><p class="sp-score" id="spScore"></p><p class="sort-instructions" id="spShapeHead" style="margin:16px 0 6px" hidden><b>Step 2.</b> Name each lesson’s shape.</p><div id="spShapes" hidden></div>';
-const rows = document.getElementById('spRows');
-SPREAD_ORDER.forEach(i => { const a = SPREAD[i], r = document.createElement('div'); r.className = 'sp-row';
-  r.innerHTML = '<p class="sp-t"><b>' + a.n + '</b> ' + a.t + '</p><div class="sp-opts">' + LESSONS.map((l, j) => '<button type="button" class="sp-opt" data-j="' + j + '">' + l + '</button>').join('') + '</div><p class="sp-why"><span class="sp-res"></span> ' + a.why + '</p>';
-  r.querySelectorAll('.sp-opt').forEach(b => b.onclick = () => { if (r.classList.contains('done')) return; const j = +b.dataset.j, ok = j === a.lesson;
-    r.classList.add('done', ok ? 'right' : 'wrong'); r.querySelectorAll('.sp-opt').forEach(o => { const k = +o.dataset.j; o.classList.add(k === a.lesson ? 'good' : (k === j ? 'bad' : 'dim')); });
-    r.querySelector('.sp-res').textContent = ok ? 'Right.' : 'It belongs to ' + LESSONS[a.lesson].replace(/^Lesson (\d): .*/, 'lesson $1') + '.';
-    spDone++; if (spDone === SPREAD.length) { const right = rows.querySelectorAll('.sp-row.right').length; document.getElementById('spScore').textContent = right + ' of ' + SPREAD.length + ' in the right lesson.'; document.getElementById('spShapeHead').hidden = false; document.getElementById('spShapes').hidden = false; } });
-  rows.appendChild(r); });
-const shapes = document.getElementById('spShapes');
-SHAPES.forEach((x, i) => { const r = document.createElement('div'); r.className = 'sp-row';
-  r.innerHTML = '<p class="sp-t">' + (i + 1) + '. ' + x.q + '</p><div class="sp-opts">' + x.opts.map((o, j) => '<button type="button" class="sp-opt" data-j="' + j + '">' + o + '</button>').join('') + '</div><p class="sp-why"><span class="sp-res"></span> ' + x.why + '</p>';
-  r.querySelectorAll('.sp-opt').forEach(b => b.onclick = () => { if (r.classList.contains('done')) return; const j = +b.dataset.j, ok = j === x.r;
-    r.classList.add('done', ok ? 'right' : 'wrong'); r.querySelectorAll('.sp-opt').forEach(o => { const k = +o.dataset.j; o.classList.add(k === x.r ? 'good' : (k === j ? 'bad' : 'dim')); }); r.querySelector('.sp-res').textContent = ok ? 'Right.' : 'The answer is ' + x.opts[x.r] + '.'; });
-  shapes.appendChild(r); });'''),
+const sp = document.getElementById('spread');
+sp.innerHTML = PAGES.map((x, i) => '<div class="sp-page"><p class="sp-head">' + x.book + ' · pages ' + x.pages + '</p><p class="sp-sub">' + x.unit + '</p><div class="sp-scans">' + x.scans.map(s => '<a class="sp-scan" href="https://drive.google.com/file/d/' + s[1] + '/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=' + s[1] + '&sz=w1600" alt="' + x.book + ', page ' + s[0] + '" loading="lazy"><span>Page ' + s[0] + '</span></a>').join('') + '</div><p class="sort-instructions" style="margin:12px 0 4px">In pairs: how many lessons are on these pages? What is the main aim of each one, and which shape would you use?</p><div class="btn-row"><button class="btn secondary" type="button" onclick="this.textContent=document.getElementById(\\'spWay' + i + '\\').classList.toggle(\\'shown\\')?\\'Hide\\':\\'One way to see it\\'">One way to see it</button></div><div class="reveal-block" id="spWay' + i + '"><h4>One way to see it</h4>' + x.way.map(w => '<p><b>' + w[0] + ':</b> ' + w[1] + '</p>').join('') + '<p><b>It could also be:</b> ' + x.also + '</p></div></div>').join('');
+'''),
 ]
 
 ALIAS['receptive-skills'] = [

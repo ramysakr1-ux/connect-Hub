@@ -13,16 +13,14 @@
  *   7   Spot the flaw         the fix under each plan, shown as it stands
  *   8   Pacing                the answer behind "Reveal the answer" (which stage to trim, and the target minutes), shown
  *   9   Sequence              under the task, the correct order of each of the four frameworks
- *   10  One page              Step 1: under each activity, its lesson in bold and the page's reason; Step 2 (shown even
- *                             if Step 1 is not finished): under each question, the page's reason, whose first words
- *                             (the shape) are in bold
+ *   10  Three double pages    each page's "One way to see it", shown (it is one reading of the page, not the only one)
  * Part 1 (the decision tree) is to read: there is nothing to answer, so nothing is printed.
  *
  * WHERE EACH ANSWER COMES FROM. All of it from the page itself; nothing is copied into this file.
  *   Part 2: each shape's own list on the page (#fwGrid ol), its words written out under the card. The page's print rule
  *   for that list is tied to its id and would beat the shared "show" rule, so the list is written, not shown.
- *   Parts 3 to 6, 9 and 10: the page's own lists, top-level in its script, read by name (stages, quiz, scenarios,
- *   mfItems, seqFrameworks, SPREAD, LESSONS, SHAPES), the same ones its buttons are marked against. A row is matched by
+ *   Parts 3 to 6 and 9: the page's own lists, top-level in its script, read by name (stages, quiz, scenarios,
+ *   mfItems, seqFrameworks), the same ones its buttons are marked against. A row is matched by
  *   its own words; a row that matches none, or more than one, gets no line, and a right answer that is not exactly one
  *   of the row's own buttons gets none either: nothing is ever guessed.
  *   Parts 7 and 8: the page's own blocks (.flaw-fix, #pacingAnswer), shown.
@@ -99,26 +97,6 @@ SessionAnswers.register(function(A){
   }
   A.hide('#seqAnswer');
 
-  /* 10 · One page, three lessons. Step 1: each activity's lesson and why. Step 2: each lesson's shape and why. */
-  var spread = data(function(){ return SPREAD; }), lessons = data(function(){ return LESSONS; }), shapes = data(function(){ return SHAPES; });
-  if (Array.isArray(spread) && Array.isArray(lessons)) A.each('#spRows .sp-row', function(row){
-    var t = row.querySelector('.sp-t'); if (!t) return;
-    var it = one(spread, function(x){ return x && A.txt('<b>' + x.n + '</b> ' + x.t) === norm(t.textContent); });
-    if (!it) return;
-    var hit = list('.sp-opt', row).filter(function(b){ return b.textContent === lessons[it.lesson]; });
-    if (hit.length === 1) A.line(row, '<b>' + esc(hit[0].textContent) + '.</b> ' + esc(it.why));
-  });
-  if (Array.isArray(shapes)) A.each('#spShapes .sp-row', function(row){
-    var t = row.querySelector('.sp-t'); if (!t) return;
-    var said = norm(t.textContent).replace(/^\d+\.\s*/, '');
-    var it = one(shapes, function(x){ return x && A.txt(x.q) === said; });
-    if (!it || !Array.isArray(it.opts)) return;
-    var hit = list('.sp-opt', row).filter(function(b){ return b.textContent === it.opts[it.r]; });
-    if (hit.length !== 1) return;
-    /* the page's reason starts with the shape itself ("Text-Based: the text comes first..."): that start is the answer, in bold */
-    var lab = hit[0].textContent, why = String(it.why || '');
-    if (why.indexOf(lab + ':') === 0) A.line(row, '<b>' + esc(lab) + ':</b>' + esc(why.slice(lab.length + 1)));
-    else A.line(row, '<b>' + esc(lab) + '.</b> ' + esc(why));
-  });
-  A.show('#spShapeHead, #spShapes');   /* Step 2 opens on the screen once Step 1 is done; the answers print carries it either way */
+  /* 10 · Three double pages: each page's "One way to see it" is a .reveal-block, which the answers print shows by itself
+     (session.css, body.with-answers). Nothing to write here. */
 });
