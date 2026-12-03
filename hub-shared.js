@@ -1775,10 +1775,13 @@ if (!window.HubStore) { if (document.readyState === 'loading') document.addEvent
       if (s.type==='text' && !/before you start/i.test(s.label) && snap.text && snap.text[i]) {
         out += `<div class="roundlabel">${esc(s.label)}</div><div class="readonly">${markFlags(nl2br(snap.text[i]), flags)}</div>`;
       } else if (s.type==='picker' && snap.picked && snap.picked[i]) {
+        /* the old picker (catA, catB) and the new one (cats: any number of groups, some fixed) alike (3 Dec 2026:
+           the LRT's new picker threw here, so a passed LRT was never filed in the center's folder) */
         const p = snap.picked[i];
-        out += `<div class="roundlabel">${esc(s.label)}</div><div class="readonly">${esc(s.catA.label)}: ${p.A.map(esc).join(', ')||'\u2014'}\n${esc(s.catB.label)}: ${p.B.map(esc).join(', ')||'\u2014'}</div>`;
+        const lines = window.hubPickerCats(s).map(c => esc(c.label) + ': ' + ((c.fixed ? c.options : (p[c.key] || [])).map(esc).join(', ') || '\u2014'));
+        out += `<div class="roundlabel">${esc(s.label)}</div><div class="readonly">${lines.join('\n')}</div>`;
       } else if (s.type==='fields' && snap.fields) {
-        const items = (snap.picked && (function(){ for(let j=i-1;j>=0;j--){ if(a.sections[j].type==='picker'){ const p=snap.picked[j]||{A:[],B:[]}; return p.A.concat(p.B);} } return []; })());
+        const items = (snap.picked && (function(){ for(let j=i-1;j>=0;j--){ if(a.sections[j].type==='picker') return window.hubPickedItems(a.sections[j], snap.picked[j]); } return []; })());
         (items||[]).forEach((item, ii) => {
           out += `<div class="roundlabel">${esc(s.label)} \u2014 ${esc(item)}</div>`;
           s.fields.forEach((f,fi) => {
