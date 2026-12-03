@@ -25,7 +25,7 @@
 <title>Connect Lite — Assessor pack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612032201">
+<link rel="stylesheet" href="hub-tokens.css?v=202612032207">
 <style>
   :root{
     /* the control fill, for the shared confirm modal's Cancel button */
@@ -83,6 +83,8 @@
   #onlineRooms .online-rooms{margin:18px 0 2px; padding:14px 16px; border:1px solid var(--gold);
     border-radius:6px; background:oklch(98.6% 0.014 84); display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
   #onlineRooms .or-join.first{font-weight:700;}
+  /* the Back pill that stays as the page scrolls sits in the margin, clear of the letter chips (3 Dec 2026) */
+  html.back-stuck .back{margin-left:-34px;}
   .foot{margin-top:44px; padding-top:16px; border-top:1px solid var(--sand-line);
     display:flex; align-items:center; justify-content:center; gap:8px;}
   /* the mark beside the credit (Ramy, 21 Sep 2026), the header tile at 18px */
@@ -532,7 +534,7 @@
   .jr-desk{padding-top:8px;}
   .jr-papers .pf-btn, .jr-desk .pf-all .pf-btn{background:none !important; border:0 !important; box-shadow:none !important; padding:0 0 1px !important; border-radius:0 !important; border-bottom:1.5px solid #D9B45A !important; font-size:.84rem; font-weight:700; color:var(--teal);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612032201">
+<link rel="stylesheet" href="hub-house.css?v=202612032207">
 </head>
 <body data-signout="float">
 <div class="board">
@@ -564,17 +566,17 @@
 
 </div>
 
-<script src="observation-defaults.js?v=202612032201"></script>
-<script src="hub-shared.js?v=202612032201"></script>
-<script src="fol-interview.js?v=202612032201"></script>
-<script src="gtky-bank.js?v=202612032201"></script>
-<script src="assignment-defaults.js?v=202612032201"></script>
-<script src="hub-tracker.js?v=202612032201"></script>
-<script src="hub-rotation.js?v=202612032201"></script>
-<script src="hub-attendance.js?v=202612032201"></script>
-<script src="hub-store.js?v=202612032201"></script>
-<script src="hub-say.js?v=202612032201"></script>
-<script src="hub-sync.js?v=202612032201"></script>
+<script src="observation-defaults.js?v=202612032207"></script>
+<script src="hub-shared.js?v=202612032207"></script>
+<script src="fol-interview.js?v=202612032207"></script>
+<script src="gtky-bank.js?v=202612032207"></script>
+<script src="assignment-defaults.js?v=202612032207"></script>
+<script src="hub-tracker.js?v=202612032207"></script>
+<script src="hub-rotation.js?v=202612032207"></script>
+<script src="hub-attendance.js?v=202612032207"></script>
+<script src="hub-store.js?v=202612032207"></script>
+<script src="hub-say.js?v=202612032207"></script>
+<script src="hub-sync.js?v=202612032207"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const $ = id => document.getElementById(id);
@@ -700,12 +702,15 @@ const TP_TOTAL = (function(){ const n = parseInt(SETTINGS.tpCount, 10); return (
 function visitCheckHTML(){
   const when = (typeof visitWhen === 'function' && visitWhen()) || '';
   const chosen = (SETTINGS.assessorVisit || []).filter(id => PEOPLE.some(p => p.id === id)).length;
-  const docs = (SETTINGS && SETTINGS.docs) || {}, provided = DOC_LABELS.filter(([k]) => docs[k]).length;
+  /* the assessment timetable is provided when Lite makes the visit timetable from the course timetable (3 Dec 2026) */
+  const docs = Object.assign({}, (SETTINGS && SETTINGS.docs) || {}, visitPlan().length ? { docAssessTimetable: '#visitPlan' } : {}), provided = DOC_LABELS.filter(([k]) => docs[k]).length;
   const reg = rec('connect_volunteers_v1') || {}, vols = (reg.students || reg.list || []).length || Object.keys(reg.byId || {}).length;
   const items = [
     [!!when, when ? 'The visit: ' + when : 'The visit is not on the timetable yet', '23_timetable.html'],
-    [chosen > 0, chosen ? chosen + ' trainee' + (chosen === 1 ? '' : 's') + ' chosen for the visit' : 'No trainees chosen for the visit yet', '6_centre_admin_dashboard.html'],
-    [provided > 0, provided + ' of ' + DOC_LABELS.length + ' course documents provided', '6_centre_admin_dashboard.html'],
+    [chosen > 0, chosen ? chosen + ' trainee' + (chosen === 1 ? '' : 's') + ' chosen for the visit' : 'No trainees chosen for the visit yet', '6_centre_admin_dashboard.html#avPick'],
+    /* what is missing, by name, and Open goes to the first missing box (Ramy, 3 Dec 2026: "It doesn't take me to what's missing") */
+    (function(){ const miss = DOC_LABELS.filter(([k]) => !docs[k]);
+      return [!miss.length, provided + ' of ' + DOC_LABELS.length + ' course documents provided' + (miss.length ? '. Missing: ' + miss.map(([k, l]) => k === 'docActionPlan' ? 'Action plans agreed with Cambridge' : l).join(', ') : ''), '6_centre_admin_dashboard.html' + (miss.length ? '#' + miss[0][0] : '')]; })(),
     [vols > 0, vols ? 'The volunteer register: ' + vols + ' student' + (vols === 1 ? '' : 's') : 'The volunteer register is empty', '25_volunteer_register.html']
   ];
   return `<section class="vcheck" aria-label="Before the visit"><div class="vh"><b>Before the visit</b><span>Only the tutors see this. The assessor's link does not show it.</span></div>
@@ -1212,7 +1217,7 @@ function courseDocuments(){
        6 Oct 2026, finding this link opened to nobody in particular). */
     builtIn.push(`<div class="docrow"><span><b>Candidate agreements</b> <span class="sub">&mdash; written by the center and signed on screen &middot; ${signed.length} of ${PEOPLE.length} signed${names ? ': ' + names : ''}${needsLine}</span></span><a href="29_candidate_agreement.html">Open the agreement</a></div>`);
   }
-  const provided = DOC_LABELS.filter(([k]) => docs[k]).length;
+  const provided = DOC_LABELS.filter(([k]) => docs[k] || (k === 'docAssessTimetable' && visitPlan().length)).length;   /* Lite's visit timetable counts (3 Dec 2026) */
   const rows = DOC_LABELS.filter(([k]) => docs[k] && !(k === 'docAssessTimetable' && hasVisitTimetable)).map(([k,label]) =>
     `<div class="docrow"><span>${label}</span><a href="${esc(docs[k])}" target="_blank" rel="noopener noreferrer">Open</a></div>`);
   return `<h2 class="sect">Course documents <small>Handbook 14.1 &middot; ${builtIn.length} kept in Lite${DOC_LABELS.length ? ', ' + provided + ' of ' + DOC_LABELS.length + ' provided by the center' : ''}</small></h2>
