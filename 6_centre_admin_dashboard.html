@@ -17,7 +17,7 @@
 <title>Connect Lite — Course admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612031950">
+<link rel="stylesheet" href="hub-tokens.css?v=202612032025">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand);
@@ -724,7 +724,7 @@
   @media (max-width:560px){ .readylist li{grid-template-columns:1fr auto;} .readylist .rk{grid-column:1 / -1;} }
   .datewarn{color:var(--brick); font-weight:600;} .datewarn a{color:var(--brick);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612031950">
+<link rel="stylesheet" href="hub-house.css?v=202612032025">
 </head>
 <body>
 <div class="board">
@@ -1358,20 +1358,20 @@
 
 </div>
 
-<script src="assignment-defaults.js?v=202612031950"></script>
-<script src="hub-store.js?v=202612031950"></script>
-<script src="hub-xlsx.js?v=202612031950"></script>
-<script src="hub-say.js?v=202612031950"></script>
-<script src="agreement-defaults.js?v=202612031950"></script>
-<script src="observation-defaults.js?v=202612031950"></script>
-<script src="hub-shared.js?v=202612031950"></script>
+<script src="assignment-defaults.js?v=202612032025"></script>
+<script src="hub-store.js?v=202612032025"></script>
+<script src="hub-xlsx.js?v=202612032025"></script>
+<script src="hub-say.js?v=202612032025"></script>
+<script src="agreement-defaults.js?v=202612032025"></script>
+<script src="observation-defaults.js?v=202612032025"></script>
+<script src="hub-shared.js?v=202612032025"></script>
 <script src="hub-notes.js?v=202611101919"></script>
-<script src="hub-rotation.js?v=202612031950"></script>
-<script src="hub-due.js?v=202612031950"></script>
-<script src="hub-sync.js?v=202612031950"></script>
-<script src="hub-notebook.js?v=202612031950"></script>
-<script src="hub-hand.js?v=202612031950"></script>
-<script src="hub-ink.js?v=202612031950"></script>
+<script src="hub-rotation.js?v=202612032025"></script>
+<script src="hub-due.js?v=202612032025"></script>
+<script src="hub-sync.js?v=202612032025"></script>
+<script src="hub-notebook.js?v=202612032025"></script>
+<script src="hub-hand.js?v=202612032025"></script>
+<script src="hub-ink.js?v=202612032025"></script>
 <script>window.INPUTLIB_ONLY = true;</script>
 <script src="input-sessions/library.js?v=202610281502"></script>
 <script type="text/x-hub-app">
@@ -1415,7 +1415,7 @@ function esc(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&
     }
   }
   async function type(){
-    const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612031950'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
+    const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612032025'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
     if (!sheet) return;
     const given = await sheet.ask({ who: 'admin' }); if (!given) return;
     S.adminEnter(given);
@@ -1880,7 +1880,7 @@ try {
     if(cs.volunteerContact){ document.getElementById('volContactName').value = cs.volunteerContact.name || ''; document.getElementById('volContactEmail').value = cs.volunteerContact.email || ''; }
     if(Array.isArray(cs.tutorContacts)) CONTACTS = cs.tutorContacts.filter(c => c && (c.name || c.email)).map(c => ({ name: c.name || '', email: c.email || '', group: c.group || '', role: c.role || '', room: c.room || '' }));
     if(cs.classes && typeof cs.classes === 'object') CLASSES = JSON.parse(JSON.stringify(cs.classes));
-    if(Array.isArray(cs.onlineRooms)) ROOMS = cs.onlineRooms.filter(r => r && (r.label || r.url)).map(r => ({ label: r.label || '', url: r.url || '', group: r.group || '', level: r.level || '', assessor: !!r.assessor }));
+    if(Array.isArray(cs.onlineRooms)) ROOMS = cs.onlineRooms.filter(r => r && (r.label || r.url)).map(r => ({ label: r.label || '', url: r.url || '', group: r.group || '', level: r.level || '', assessor: !!r.assessor, assessorOnly: !!r.assessorOnly }));
   }
 } catch(e) { console.error('Course admin: the settings did not all load — ' + (e && e.message || e)); }
 renderCandLinks();
@@ -2376,7 +2376,7 @@ function renderRooms(){
   const have = ROOMS.map(r => r.label);
   const perGroup = ['Teaching practice', 'Tutorials'];
   const rows = ROOMS.concat(SUG.filter(([label, url, group]) => !haveG.includes(label + '|' + group) && !(!perGroup.includes(label) && have.includes(label))).map(([label, url, group]) => ({ label, url, group })));
-  const whoSel = (r, i) => `<div class="house-sel"><select class="or-group" data-i="${i}" title="Whose room"><option value="">The whole course</option>${[...new Set(['1', '2', '3', '4'].concat(groups))].sort().map(g => `<option value="${esc(g)}"${r.group === g ? ' selected' : ''}>Group ${esc(g)}</option>`).join('')}</select></div>`;
+  const whoSel = (r, i) => `<div class="house-sel"><select class="or-group" data-i="${i}" title="Whose room"><option value="">The whole course</option><option value="@assessor"${r.assessorOnly ? ' selected' : ''}>Only the assessor</option>${[...new Set(['1', '2', '3', '4'].concat(groups))].sort().map(g => `<option value="${esc(g)}"${!r.assessorOnly && r.group === g ? ' selected' : ''}>Group ${esc(g)}</option>`).join('')}</select></div>`;
   /* One line each: the room, whose it is, the level, the link, the assessor's tick. */
   document.getElementById('onlineRooms').innerHTML = rows.map((r, i) =>
     `<div class="wide ilrow">
@@ -2390,8 +2390,11 @@ function renderRooms(){
 }
 function readRooms(){
   const labels = [...document.querySelectorAll('.or-label')], urls = [...document.querySelectorAll('.or-url')], grp = [...document.querySelectorAll('.or-group')], asr = [...document.querySelectorAll('.or-assessor')], lvl = [...document.querySelectorAll('.or-level')];
-  const all = labels.map((el, i) => ({ label: el.value.trim(), url: (urls[i] ? urls[i].value : '').trim(), group: (grp[i] ? grp[i].value : '').trim(), level: (lvl[i] ? lvl[i].value : '').trim(), assessor: !!(asr[i] && asr[i].checked) }));
-  ROOMS = all; return all.filter(r => r.url).map(r => { const o = { label: r.label, url: r.url }; if (r.group) o.group = r.group; if (r.level) o.level = r.level; if (r.assessor) o.assessor = true; return o; });
+  /* "Only the assessor" (3 Dec 2026): the room is the assessor's, so it is ticked for them and has no group; the store
+     never hands it to a trainee or a volunteer */
+  const all = labels.map((el, i) => { const g = (grp[i] ? grp[i].value : '').trim(), only = g === '@assessor';
+    return { label: el.value.trim(), url: (urls[i] ? urls[i].value : '').trim(), group: only ? '' : g, level: (lvl[i] ? lvl[i].value : '').trim(), assessor: only || !!(asr[i] && asr[i].checked), assessorOnly: only }; });
+  ROOMS = all; return all.filter(r => r.url).map(r => { const o = { label: r.label, url: r.url }; if (r.group) o.group = r.group; if (r.level) o.level = r.level; if (r.assessor) o.assessor = true; if (r.assessorOnly) o.assessorOnly = true; return o; });
 }
 document.getElementById('addOnlineRoom').addEventListener('click', () => { readRooms(); ROOMS.push({ label:'', url:'', group:'', level:'', assessor:false }); renderRooms(); });
 /* the assessor's rooms, said under the visit, and a way back to the list */
@@ -2411,6 +2414,11 @@ document.getElementById('avRoomsGo').addEventListener('click', () => {
   window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
   box.classList.add('flash'); setTimeout(() => box.classList.remove('flash'), 1800);
   const first = box.querySelector('.or-assessor'); if (first) setTimeout(() => first.focus({ preventScroll: true }), 600);
+});
+/* Only the assessor turns the Assessor switch on with it (3 Dec 2026) */
+document.getElementById('onlineRooms').addEventListener('change', e => {
+  const g = e.target.closest('.or-group'); if (!g || g.value !== '@assessor') return;
+  const sw = document.querySelector('.or-assessor[data-i="' + g.dataset.i + '"]'); if (sw) sw.checked = true;
 });
 document.getElementById('onlineRooms').addEventListener('change', paintAvRooms);
 document.getElementById('onlineRooms').addEventListener('input', paintAvRooms);
@@ -3140,7 +3148,7 @@ async function renderStoreRoster(next){
   const admBtn = document.getElementById('storeAdminPin');
   if (admBtn) admBtn.addEventListener('click', async () => {
     try {
-      const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612031950'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
+      const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612032025'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
       if (!sheet) return;
       const pin = await sheet.ask({ who: 'admin', choose: true, change: !!PINS.admin }); if (!pin) return;
       await S.setAdminPin(pin); PINS = await S.pins().catch(() => PINS); renderStoreRoster();

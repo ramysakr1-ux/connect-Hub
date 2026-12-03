@@ -381,7 +381,7 @@ function sendVolunteerReminders() {
       var first = !done[nx.day] && hours > 2;
       var second = !(done[nx.day + ':today'] || false) && hours <= 1.25;
       if (!first && !second) return;
-      var rooms = (set.onlineRooms || []).filter(function (r) { return r && r.url && /teaching/i.test(r.label || ''); });
+      var rooms = (set.onlineRooms || []).filter(function (r) { return r && r.url && !r.assessorOnly && /teaching/i.test(r.label || ''); });
       var what = (nx.tp ? 'Teaching practice' : (nx.label || 'Class')) + (rooms.length === 1 && rooms[0].level ? ' (' + rooms[0].level + ')' : '');
       var when = Utilities.formatDate(start, tz, 'EEEE d MMMM, HH:mm');
       var time = Utilities.formatDate(start, tz, 'HH:mm');
@@ -1867,7 +1867,7 @@ case 'inbox': {
                               access: vPaused ? 'paused' : 'open' },
                  course: { settings: { centreName: vset.centreName, courseName: vset.courseName,
                                        start: vset.start, end: vset.end, logo: vset.logo,
-                                       timeZone: vset.timeZone, onlineRooms: vset.onlineRooms || [],
+                                       timeZone: vset.timeZone, onlineRooms: (vset.onlineRooms || []).filter(function (r) { return !(r && r.assessorOnly); }),
                                        /* v81: the course's clock, 12- or 24-hour (Ramy, 10 Oct 2026) */
                                        clock: vset.clock || '',
                                        tutorNames: vset.tutorNames || '',
@@ -5620,6 +5620,10 @@ function settingsFor_(course, s, reader, me) {
   if (reader || !s || typeof s !== 'object') return s;
   var hide = hideTokens_(course.id, me), out = {};
   Object.keys(s).forEach(function (k) { out[k] = s[k]; });
+  /* AN ASSESSOR'S ROOM IS THE ASSESSOR'S (v334, Ramy, 3 Dec 2026: "assessor only"). A room marked for the assessor only
+     (Course admin, Whose room: Only the assessor) is never handed to a trainee or a volunteer: tutors and the assessor
+     read the settings whole, above. */
+  if (Array.isArray(out.onlineRooms)) out.onlineRooms = out.onlineRooms.filter(function (r) { return !(r && r.assessorOnly); });
   delete out.assessorVisit;
   delete out.exportFolder;   /* the center's Drive folder is the tutors' to know (v271) */
   delete out.libraryFolder;  /* the library's folder is the owner's to know (v279) */
