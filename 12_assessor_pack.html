@@ -25,7 +25,7 @@
 <title>Connect Lite — Assessor pack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612032207">
+<link rel="stylesheet" href="hub-tokens.css?v=202612032231">
 <style>
   :root{
     /* the control fill, for the shared confirm modal's Cancel button */
@@ -534,7 +534,7 @@
   .jr-desk{padding-top:8px;}
   .jr-papers .pf-btn, .jr-desk .pf-all .pf-btn{background:none !important; border:0 !important; box-shadow:none !important; padding:0 0 1px !important; border-radius:0 !important; border-bottom:1.5px solid #D9B45A !important; font-size:.84rem; font-weight:700; color:var(--teal);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612032207">
+<link rel="stylesheet" href="hub-house.css?v=202612032231">
 </head>
 <body data-signout="float">
 <div class="board">
@@ -566,17 +566,17 @@
 
 </div>
 
-<script src="observation-defaults.js?v=202612032207"></script>
-<script src="hub-shared.js?v=202612032207"></script>
-<script src="fol-interview.js?v=202612032207"></script>
-<script src="gtky-bank.js?v=202612032207"></script>
-<script src="assignment-defaults.js?v=202612032207"></script>
-<script src="hub-tracker.js?v=202612032207"></script>
-<script src="hub-rotation.js?v=202612032207"></script>
-<script src="hub-attendance.js?v=202612032207"></script>
-<script src="hub-store.js?v=202612032207"></script>
-<script src="hub-say.js?v=202612032207"></script>
-<script src="hub-sync.js?v=202612032207"></script>
+<script src="observation-defaults.js?v=202612032231"></script>
+<script src="hub-shared.js?v=202612032231"></script>
+<script src="fol-interview.js?v=202612032231"></script>
+<script src="gtky-bank.js?v=202612032231"></script>
+<script src="assignment-defaults.js?v=202612032231"></script>
+<script src="hub-tracker.js?v=202612032231"></script>
+<script src="hub-rotation.js?v=202612032231"></script>
+<script src="hub-attendance.js?v=202612032231"></script>
+<script src="hub-store.js?v=202612032231"></script>
+<script src="hub-say.js?v=202612032231"></script>
+<script src="hub-sync.js?v=202612032231"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const $ = id => document.getElementById(id);
@@ -699,18 +699,32 @@ const TP_TOTAL = (function(){ const n = parseInt(SETTINGS.tpCount, 10); return (
 /* THE CENTRE'S CHECK BEFORE THE VISIT (30 Oct 2026, the specification's R40): a short list the tutors see on the pack, never
    the assessor. Read from what the course holds: the visit's day, the trainees chosen for it, the documents provided on
    Course admin, and the volunteer register. Advice, not a compliance mark. */
+/* WHERE EACH COURSE DOCUMENT STANDS (3 Dec 2026, Ramy: the agreements are "not missing"; "there should be an option to say
+   there is no action plan"; withdrawal letters are "not true if no one withdrew"; the map "does not apply to an online
+   assessment"). ok: provided, or made in Lite (the agreement written on Course admin, the visit timetable from the course
+   timetable). na: does not apply (no trainee has withdrawn; ticked Not needed on Course admin). missing: the rest. */
+function docState(){
+  const docs = (SETTINGS && SETTINGS.docs) || {}, na = SETTINGS.docsNotNeeded || {}, agr = SETTINGS.agreement || {};
+  const gone = Object.values(roster.trainees || {}).some(t => t && (t.withdrawn || (t.tracker && t.tracker.withdrawn)));
+  return DOC_LABELS.map(([k, l]) => {
+    const has = !!String(docs[k] || '').trim()
+      || (k === 'docAssessTimetable' && visitPlan().length > 0)
+      || (k === 'docAgreement' && (Object.keys(agr).some(x => String(agr[x] || '').trim()) || PEOPLE.some(p => p.agreement && p.agreement.at)));
+    const off = !has && ((k === 'docWithdrawals' && !gone) || ((k === 'docActionPlan' || k === 'docMap') && na[k]));
+    return { k, l, state: has ? 'ok' : off ? 'na' : 'missing' };
+  });
+}
 function visitCheckHTML(){
   const when = (typeof visitWhen === 'function' && visitWhen()) || '';
   const chosen = (SETTINGS.assessorVisit || []).filter(id => PEOPLE.some(p => p.id === id)).length;
-  /* the assessment timetable is provided when Lite makes the visit timetable from the course timetable (3 Dec 2026) */
-  const docs = Object.assign({}, (SETTINGS && SETTINGS.docs) || {}, visitPlan().length ? { docAssessTimetable: '#visitPlan' } : {}), provided = DOC_LABELS.filter(([k]) => docs[k]).length;
+  const ds = docState(), need = ds.filter(x => x.state !== 'na'), provided = need.filter(x => x.state === 'ok').length;
   const reg = rec('connect_volunteers_v1') || {}, vols = (reg.students || reg.list || []).length || Object.keys(reg.byId || {}).length;
   const items = [
     [!!when, when ? 'The visit: ' + when : 'The visit is not on the timetable yet', '23_timetable.html'],
     [chosen > 0, chosen ? chosen + ' trainee' + (chosen === 1 ? '' : 's') + ' chosen for the visit' : 'No trainees chosen for the visit yet', '6_centre_admin_dashboard.html#avPick'],
     /* what is missing, by name, and Open goes to the first missing box (Ramy, 3 Dec 2026: "It doesn't take me to what's missing") */
-    (function(){ const miss = DOC_LABELS.filter(([k]) => !docs[k]);
-      return [!miss.length, provided + ' of ' + DOC_LABELS.length + ' course documents provided' + (miss.length ? '. Missing: ' + miss.map(([k, l]) => k === 'docActionPlan' ? 'Action plans agreed with Cambridge' : l).join(', ') : ''), '6_centre_admin_dashboard.html' + (miss.length ? '#' + miss[0][0] : '')]; })(),
+    (function(){ const miss = need.filter(x => x.state === 'missing');
+      return [!miss.length, provided + ' of ' + need.length + ' course documents provided' + (miss.length ? '. Missing: ' + miss.map(x => x.k === 'docActionPlan' ? 'Action plans agreed with Cambridge' : x.l).join(', ') : ''), '6_centre_admin_dashboard.html' + (miss.length ? '#' + miss[0].k : '')]; })(),
     [vols > 0, vols ? 'The volunteer register: ' + vols + ' student' + (vols === 1 ? '' : 's') : 'The volunteer register is empty', '25_volunteer_register.html']
   ];
   return `<section class="vcheck" aria-label="Before the visit"><div class="vh"><b>Before the visit</b><span>Only the tutors see this. The assessor's link does not show it.</span></div>
@@ -1217,10 +1231,10 @@ function courseDocuments(){
        6 Oct 2026, finding this link opened to nobody in particular). */
     builtIn.push(`<div class="docrow"><span><b>Candidate agreements</b> <span class="sub">&mdash; written by the center and signed on screen &middot; ${signed.length} of ${PEOPLE.length} signed${names ? ': ' + names : ''}${needsLine}</span></span><a href="29_candidate_agreement.html">Open the agreement</a></div>`);
   }
-  const provided = DOC_LABELS.filter(([k]) => docs[k] || (k === 'docAssessTimetable' && visitPlan().length)).length;   /* Lite's visit timetable counts (3 Dec 2026) */
+  const DS = docState(), provided = DS.filter(x => x.state === 'ok').length, needN = DS.filter(x => x.state !== 'na').length;   /* the same count as Before the visit (3 Dec 2026) */
   const rows = DOC_LABELS.filter(([k]) => docs[k] && !(k === 'docAssessTimetable' && hasVisitTimetable)).map(([k,label]) =>
     `<div class="docrow"><span>${label}</span><a href="${esc(docs[k])}" target="_blank" rel="noopener noreferrer">Open</a></div>`);
-  return `<h2 class="sect">Course documents <small>Handbook 14.1 &middot; ${builtIn.length} kept in Lite${DOC_LABELS.length ? ', ' + provided + ' of ' + DOC_LABELS.length + ' provided by the center' : ''}</small></h2>
+  return `<h2 class="sect">Course documents <small>Handbook 14.1 &middot; ${builtIn.length} kept in Lite${needN ? ', ' + provided + ' of ' + needN + ' in place' : ''}</small></h2>
     <div class="panel">${builtIn.join('')}${rows.join('')}</div>`;
 }
 
