@@ -1970,6 +1970,16 @@ case 'inbox': {
         if (k2 === 'celta5' || k2 === 'celta5t') { putCelta5_(course.id, me.token, k2, req.data); return { saved: true }; }
         /* v304: a give-back (or any tutor's copy) keeps the first turn-in time of the TP (keepFirst_) */
         if (k2 === 'plan' || k2 === 'selfeval') { try { keepFirst_(k2, readMany_(course.id, me.token, [k2])[k2], req.data); } catch (kfErr) {} }
+        /* v332: what a trainee added to a filed TP (tpAdd, below) is theirs and the store's: a tutor's copy of the history
+           never takes it away, whatever that copy holds. Read and written under one lock, so an addition made in between
+           is kept. */
+        if (k2 === 'tpHistory') {
+          var thLock = LockService.getScriptLock(), thHad = LOCK_DEPTH_ > 0 || thLock.hasLock();
+          if (!thHad) thLock.waitLock(20000);
+          try { write_(course.id, me.token, k2, keepAdded_(readHistory_(course.id, me.token), req.data)); }
+          finally { if (!thHad) thLock.releaseLock(); }
+          return { saved: true };
+        }
         write_(course.id, me.token, k2, req.data);
         return { saved: true };
       }
@@ -2012,6 +2022,16 @@ case 'inbox': {
        7.6: names on the Appian entry form "should be entered exactly as the candidate wishes them to appear when
        certificates are issued". The trainee confirms or corrects the name the center gave, once; it becomes their one name
        everywhere (roster, CELTA 5, the pack, the grades), and it locks: after that only a tutor's rename changes it. */
+    /* ADDING TO A FILED TP, WHEN THE TUTOR ALLOWS IT (v332, 3 Dec 2026; Ramy: "i want them to be able to add something
+       but only if the trainer allows it"). A trainee who forgot to attach the material asked to add the link after the
+       TP had gone back. A tutor turns adding on for one filed TP (history[n].addOpen, written with the tutor's copy of
+       the history); while it is on, the trainee adds links to that TP (history[n].added) and can take their own away.
+       The store refuses both when the tutor has not turned it on, or has turned it off again. What was added stays on
+       the record after adding is turned off, and a tutor's copy of the history never removes it (keepAdded_). */
+    case 'tpAdd': {
+      if (!me || tutor || reader || owner || me.template) throw new Error('A trainee adds to their own TP');
+      return tpAdd_(course.id, me.token, req);
+    }
     case 'confirmName': {
       if (!me) throw new Error('No token');
       if (reader || owner || tutor) throw new Error('A trainee confirms their own name');
@@ -5993,6 +6013,45 @@ function readMany_(courseId, token, kinds) {
 }
 /* this trainee's filed TPs, from the key columns and her own history cells only (read_ pulls every row and cell of every
    course: two of those under the lock made a move-on hold it for seconds, review 24 Nov 2026). Read once a save (ctx). */
+/* tpAdd_ (v332): one link added to, or taken off, a filed TP by its trainee, only while the tutor has adding on */
+function tpAdd_(courseId, token, req) {
+  var taN = parseInt(req.tp, 10);
+  if (!(taN >= 1 && taN <= 12)) throw new Error('Which TP?');
+  var taLock = LockService.getScriptLock(), taHad = LOCK_DEPTH_ > 0 || taLock.hasLock();
+  if (!taHad) taLock.waitLock(20000);
+  try {
+    var taH = readHistory_(courseId, token), taRec = taH[taN] || taH[String(taN)];
+    if (!taRec) throw new Error('That TP is not filed yet.');
+    if (!taRec.addOpen) throw new Error('Your tutor has not opened this TP for adding. Ask your tutor first.');
+    var taList = Array.isArray(taRec.added) ? taRec.added.slice() : [];
+    if (req.remove) {
+      var taBefore = taList.length;
+      taList = taList.filter(function (x) { return String(x.id) !== String(req.remove); });
+      if (taList.length === taBefore) throw new Error('That link is not on this TP.');
+    } else {
+      var taUrl = String(req.url == null ? '' : req.url).trim();
+      if (!/^https:\/\/\S+$/i.test(taUrl) || taUrl.length > 1000) throw new Error('Paste a link that starts with https://');
+      if (taList.length >= 10) throw new Error('A TP holds ten added links. Remove one to add another.');
+      taList.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), url: taUrl, at: new Date().toISOString() });
+    }
+    taRec.added = taList;
+    var taOne = {}; taOne[taN] = taRec; writeHistory_(courseId, token, taOne);
+    return { tp: taN, added: taList };
+  } finally { if (!taHad) taLock.releaseLock(); }
+}
+/* keepAdded_ (v332): a tutor's copy of the history laid over the store's, keeping what the trainee added to each TP
+   (history[n].added, written only by tpAdd). The tutor's copy decides everything else, addOpen included. */
+function keepAdded_(stored, incoming) {
+  if (!incoming || typeof incoming !== 'object' || !stored) return incoming;
+  var out = {};
+  Object.keys(incoming).forEach(function (k) {
+    var r = incoming[k], s = stored[k];
+    if (r && typeof r === 'object' && s && Array.isArray(s.added)) { r = Object.assign({}, r); r.added = s.added; }
+    else if (r && typeof r === 'object' && r.added && !(s && s.added)) { r = Object.assign({}, r); delete r.added; }
+    out[k] = r;
+  });
+  return out;
+}
 function readHistory_(courseId, token, ctx) {
   if (ctx && ctx.h !== undefined) return ctx.h;
   var sh = sheet_(SHEET_RECORDS), last = sh.getLastRow(), rows = [];

@@ -13,7 +13,7 @@
 <title>Feedback returned</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612031013">
+<link rel="stylesheet" href="hub-tokens.css?v=202612031541">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand);
@@ -185,8 +185,23 @@
   @keyframes wordmark-spin{0%,11.11%{transform:rotateY(0deg);}100%{transform:rotateY(360deg);}}
   .wordmark-spin{animation:wordmark-spin 90s linear infinite; transform-origin:50% 50%; transform-style:preserve-3d;}
   @media(prefers-reduced-motion:reduce){ .wordmark-spin{animation:none;} }
+  /* adding to a filed TP, when the tutor allows it (3 Dec 2026) */
+  .tp-add{margin:0 0 16px; padding:14px 16px; border:1px solid var(--sand-line); border-top:3px solid var(--teal); border-radius:8px; background:var(--paper);}
+  .tp-add h3{margin:0 0 6px; font-size:1rem; color:var(--teal);}
+  .tp-add p{margin:0 0 8px; font-size:.9rem; line-height:1.5;}
+  .tp-add ul{margin:0 0 8px; padding-left:18px;} .tp-add li{margin:0 0 6px; font-size:.9rem; overflow-wrap:anywhere;}
+  .tp-add .ta-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .tp-add input{flex:1 1 220px; min-width:0; min-height:40px; box-sizing:border-box; font:inherit; padding:0 12px; border:1.5px solid var(--sand-line); border-radius:8px; background:var(--field, #fff); color:var(--ink);}
+  .tp-add button{font:inherit; font-weight:700; min-height:40px; padding:0 18px; border-radius:999px; border:1.5px solid var(--teal); background:var(--teal); color:#fff; cursor:pointer;}
+  .tp-add button.quiet{background:transparent; color:var(--teal);}
+  .tp-add button.ta-x{min-height:32px; padding:0 12px; font-size:.82rem; margin-left:8px;}
+  .tp-add .ta-said{font-size:.86rem; color:var(--grey);}
+  .tp-add .ta-said.bad{color:var(--brick);}
+  .tp-add li a{color:var(--teal); font-weight:600;}
+  .tp-add ol.ta-steps{margin:0 0 10px; padding-left:22px; font-size:.9rem; line-height:1.5;}
+  @media print{ .tp-add .ta-row, .tp-add button{display:none !important;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612031013">
+<link rel="stylesheet" href="hub-house.css?v=202612031541">
 </head>
 <body>
 <div class="board">
@@ -202,11 +217,11 @@
   </div>
   <div id="content"></div>
 </div>
-<script src="hub-shared.js?v=202612031013"></script>
-<script src="hub-store.js?v=202612031013"></script>
-<script src="hub-say.js?v=202612031013"></script>
-<script src="hub-sync.js?v=202612031013"></script>
-<script src="hub-notebook.js?v=202612031013"></script>
+<script src="hub-shared.js?v=202612031541"></script>
+<script src="hub-store.js?v=202612031541"></script>
+<script src="hub-say.js?v=202612031541"></script>
+<script src="hub-sync.js?v=202612031541"></script>
+<script src="hub-notebook.js?v=202612031541"></script>
 <script type="text/x-hub-app">
 function rec(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
 
@@ -338,6 +353,75 @@ function v2Grade(g){
 }
 
 
+/* ADDING TO A FILED TP, WHEN THE TUTOR ALLOWS IT (Ramy, 3 Dec 2026: "i want them to be able to add something but only if
+   the trainer allows it"). A trainee who forgot to attach their material can add the link to a TP that has gone back,
+   once a tutor turns adding on for that TP. The tutor's switch is history[n].addOpen, saved with the tutor's copy of the
+   history; the links are history[n].added, which only the store writes (op tpAdd), and only while adding is on. Everyone
+   who reads the TP sees what was added and when. Shown above the document, not inside it: the returned document stays as
+   it was returned. */
+function tpAddHist(n){
+  if (!n) return null;
+  if (OWN) { const h = rec('chub:tpHistory') || {}; return h[n] || h[String(n)] || null; }
+  const h = (VIEWED && VIEWED.tp && VIEWED.tp.history) || {}; return h[n] || h[String(n)] || null;
+}
+function tpAddEsc(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function tpAddWhen(x){ const d = new Date(x); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+function tpAddDraw(slot, n){
+  if (!slot || !n) return;
+  const h = tpAddHist(n); if (!h) { slot.innerHTML = ''; return; }
+  const added = Array.isArray(h.added) ? h.added : [], open = !!h.addOpen;
+  const isTutor = !!VIEW_ID && window.HubMode === 'tutor' && !IN_PACK;
+  const canAdd = OWN && open && window.HubStore && HubStore.call && HubStore.isTrainee && HubStore.isTrainee();
+  if (!added.length && !open && !isTutor) { slot.innerHTML = ''; return; }
+  const items = added.map(x => '<li><a href="' + tpAddEsc(x.url) + '" target="_blank" rel="noopener">' + tpAddEsc(x.url) + '</a> <span class="ta-said">added ' + tpAddEsc(tpAddWhen(x.at)) + '</span>'
+    + (canAdd ? '<button type="button" class="quiet ta-x" data-rm="' + tpAddEsc(x.id) + '">Remove</button>' : '') + '</li>').join('');
+  let body = '<h3>Added after the TP</h3>';
+  if (isTutor) {
+    body += open
+      ? '<p>Adding is on. ' + tpAddEsc((VIEWED && VIEWED.name) || 'The trainee') + ' can add links to this TP until you turn it off.</p>'
+      : '<p>Adding is off. Turn it on to let ' + tpAddEsc((VIEWED && VIEWED.name) || 'the trainee') + ' add a link to this TP, for example the material they forgot to attach.</p>';
+    body += (items ? '<ul>' + items + '</ul>' : (open ? '<p class="ta-said">Nothing added yet.</p>' : ''));
+    body += '<div class="ta-row"><button type="button" class="' + (open ? 'quiet' : '') + '" data-toggle>' + (open ? 'Turn adding off' : 'Let them add to this TP') + '</button><span class="ta-said" aria-live="polite"></span></div>';
+  } else {
+    if (canAdd) body += '<p>Your tutor has opened this TP for adding.</p><ol class="ta-steps"><li>Paste the link in the box.</li><li>Press Add the link.</li></ol>';
+    body += items ? '<ul>' + items + '</ul>' : '';
+    if (canAdd) body += '<div class="ta-row"><input type="url" placeholder="https://drive.google.com/..." aria-label="Link to add"><button type="button" data-add>Add the link</button></div><p class="ta-said" aria-live="polite"></p>';
+  }
+  slot.innerHTML = '<div class="tp-add">' + body + '</div>';
+  const said = slot.querySelector('.ta-said[aria-live]');
+  const say = (t, bad) => { if (said) { said.textContent = t; said.classList.toggle('bad', !!bad); } };
+  const tg = slot.querySelector('[data-toggle]');
+  if (tg) tg.addEventListener('click', function(){
+    try {
+      const ro = JSON.parse(localStorage.getItem('connect_roster_v1') || 'null'), tr = ro && ro.trainees && ro.trainees[VIEW_ID];
+      const hr = tr && tr.tp && tr.tp.history && (tr.tp.history[n] || tr.tp.history[String(n)]); if (!hr) throw new Error('no record');
+      let who = ''; try { who = (localStorage.getItem('chub:tutorName') || '').trim(); } catch (e) {}
+      if (hr.addOpen) delete hr.addOpen; else hr.addOpen = { at: new Date().toISOString(), by: who };
+      localStorage.setItem('connect_roster_v1', JSON.stringify(ro));
+      if (VIEWED && VIEWED.tp && VIEWED.tp.history) VIEWED.tp.history[n] = hr;
+      tpAddDraw(slot, n);
+      const s2 = slot.querySelector('.ta-said[aria-live]'); if (s2) s2.textContent = hr.addOpen ? 'Adding is on. Tell them it is open.' : 'Adding is off.';
+    } catch (e) { say('That did not save. Reload the page and try again.', true); }
+  });
+  const send = async (q, okText) => {
+    say('Saving…');
+    try {
+      const r = await HubStore.call(Object.assign({ op: 'tpAdd', token: HubStore.token(), tp: n }, q));
+      if (!r || !Array.isArray(r.added)) throw new Error((r && r.error) || 'no answer');
+      try { const all = rec('chub:tpHistory') || {}; const k = all[n] ? n : String(n); if (all[k]) { all[k].added = r.added; localStorage.setItem('chub:tpHistory', JSON.stringify(all)); } } catch (e) {}
+      tpAddDraw(slot, n); const s2 = slot.querySelector('.ta-said[aria-live]'); if (s2) s2.textContent = okText;
+    } catch (e) { say(String((e && e.message) || e).replace(/^Error:\s*/, '') || 'That did not save. Try again.', true); }
+  };
+  const addBtn = slot.querySelector('[data-add]');
+  if (addBtn) {
+    const inp = slot.querySelector('input');
+    const go = () => { const u = inp.value.trim(); if (!/^https:\/\/\S+$/i.test(u)) { say('Paste a link that starts with https://', true); return; } send({ url: u }, 'Added. Your tutor can open it now.'); };
+    addBtn.addEventListener('click', go);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  }
+  slot.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => send({ remove: b.dataset.rm }, 'Removed.')));
+}
+
 function addDoc(html, heading, rec){
   const doc=document.createElement('div');
   doc.className='doc';
@@ -369,7 +453,8 @@ function addDoc(html, heading, rec){
   const fbOpen = canNote && rec.docHTML ? '<div class="reopen-past" style="margin:0 0 14px;"><a href="3_tutor_feedback.html?trainee=' + encodeURIComponent(VIEW_ID) + '&tp=' + tpNo + '"' + (IN_PACK ? ' target="_top"' : '') + ' style="display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;border:1.5px solid var(--teal);color:var(--teal);font-weight:700;text-decoration:none;">Reopen for edits</a></div>' : '';
   const when = x => { const d = new Date(x); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); };
   const edited = rec && rec.firstReturnedAt && rec.returnedAt && rec.returnedAt !== rec.firstReturnedAt ? '<p class="edited-past" style="margin:0 0 12px;font-size:.9rem;color:var(--grey);">Changed on ' + when(rec.returnedAt) + (rec.editedBy ? ' by ' + String(rec.editedBy).replace(/[<>&"]/g, '') : '') + ', after it was first returned on ' + when(rec.firstReturnedAt) + '.</p>' : '';
-  doc.innerHTML=(heading?'<p class="tpmark">'+heading+'</p>':'')+fbOpen+edited+html;
+  doc.innerHTML=(heading?'<p class="tpmark">'+heading+'</p>':'')+fbOpen+edited+'<div class="tp-add-slot"></div>'+html;
+  try { tpAddDraw(doc.querySelector('.tp-add-slot'), tpNo); } catch (e) {}
   const hn = String(heading || '').match(/(\d+)$/); if (hn) { doc.dataset.tp = hn[1]; doc.id = 'tp-' + hn[1]; }
   if (window.hubStackTables) hubStackTables(doc);
   content.appendChild(doc);
