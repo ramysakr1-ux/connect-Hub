@@ -555,9 +555,13 @@
       else if (/^q-/.test(String(n.id))) { var t = roster.filter(function(x){ return same(x.name, n.by); })[0]; if (t) out.push({ id: 'q:' + n.id, peer: { k: 'trainee', to: t.token, name: t.name, label: first(t.name) } }); } });
     return out;
   }
-  function seenRec(){ var r = rd(SEEN); if (!r || typeof r !== 'object' || !r.ids) { r = { ids: {} }; incoming().forEach(function(x){ r.ids[x.id] = 1; }); keepSeen(r); } return r; }
+  /* NOTHING IS COUNTED BEFORE THE MESSAGES ARE HERE (3 Dec 2026). The first time, everything already there counts as read;
+     that was decided before the tutor's notes had come from the store, on an empty list, so every old message then
+     counted as new. Until the messages are in, nothing is counted and the list is not started. */
+  function loaded(){ return MODE === 'trainee' ? localStorage.getItem('connect_notes_v1') !== null : !!(tutor.cache().at); }
+  function seenRec(){ var r = rd(SEEN); if (!r || typeof r !== 'object' || !r.ids) { if (!loaded()) return { ids: {} }; r = { ids: {} }; incoming().forEach(function(x){ r.ids[x.id] = 1; }); keepSeen(r); } return r; }
   function keepSeen(r){ try { localStorage.setItem(SEEN, JSON.stringify(r)); } catch (e) {} }
-  function unread(){ var r = seenRec(); return incoming().filter(function(x){ return !r.ids[x.id]; }); }
+  function unread(){ if (!loaded()) return []; var r = seenRec(); return incoming().filter(function(x){ return !r.ids[x.id]; }); }
   function seen(p){ var r = seenRec(), k = peerKey(p), ch = false; incoming().forEach(function(x){ if (peerKey(x.peer) === k && !r.ids[x.id]) { r.ids[x.id] = 1; ch = true; } }); if (ch) { keepSeen(r); paintCount(); } }
   function seenAll(){ var r = seenRec(), ch = false; incoming().forEach(function(x){ if (!r.ids[x.id]) { r.ids[x.id] = 1; ch = true; } }); if (ch) { keepSeen(r); paintCount(); } }
   /* "New for you" at the top of the sheet: who wrote, one button each, into that conversation */

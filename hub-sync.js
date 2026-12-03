@@ -708,7 +708,10 @@
     samePres = ours(lastOwner) && ours(identity);
   } catch (e) {}
   if (!DEMO && lastOwner && !sameOwner && (mode === 'trainee' || mode === 'tutor' || mode === 'assessor')) { try {
-    var KEEPN = /^(hub:(t|k|a|v|o|p|kpin|pin|apin|adminSet)$|hub:o:|hub:pending:|hub:unsaved:|chub:nameFor:|chub:passDays$|chub:card|chub:installHintDone$|mk:)/;
+    /* chub:nbSeen (Ramy, 3 Dec 2026: the notebook "keeps just like showing number 2, and then it's the same 2 old messages"):
+       the notebook's list of messages already opened. It held only on this link, so opening the library course or the
+       trainee view cleared it, and C/21's old messages came back as new. It is a list of message ids, no words. */
+    var KEEPN = /^(hub:(t|k|a|v|o|p|kpin|pin|apin|adminSet)$|hub:o:|hub:pending:|hub:unsaved:|chub:nameFor:|chub:nbSeen$|chub:passDays$|chub:card|chub:installHintDone$|mk:)/;
     /* A Connect demo is one presenter's browser playing every part (27 Oct 2026): its switch's own keys (hub:present:*,
        written only by hub-present.js on a presentation course) stay, whoever the last link was. A volunteer's page does
        not hold the course settings, so the course itself cannot be asked. */
