@@ -13,7 +13,7 @@
 <title>Feedback returned</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612031541">
+<link rel="stylesheet" href="hub-tokens.css?v=202612031558">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand);
@@ -190,7 +190,9 @@
   .tp-add h3{margin:0 0 6px; font-size:1rem; color:var(--teal);}
   .tp-add p{margin:0 0 8px; font-size:.9rem; line-height:1.5;}
   .tp-add ul{margin:0 0 8px; padding-left:18px;} .tp-add li{margin:0 0 6px; font-size:.9rem; overflow-wrap:anywhere;}
-  .tp-add .ta-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .tp-add-off{margin:0 0 14px;} .tp-add-off button{font:inherit; font-weight:700; min-height:40px; padding:0 18px; border-radius:999px; border:1.5px solid var(--teal); background:transparent; color:var(--teal); cursor:pointer;} .tp-add-off .ta-said{font-size:.86rem; color:var(--grey);}
+  @media print{ .tp-add-off{display:none !important;} }
+  .tp-add .ta-row, .tp-add-off.ta-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
   .tp-add input{flex:1 1 220px; min-width:0; min-height:40px; box-sizing:border-box; font:inherit; padding:0 12px; border:1.5px solid var(--sand-line); border-radius:8px; background:var(--field, #fff); color:var(--ink);}
   .tp-add button{font:inherit; font-weight:700; min-height:40px; padding:0 18px; border-radius:999px; border:1.5px solid var(--teal); background:var(--teal); color:#fff; cursor:pointer;}
   .tp-add button.quiet{background:transparent; color:var(--teal);}
@@ -201,7 +203,7 @@
   .tp-add ol.ta-steps{margin:0 0 10px; padding-left:22px; font-size:.9rem; line-height:1.5;}
   @media print{ .tp-add .ta-row, .tp-add button{display:none !important;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612031541">
+<link rel="stylesheet" href="hub-house.css?v=202612031558">
 </head>
 <body>
 <div class="board">
@@ -217,11 +219,11 @@
   </div>
   <div id="content"></div>
 </div>
-<script src="hub-shared.js?v=202612031541"></script>
-<script src="hub-store.js?v=202612031541"></script>
-<script src="hub-say.js?v=202612031541"></script>
-<script src="hub-sync.js?v=202612031541"></script>
-<script src="hub-notebook.js?v=202612031541"></script>
+<script src="hub-shared.js?v=202612031558"></script>
+<script src="hub-store.js?v=202612031558"></script>
+<script src="hub-say.js?v=202612031558"></script>
+<script src="hub-sync.js?v=202612031558"></script>
+<script src="hub-notebook.js?v=202612031558"></script>
 <script type="text/x-hub-app">
 function rec(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
 
@@ -376,18 +378,20 @@ function tpAddDraw(slot, n){
   const items = added.map(x => '<li><a href="' + tpAddEsc(x.url) + '" target="_blank" rel="noopener">' + tpAddEsc(x.url) + '</a> <span class="ta-said">added ' + tpAddEsc(tpAddWhen(x.at)) + '</span>'
     + (canAdd ? '<button type="button" class="quiet ta-x" data-rm="' + tpAddEsc(x.id) + '">Remove</button>' : '') + '</li>').join('');
   let body = '<h3>Added after the TP</h3>';
-  if (isTutor) {
-    body += open
-      ? '<p>Adding is on. ' + tpAddEsc((VIEWED && VIEWED.name) || 'The trainee') + ' can add links to this TP until you turn it off.</p>'
-      : '<p>Adding is off. Turn it on to let ' + tpAddEsc((VIEWED && VIEWED.name) || 'the trainee') + ' add a link to this TP, for example the material they forgot to attach.</p>';
-    body += (items ? '<ul>' + items + '</ul>' : (open ? '<p class="ta-said">Nothing added yet.</p>' : ''));
+  /* SMALL WHEN OFF (Ramy, 3 Dec 2026: "shrink it when off"). A tutor sees the card on every returned TP; while adding is
+     off and nothing was added, it is the button alone. */
+  if (isTutor && !open && !added.length) {
+    slot.innerHTML = '<div class="tp-add-off ta-row"><button type="button" class="quiet" data-toggle>Let them add to this TP</button><span class="ta-said" aria-live="polite"></span></div>';
+  } else if (isTutor) {
+    body += open ? '<p>Adding is on.</p>' : '<p>Adding is off.</p>';
+    body += items ? '<ul>' + items + '</ul>' : '';
     body += '<div class="ta-row"><button type="button" class="' + (open ? 'quiet' : '') + '" data-toggle>' + (open ? 'Turn adding off' : 'Let them add to this TP') + '</button><span class="ta-said" aria-live="polite"></span></div>';
   } else {
-    if (canAdd) body += '<p>Your tutor has opened this TP for adding.</p><ol class="ta-steps"><li>Paste the link in the box.</li><li>Press Add the link.</li></ol>';
+    if (canAdd) body += '<ol class="ta-steps"><li>Paste the link in the box.</li><li>Press Add the link.</li></ol>';
     body += items ? '<ul>' + items + '</ul>' : '';
     if (canAdd) body += '<div class="ta-row"><input type="url" placeholder="https://drive.google.com/..." aria-label="Link to add"><button type="button" data-add>Add the link</button></div><p class="ta-said" aria-live="polite"></p>';
   }
-  slot.innerHTML = '<div class="tp-add">' + body + '</div>';
+  if (!(isTutor && !open && !added.length)) slot.innerHTML = '<div class="tp-add">' + body + '</div>';
   const said = slot.querySelector('.ta-said[aria-live]');
   const say = (t, bad) => { if (said) { said.textContent = t; said.classList.toggle('bad', !!bad); } };
   const tg = slot.querySelector('[data-toggle]');
@@ -400,26 +404,25 @@ function tpAddDraw(slot, n){
       localStorage.setItem('connect_roster_v1', JSON.stringify(ro));
       if (VIEWED && VIEWED.tp && VIEWED.tp.history) VIEWED.tp.history[n] = hr;
       tpAddDraw(slot, n);
-      const s2 = slot.querySelector('.ta-said[aria-live]'); if (s2) s2.textContent = hr.addOpen ? 'Adding is on. Tell them it is open.' : 'Adding is off.';
+      
     } catch (e) { say('That did not save. Reload the page and try again.', true); }
   });
-  const send = async (q, okText) => {
-    say('Saving…');
+  const send = async (q) => {
     try {
       const r = await HubStore.call(Object.assign({ op: 'tpAdd', token: HubStore.token(), tp: n }, q));
       if (!r || !Array.isArray(r.added)) throw new Error((r && r.error) || 'no answer');
       try { const all = rec('chub:tpHistory') || {}; const k = all[n] ? n : String(n); if (all[k]) { all[k].added = r.added; localStorage.setItem('chub:tpHistory', JSON.stringify(all)); } } catch (e) {}
-      tpAddDraw(slot, n); const s2 = slot.querySelector('.ta-said[aria-live]'); if (s2) s2.textContent = okText;
+      tpAddDraw(slot, n);
     } catch (e) { say(String((e && e.message) || e).replace(/^Error:\s*/, '') || 'That did not save. Try again.', true); }
   };
   const addBtn = slot.querySelector('[data-add]');
   if (addBtn) {
     const inp = slot.querySelector('input');
-    const go = () => { const u = inp.value.trim(); if (!/^https:\/\/\S+$/i.test(u)) { say('Paste a link that starts with https://', true); return; } send({ url: u }, 'Added. Your tutor can open it now.'); };
+    const go = () => { const u = inp.value.trim(); if (!/^https:\/\/\S+$/i.test(u)) { say('Paste a link that starts with https://', true); return; } send({ url: u }); };
     addBtn.addEventListener('click', go);
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
   }
-  slot.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => send({ remove: b.dataset.rm }, 'Removed.')));
+  slot.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => send({ remove: b.dataset.rm })));
 }
 
 function addDoc(html, heading, rec){
