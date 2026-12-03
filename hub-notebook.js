@@ -205,7 +205,14 @@
     + '.nbk-arc.nbk-tuck:hover{transform:translateX(0) !important;opacity:1;}'
     + '.nbk-arc:hover{transform:translateY(-3px);background-color:var(--a-forest-2);box-shadow:0 2px 4px rgba(35,34,32,.1),0 20px 36px -14px rgba(35,34,32,.5) !important;}'
     + '.nbk-arc svg{display:block;}'
-    + '.nbk-arc .nbk-n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--paper);color:var(--a-forest);font:700 11px/20px Karla,sans-serif;text-align:center;padding:0 5px;box-shadow:0 1px 3px rgba(35,34,32,.25);}'
+    /* A NEW MESSAGE IS SEEN (Ramy, 3 Dec 2026: "could that number be a bit clearer? ... As long as it stops ... as long as
+       they click on it"; "Maybe not a flash ... Bigger gold"; "Or a pulse, not a flash. Pulse is good."). The number is a
+       bigger gold "2 new" over the pen. It pulses slowly, a soft gold ring growing and fading, until the notebook is
+       clicked; then it stays, still, until the message is opened. No pulse where the device asks for less motion. */
+    + '.nbk-arc .nbk-n{position:absolute;top:-10px;right:-8px;height:24px;border-radius:12px;background:var(--a-mustard);color:var(--ink);font:800 12px/24px Karla,sans-serif;text-align:center;padding:0 9px;white-space:nowrap;box-shadow:0 0 0 2px var(--paper),0 2px 6px rgba(35,34,32,.3);}'
+    + '.nbk-arc .nbk-n.nbk-pulse{animation:nbkPulse 2.4s ease-out infinite;}'
+    + '@keyframes nbkPulse{0%{box-shadow:0 0 0 2px var(--paper),0 0 0 2px color-mix(in oklab,var(--a-mustard) 70%,transparent),0 2px 6px rgba(35,34,32,.3);}70%,100%{box-shadow:0 0 0 2px var(--paper),0 0 0 12px color-mix(in oklab,var(--a-mustard) 0%,transparent),0 2px 6px rgba(35,34,32,.3);}}'
+    + '@media (prefers-reduced-motion:reduce){.nbk-arc .nbk-n.nbk-pulse{animation:none;}}'
     + '.nbk-back{position:fixed;inset:0;z-index:8900;background:rgba(35,34,32,.28);opacity:0;transition:opacity .2s;}'
     + '.nbk-back.on{opacity:1;}'
     + '.nbk-sheet{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100vw;z-index:8901;background:var(--paper);color:var(--ink);box-shadow:-10px 0 40px -18px rgba(35,34,32,.4);font-family:Karla,Helvetica,sans-serif;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s cubic-bezier(.2,.7,.2,1);}'
@@ -269,7 +276,6 @@
     + '.nbk-sheet.nbk-red .nbk-switch{color:var(--grey);}'
     + '.nbk-new{background:var(--gold-wash);border:1px solid var(--amber-edge);border-radius:12px;padding:10px 12px;margin:0 0 12px;} .nbk-new b{display:block;font-size:.88rem;margin:0 0 6px;}'
     + '.nbk-new button{font:700 .82rem Karla,sans-serif;padding:7px 12px;border-radius:999px;border:1.5px solid var(--sand-line);background:var(--paper);color:var(--ink);cursor:pointer;margin:0 6px 4px 0;}'
-    + '.nbk-arc .nbk-n{background:var(--a-red);color:var(--paper);}'
     + '@media (max-width:560px){.nbk-sheet{top:auto;left:0;width:100%;max-height:88vh;border-radius:16px 16px 0 0;transform:translateY(100%);} .nbk-sheet.on{transform:none;} .nbk-arc{width:48px;height:48px;right:14px;}}'
     + '@media (prefers-reduced-motion:reduce){.nbk-sheet,.nbk-back,.nbk-arc{transition:none;}}'
     + '@media print{.nbk-arc,.nbk-sheet,.nbk-back{display:none !important;}}';
@@ -576,7 +582,9 @@
     Array.prototype.forEach.call(el.querySelectorAll('[data-new]'), function(b){ b.addEventListener('click', function(){ talk(by[order[+b.getAttribute('data-new')]]); }); });
   }
   function countToday(){ return unread().length; }
-  function paintCount(){ if (!arc) return; var n = countToday(); arc.setAttribute('aria-label', n ? 'Notebook: ' + n + (n === 1 ? ' new message' : ' new messages') : 'Write a note in your notebook'); var b = arc.querySelector('.nbk-n'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'nbk-n'; arc.appendChild(b); } b.textContent = n; } else if (b) b.remove(); }
+  /* noticed: the new messages there were when the notebook was last clicked; one that is not makes the number pulse */
+  function notice(){ var u = unread(); if (!u.length) return; var r = seenRec(); r.noticed = r.noticed || {}; u.forEach(function(x){ r.noticed[x.id] = 1; }); keepSeen(r); paintCount(); }
+  function paintCount(){ if (!arc) return; var u = unread(), n = u.length, nt = seenRec().noticed || {}; arc.setAttribute('aria-label', n ? 'Notebook: ' + n + (n === 1 ? ' new message' : ' new messages') : 'Write a note in your notebook'); var b = arc.querySelector('.nbk-n'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'nbk-n'; b.setAttribute('aria-hidden', 'true'); arc.appendChild(b); } b.textContent = n + ' new'; b.classList.toggle('nbk-pulse', u.some(function(x){ return !nt[x.id]; })); } else if (b) b.remove(); }
   /* The arc rides above whatever else is fixed in the bottom-right corner: the dictation bar on the
      writing screens, an action bar, the page's own say-something pill. Measured, not guessed. */
   function place(){
@@ -600,8 +608,8 @@
        wash every button; the arc is its own thing, with a button's role and keys */
     arc = document.createElement('span'); arc.className = 'nbk-arc'; arc.setAttribute('role', 'button'); arc.tabIndex = 0; arc.setAttribute('aria-label', 'Write a note in your notebook'); arc.title = 'Write a note';
     arc.innerHTML = arcSVG(false, 24);
-    arc.addEventListener('click', function(){ open(context()); });
-    arc.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(context()); } });
+    arc.addEventListener('click', function(){ notice(); open(context()); });
+    arc.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); notice(); open(context()); } });
     document.body.appendChild(arc);
     paintCount(); place();
     window.addEventListener('resize', place); window.addEventListener('orientationchange', place);
