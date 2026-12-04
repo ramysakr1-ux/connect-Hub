@@ -188,10 +188,13 @@
      schwa and realia are never marked or "fixed"), counts as common when a misspelling is being worked out, and comes
      first among the spelling choices. Little words inside a term (from, of, the) are not teaching words. */
   var GLOSS = {}, ACR = {};
+  /* four that tutors write in feedback and the glossary does not list (Ramy, 5 Dec 2026: "add Ss, TL, OCFB and WC to
+     the abbreviations"): students, target language, open-class feedback, whole class */
+  ACR.ss = 'Ss'; ACR.tl = 'TL'; ACR.ocfb = 'OCFB'; ACR.wc = 'WC';
   /* ccq, CCQ; icqs, ICQs. Never a word that is ordinary English in small letters. */
   function acronym(w){
     var a = ACR[w]; if (a) return a;
-    if (w.length > 2 && w.charAt(w.length - 1) === 's' && ACR[w.slice(0, -1)]) return ACR[w.slice(0, -1)] + 's';
+    if (w.length > 2 && w.charAt(w.length - 1) === 's' && w !== 'sss' && ACR[w.slice(0, -1)]) return ACR[w.slice(0, -1)] + 's';
     return null;
   }
   var SMALL = {}; ('a an and as at by for from in into is it its of off on or out the to up with see also not no').split(' ').forEach(function(w){ SMALL[w] = 1; });
