@@ -23,7 +23,7 @@
 <title>Connect Lite — Tutor dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612041158">
+<link rel="stylesheet" href="hub-tokens.css?v=202612041343">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand); padding:0 20px 90px;}
@@ -742,6 +742,7 @@
   #dv6Mine{margin:10px 0 10px; padding:14px 18px; background:var(--paper); border-radius:var(--r-card); box-shadow:var(--nb-shadow);}
   #dv6Mine .h{margin:0 0 8px; font-family:'Newsreader',Georgia,serif; font-weight:600; font-size:1.05rem;} #dv6Mine .h a{color:var(--ink); text-decoration:none;} #dv6Mine .h a:hover{color:var(--teal);}
   #dv6Mine ul{list-style:none; margin:0; padding:0; display:grid; gap:6px;}
+  #dv6Mine .none{margin:0; font-size:.9rem;} .dv6-hero #dv6Mine .none{color:oklch(88% 0.03 190);}
   #dv6Mine li{font-size:.9rem; line-height:1.45; padding:6px 10px; border-radius:8px; border-left:4px solid var(--sand-line); background:color-mix(in oklch, var(--sand) 45%, var(--paper));}
   #dv6Mine li b{margin-right:6px; font-variant-numeric:tabular-nums;}
   /* a line's name is its link (16 Nov 2026): the card's own ink, underlined, never the browser's blue or purple */
@@ -759,7 +760,7 @@
   #dv6Tut li{font-size:.84rem; padding:5px 10px; border-radius:999px; background:color-mix(in oklch, var(--a-forest) 9%, var(--paper));}
   #dv6Tut li b{margin-right:4px;} #dv6Tut li.free{background:none; border:1px dashed var(--sand-line); color:var(--grey);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612041158">
+<link rel="stylesheet" href="hub-house.css?v=202612041343">
 </head>
 <body>
 <div class="board">
@@ -891,27 +892,27 @@
 
 </div>
 
-<script src="hub-due.js?v=202612041158"></script>
-<script src="observation-defaults.js?v=202612041158"></script>
-<script src="hub-rotation.js?v=202612041158"></script>
-<script src="hub-peers.js?v=202612041158"></script>
-<script src="hub-shared.js?v=202612041158"></script>
+<script src="hub-due.js?v=202612041343"></script>
+<script src="observation-defaults.js?v=202612041343"></script>
+<script src="hub-rotation.js?v=202612041343"></script>
+<script src="hub-peers.js?v=202612041343"></script>
+<script src="hub-shared.js?v=202612041343"></script>
 <script src="hub-notes.js?v=202611101919"></script>
 <script src="input-sessions/library.js?v=202611101919"></script>
-<script src="hub-store.js?v=202612041158"></script>
-<script src="hub-say.js?v=202612041158"></script>
-<script src="hub-hand.js?v=202612041158"></script>
-<script src="hub-ink.js?v=202612041158"></script>
-<script src="hub-shelf.js?v=202612041158"></script>
+<script src="hub-store.js?v=202612041343"></script>
+<script src="hub-say.js?v=202612041343"></script>
+<script src="hub-hand.js?v=202612041343"></script>
+<script src="hub-ink.js?v=202612041343"></script>
+<script src="hub-shelf.js?v=202612041343"></script>
 <!-- This screen shows no assignment wording. It loads the defaults so the
      tutor's LANDING page is where a course still on the superseded criteria
      adopts the corrected ones and heals the store (hub-sync's plan()), rather
      than waiting for someone to open the tracker or the wording editor. -->
-<script src="assignment-defaults.js?v=202612041158"></script>
-<script src="hub-sync.js?v=202612041158"></script>
-<script src="hub-notebook.js?v=202612041158"></script>
-<script src="hub-tracker.js?v=202612041158"></script>
-<script src="hub-feedback.js?v=202612041158"></script>
+<script src="assignment-defaults.js?v=202612041343"></script>
+<script src="hub-sync.js?v=202612041343"></script>
+<script src="hub-notebook.js?v=202612041343"></script>
+<script src="hub-tracker.js?v=202612041343"></script>
+<script src="hub-feedback.js?v=202612041343"></script>
 <script type="text/x-hub-app">
 /* the course's mismatches, above the working list; drawn once the course is in this browser, and again when it changes */
 function paintCourseNotes(){
@@ -1902,10 +1903,19 @@ function paintBrief(){
     const nowHM = (function(){ const n = window.hubNow ? new Date(hubNow()) : new Date(); try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: set.timeZone || undefined }).format(n); } catch (e) { return p2(n.getHours()) + ':' + p2(n.getMinutes()); } })();
     const todayList = mine(days.find(d => d && d.date === TODAY));
     const todayLeft = todayList.some(x => String(x.e) > nowHM);
-    const day = todayLeft ? days.find(d => d && d.date === TODAY) : days.find(d => d && d.date > TODAY && !d.closed && mine(d).length);
+    /* THE NEXT COURSE DAY, NOT THE NEXT DAY WITH SOMETHING OF YOURS (Ramy, 4 Dec 2026: "why is life after Celta showing on my
+       card? This is like not for at least a week"). With nothing of this tutor's left today, the card looks at the next day the
+       course meets, and only that day. When nothing there is theirs, it says so, rather than reaching a week ahead. */
+    const day = todayLeft ? days.find(d => d && d.date === TODAY) : days.find(d => d && d.date > TODAY && !d.closed && ((d.sessions || []).length));
     let box = document.getElementById('dv6Mine');
     if (!day) { if (box) box.remove(); return; }
     const isToday = day.date === TODAY;
+    if (!mine(day).length) {
+      const wd = dt(day.date).toLocaleDateString('en-GB', { weekday: 'long' });
+      if (!box) { box = document.createElement('section'); box.id = 'dv6Mine'; host.insertAdjacentElement('afterend', box); }
+      box.innerHTML = '<p class="h"><a href="23_timetable.html">' + esc('Your sessions, ' + dt(day.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) + '</a></p><p class="none">Nothing of yours on ' + esc(wd) + '.</p>';
+      return;
+    }
     const KIND = { input: 'Input', demo: 'Demo lesson', plan: 'Lesson planning', feedback: 'TP feedback', reflect: 'Reflection', assessor: 'Assessor', event: 'Whole group', task: 'Assignments and admin' };
     const ini = i => window.hubInitials ? hubInitials(names[i]) : String(names[i] || '').split(/\s+/).map(w => w[0]).join('').toUpperCase();
     /* EVERY LINE OPENS WHAT IT NAMES (Ramy, C/21 day one, 16 Nov 2026: "the trainees pretty much click on everything on their
