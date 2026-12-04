@@ -220,7 +220,7 @@ window.hubObservationHours = function(records){
     if(opts.assessor) rooms=rooms.filter(function(r){ return !!r.assessor; });
     /* "ONLY THE ASSESSOR" (Ramy, 4 Dec 2026: "Why is the Zoom link with the assessor meeting showing on the timetable?").
        The store already keeps such a room from trainees and volunteer students; a tutor sees every room, and nothing
-       said this one was not the trainees'. It now says "tutors and assessor" beside its name. The filter below is a
+       said this one was not the trainees'. It now says "tutor view only" beside its name (his wording, the same evening). The filter below is a
        second lock for a page reading an older copy of the settings. */
     if(window.HubMode!=='tutor'&&window.HubMode!=='assessor') rooms=rooms.filter(function(r){ return !r.assessorOnly; });
     if(!rooms.length) return '';
@@ -241,7 +241,7 @@ window.hubObservationHours = function(records){
     return '<div class="online-rooms">'+(opts.assessor?'':'<span class="or-lbl">Online rooms</span>')+rooms.map(function(r){
       var g=String(r.group||''), who='';
       if(opts.assessor) who='';
-      else if(r.assessorOnly) who='<small>tutors and assessor</small>';
+      else if(r.assessorOnly) who='<small>tutor view only</small>';
       else if(g&&mine&&g===mine) who='<small>your group</small>';
       else if(g&&(opts.all||mine)) who='<small>Group '+e(g)+'</small>';
       /* The camera says it is an online room (Ramy, 25 Oct 2026); it takes the place of the dot. */
