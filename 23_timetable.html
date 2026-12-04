@@ -40,7 +40,7 @@
 <title>Connect Lite — Timetable</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612041950">
+<link rel="stylesheet" href="hub-tokens.css?v=202612042023">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:1180px; margin:0 auto; padding:26px 20px 80px;}
@@ -874,34 +874,34 @@
   @media print{ .smode, .swk, .stool .sacts, .slib, .ttpop, .ttshade{display:none !important;} .slayout{display:block;} }
   .confirm-message{white-space:pre-line;}   /* the close-a-day preview is a list (R03) */
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612041950">
+<link rel="stylesheet" href="hub-house.css?v=202612042023">
 </head>
 <body class="hub-grid hub-paper hub-course">
 <div class="board">
   <a class="back" id="back" href="index.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="hub-due.js?v=202612041950"></script>
-<script src="hub-tracker.js?v=202612041950"></script>
-<script src="hub-rotation.js?v=202612041950"></script>
-<script src="hub-xlsx.js?v=202612041950"></script>
-<script src="hub-docx.js?v=202612041950"></script>
-<script src="hub-timetable-parse.js?v=202612041950"></script>
-<script src="assignment-defaults.js?v=202612041950"></script>
-<script src="hub-shared.js?v=202612041950"></script>
+<script src="hub-due.js?v=202612042023"></script>
+<script src="hub-tracker.js?v=202612042023"></script>
+<script src="hub-rotation.js?v=202612042023"></script>
+<script src="hub-xlsx.js?v=202612042023"></script>
+<script src="hub-docx.js?v=202612042023"></script>
+<script src="hub-timetable-parse.js?v=202612042023"></script>
+<script src="assignment-defaults.js?v=202612042023"></script>
+<script src="hub-shared.js?v=202612042023"></script>
 <script src="hub-notes.js?v=202611101919"></script>
 <script src="input-sessions/library.js?v=202611101919"></script>
-<script src="hub-store.js?v=202612041950"></script>
-<script src="hub-say.js?v=202612041950"></script>
-<script src="hub-sync.js?v=202612041950"></script>
-<script src="hub-notebook.js?v=202612041950"></script>
+<script src="hub-store.js?v=202612042023"></script>
+<script src="hub-say.js?v=202612042023"></script>
+<script src="hub-sync.js?v=202612042023"></script>
+<script src="hub-notebook.js?v=202612042023"></script>
 <script type="text/x-hub-app">
 const MODE = window.HubMode;
 /* A volunteer student is not on the course: their own page carries the
    part of the timetable they need (sweep, 30 Sep 2026). */
 if (window.hubNotVolunteerRoom && hubNotVolunteerRoom())
   throw new Error('Connect Lite: stopping this page on purpose \u2014 this is one of the course\u2019s own pages.');
-const IS_TRAINEE = MODE === 'trainee', IS_TUTOR = MODE === 'tutor';
+const IS_TRAINEE = MODE === 'trainee', IS_TUTOR = MODE === 'tutor', STAFF_ROOMS = MODE === 'tutor' || MODE === 'assessor';
 const $ = id => document.getElementById(id);
 const esc = s => (s == null ? '' : String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const rec = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e) { return null; } };
@@ -1024,7 +1024,7 @@ function migrate(){
    label; a room tagged for a group is preferred for that group. Nothing is
    typed twice, so the two can never drift apart. */
 function roomsByLabel(){
-  const list = Array.isArray(SETTINGS.onlineRooms) ? SETTINGS.onlineRooms : [];
+  const list = (Array.isArray(SETTINGS.onlineRooms) ? SETTINGS.onlineRooms : []).filter(r => !(r && r.assessorOnly) || STAFF_ROOMS);   /* "Only the assessor": never a trainee's (4 Dec 2026) */
   const by = {};
   list.forEach(r => {
     if (!r || !r.url) return;
@@ -1785,7 +1785,7 @@ function markFor(token, tp, dateISO){
    it starts until it ends, on the course's own clock -- "like Connect". The
    landing page keeps its own strip too: two doors. */
 function roomsStrip(){
-  const rooms = (Array.isArray(SETTINGS.onlineRooms) ? SETTINGS.onlineRooms : []).filter(r => r && r.url && /^https?:\/\//i.test(r.url));
+  const rooms = (Array.isArray(SETTINGS.onlineRooms) ? SETTINGS.onlineRooms : []).filter(r => r && r.url && /^https?:\/\//i.test(r.url) && (!r.assessorOnly || STAFF_ROOMS));
   if (!rooms.length) return '';
   const slots = slotsOf({ date: TODAY });
   const n0 = window.hubNow ? hubNow() : new Date();
@@ -1799,7 +1799,7 @@ function roomsStrip(){
     const mine = forRoom(r);
     const first = mine[0];
     const live = todayIsCourseDay && mine.some(sl => { const a = mins(sl.from), b = mins(sl.to); return a != null && b != null && nowMin >= a - 10 && nowMin <= b; });
-    const where = r.level ? esc(window.hubLevelShort ? hubLevelShort(r.level) : r.level) : (r.group ? 'Group ' + esc(r.group) : '');
+    const where = r.assessorOnly ? 'tutors and assessor' : r.level ? esc(window.hubLevelShort ? hubLevelShort(r.level) : r.level) : (r.group ? 'Group ' + esc(r.group) : '');
     const when = first ? esc(mine.length > 1 ? hubClockRange(first.from, mine[mine.length - 1].to) : hubClock(first.from)) : '';
     /* A small camera in each (Ramy, 25 Oct 2026): it says at a glance the button opens an online room. */
     return `<a class="rm${live ? ' live' : ''}" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><b><svg class="cam" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg>${esc(r.label || 'Room')}${where ? ' \u00b7 ' + where : ''}</b><small>${live ? 'Live now' : when}</small></a>`;
@@ -4522,7 +4522,7 @@ async function checkLock(){
 }
 document.addEventListener('click', async e => {
   if (!e.target.closest('#ttUnlock')) return;
-  const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612041950'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
+  const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612042023'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
   if (!sheet) return;
   const given = await sheet.ask({ who: 'admin' }); if (!given) return;
   window.HubStore.adminEnter(given);
