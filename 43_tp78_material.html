@@ -21,7 +21,7 @@
 <title>Connect Lite — TP7 &amp; TP8 material</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612041607">
+<link rel="stylesheet" href="hub-tokens.css?v=202612041656">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:1080px; margin:0 auto; padding:26px 20px 80px;}
@@ -71,21 +71,21 @@
   @media (max-width:860px){ .lessons{grid-template-columns:1fr 1fr;} }
   @media (max-width:560px){ .board{padding:18px 12px 60px;} .lessons, .pgs{grid-template-columns:1fr;} .pg iframe{height:420px;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612041607">
+<link rel="stylesheet" href="hub-house.css?v=202612041656">
 </head>
 <body class="hub-grid hub-paper hub-course">
 <div class="board">
   <a class="back" id="back" href="index.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="hub-due.js?v=202612041607"></script>
-<script src="hub-tracker.js?v=202612041607"></script>
-<script src="hub-rotation.js?v=202612041607"></script>
-<script src="hub-shared.js?v=202612041607"></script>
-<script src="hub-store.js?v=202612041607"></script>
-<script src="hub-say.js?v=202612041607"></script>
-<script src="hub-sync.js?v=202612041607"></script>
-<script src="hub-notebook.js?v=202612041607"></script>
+<script src="hub-due.js?v=202612041656"></script>
+<script src="hub-tracker.js?v=202612041656"></script>
+<script src="hub-rotation.js?v=202612041656"></script>
+<script src="hub-shared.js?v=202612041656"></script>
+<script src="hub-store.js?v=202612041656"></script>
+<script src="hub-say.js?v=202612041656"></script>
+<script src="hub-sync.js?v=202612041656"></script>
+<script src="hub-notebook.js?v=202612041656"></script>
 <script type="text/x-hub-app">
 const MODE = window.HubMode;
 if (window.hubNotVolunteerRoom && hubNotVolunteerRoom())
@@ -176,7 +176,7 @@ function viewer(l){
   const pages = (l.files || []).filter(f => driveId(f.url)).map(f => { const id = driveId(f.url);
     return `<figure class="pg"><figcaption>${esc(f.name || 'Page')}</figcaption><iframe src="https://drive.google.com/file/d/${esc(id)}/preview?hl=en" loading="lazy" title="${esc(f.name || 'Page')}"></iframe><a href="https://drive.google.com/file/d/${esc(id)}/view" target="_blank" rel="noopener">Open in Drive to print</a></figure>`; }).join('');
   const auds = tracksOf(l).map(t => { const id = driveId(t.url);
-    return `<div class="aud" data-drive="${esc(id)}">${esc(t.name)}${id ? '<button type="button" class="play">Play</button>' : ' <span>play it from your own copy of the audio</span>'}</div>`; }).join('');
+    return `<div class="aud" data-drive="${esc(id)}">${esc(t.name)}${id ? `<button type="button" class="play">Play</button><button type="button" class="dl" data-name="${esc(shortBook(l) + ' ' + t.name)}">Download</button>` : ' <span>play it from your own copy of the audio</span>'}</div>`; }).join('');
   return `<div class="viewer"><h2>${esc(l.book)}</h2><div class="pgs">${pages || '<p>No scanned pages for this lesson.</p>'}</div>${auds ? `<div class="auds">${auds}</div>` : ''}</div>`;
 }
 const AUDIO = new Map();
@@ -185,14 +185,26 @@ function wire(){
   app.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { openKey = openKey === b.dataset.open ? '' : b.dataset.open; render(); }));
   app.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { const P = window.__people || [], i = P.findIndex(t => t.id === who) + (+b.dataset.step); if (P[i]) { who = P[i].id; openKey = ''; render(); } }));
   const s = $('whoSel'); if (s) s.addEventListener('change', () => { who = s.value; openKey = ''; render(); });
+  /* THE TRACK, TO PLAY OR TO KEEP (Ramy, 4 Dec 2026: "can they download audio file for 7 and 8? ... add a button if they can't").
+     Play put a player on the page and nothing more, so the audio was only there while Lite and the wifi were. Download saves
+     the same track to the laptop under the book's and the track's name. Both fetch it once (AUDIO keeps it for the page). */
+  const EXT = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/ogg': 'ogg' };
+  const getTrack = async id => { if (AUDIO.has(id)) return AUDIO.get(id);
+    const r = await window.HubStore.audio(id); const bin = atob(r.b64), by = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
+    const mime = r.mime || 'audio/mpeg', t = { url: URL.createObjectURL(new Blob([by], { type: mime })), ext: EXT[String(mime).toLowerCase()] || 'mp3' }; AUDIO.set(id, t); return t; };
   app.querySelectorAll('.aud .play').forEach(b => b.addEventListener('click', async () => {
     const box = b.closest('.aud'), id = box.dataset.drive; if (!id) return;
-    const show = url => { b.remove(); box.insertAdjacentHTML('beforeend', `<audio controls autoplay src="${url}"></audio>`); };
-    if (AUDIO.has(id)) return show(AUDIO.get(id));
     b.disabled = true; b.textContent = 'Getting the track\u2026';
-    try { const r = await window.HubStore.audio(id); const bin = atob(r.b64), by = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([by], { type: r.mime || 'audio/mpeg' })); AUDIO.set(id, url); show(url); }
+    try { const t = await getTrack(id); b.remove(); box.insertAdjacentHTML('beforeend', `<audio controls autoplay src="${t.url}"></audio>`); }
     catch(e) { b.disabled = false; b.textContent = 'Play'; note = 'That track would not load just now. Try again.'; setStatus(); }
+  }));
+  app.querySelectorAll('.aud .dl').forEach(b => b.addEventListener('click', async () => {
+    const box = b.closest('.aud'), id = box.dataset.drive; if (!id) return;
+    b.disabled = true; b.textContent = 'Getting the track\u2026';
+    try { const t = await getTrack(id), a = document.createElement('a');
+      a.href = t.url; a.download = String(b.dataset.name || 'track').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.' + t.ext;
+      document.body.appendChild(a); a.click(); a.remove(); b.disabled = false; b.textContent = 'Download again'; note = 'Saved to your downloads.'; setStatus(); }
+    catch(e) { b.disabled = false; b.textContent = 'Download'; note = 'That track would not load just now. Try again.'; setStatus(); }
   }));
   app.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => use(+b.dataset.use, b.dataset.k)));
 }
