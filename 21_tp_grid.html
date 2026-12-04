@@ -29,7 +29,7 @@
 <title>Connect Lite — TP planning grid</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612041343">
+<link rel="stylesheet" href="hub-tokens.css?v=202612041346">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:1080px; margin:0 auto; padding:26px 20px 80px;}
@@ -173,6 +173,7 @@
   .tpbox .pickmat{background:var(--c2); border:1px dashed var(--cl); border-radius:10px; padding:10px 12px; font-size:0.86rem;}
   .tpbox .pickmat a{display:block; color:var(--ci); font-weight:700;}
   .tpbox .lnk{font:inherit; background:none; border:0; padding:0; color:var(--cd); font-size:0.78rem; font-weight:600; text-decoration:underline; cursor:pointer; display:block; margin-top:2px;}
+  .tpbox .tph .unlock{display:inline; margin:0 0 0 10px; font-size:0.78rem;}
   .tpbox .when{display:flex; align-items:center; gap:10px; font-size:0.88rem; font-weight:600;}
   .tpbox .when .n{font-family:'Newsreader',Georgia,serif; font-weight:700; font-size:1.2rem; background:oklch(84% 0.12 78); color:var(--ink); border-radius:8px; padding:3px 10px;}
   .tpbox .when .n.none{background:var(--c2); color:var(--cd);}
@@ -217,21 +218,21 @@
   @media(max-width:560px){ .ag-map{grid-template-columns:1fr; gap:4px;} .ag-map .tp{margin-top:6px;} }
   @media print{ .ag-map, .ag-count{display:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612041343">
+<link rel="stylesheet" href="hub-house.css?v=202612041346">
 </head>
 <body class="hub-grid hub-paper hub-course">
 <div class="board">
   <a class="back" id="back" href="index.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="hub-due.js?v=202612041343"></script>
-<script src="hub-tracker.js?v=202612041343"></script>
-<script src="hub-rotation.js?v=202612041343"></script>
-<script src="hub-shared.js?v=202612041343"></script>
-<script src="hub-store.js?v=202612041343"></script>
-<script src="hub-say.js?v=202612041343"></script>
-<script src="hub-sync.js?v=202612041343"></script>
-<script src="hub-notebook.js?v=202612041343"></script>
+<script src="hub-due.js?v=202612041346"></script>
+<script src="hub-tracker.js?v=202612041346"></script>
+<script src="hub-rotation.js?v=202612041346"></script>
+<script src="hub-shared.js?v=202612041346"></script>
+<script src="hub-store.js?v=202612041346"></script>
+<script src="hub-say.js?v=202612041346"></script>
+<script src="hub-sync.js?v=202612041346"></script>
+<script src="hub-notebook.js?v=202612041346"></script>
 <script type="text/x-hub-app">
 const MODE = window.HubMode;
 const IS_TRAINEE = MODE === 'trainee', IS_TUTOR = MODE === 'tutor', IS_STAFF = MODE === 'tutor' || MODE === 'assessor';
@@ -363,6 +364,11 @@ function samePage(mine, theirs){
 }
 let openPlace = '';   // 'token|tp' whose place picker is open
 let matOwn = {};      // 'token|tp' -> showing the own-material box
+/* A TRAINEE'S CHOICE IS NOT CHANGED BY ACCIDENT (Ramy, 4 Dec 2026: "once the trainees have chosen main and sub aim for TP7
+   and 8, it should be not possible for the trainers to change that by accident"). On a tutor's grid a TP a trainee has filled in
+   (an aim, a lesson, their own material or a place) shows as text. Change asks first, and opens that one TP until Done or a
+   reload. Empty TPs stay open to the tutor, and the trainee's own view is as it was. */
+let unlocked = {};    // 'token|tp' a tutor chose to change
 function render(){
   const app = $('app');
   const groups = groupsOf();
@@ -416,22 +422,25 @@ function render(){
       const bothSame = kinds[0] && kinds[1] && (!hasL || !hasS);
       return `<tr class="${r.mine ? 'mine' : ''}" data-token="${esc(tk)}"><td>${who}</td>`
         + TPS.map((tp, ti) => { const p = r.plan['tp' + tp] || {}; const key = tk + '|' + tp;
+          const filled = !!(p.main || p.sub || p.lesson || p.material || p.place);
+          const lockedTp = IS_TUTOR && !r.mine && filled && !unlocked[key], ed = editable && !lockedTp;
+          const lockBtn = IS_TUTOR && !r.mine && filled ? (lockedTp ? ` <button type="button" class="lnk unlock" data-unlock="${esc(key)}" data-who="${esc(firstName(r.name))}">Change</button>` : ` <button type="button" class="lnk unlock" data-relock="${esc(key)}">Done</button>`) : '';
           const pl = p.place && /^(\d{4}-\d{2}-\d{2})\|(\d)$/.exec(p.place);
-          const when = `<div class="when">${pl ? `<span class="n">${ORD(+pl[2])}</span><span>on ${dayLabel(pl[1])}` : `<span class="n none">?</span><span>No place yet`}${editable ? `<button type="button" class="lnk" data-place="${esc(key)}">${pl ? 'Change place' : 'Choose your place'}</button>` : ''}</span></div>`;
+          const when = `<div class="when">${pl ? `<span class="n">${ORD(+pl[2])}</span><span>on ${dayLabel(pl[1])}` : `<span class="n none">?</span><span>No place yet`}${ed ? `<button type="button" class="lnk" data-place="${esc(key)}">${pl ? 'Change place' : 'Choose your place'}</button>` : ''}</span></div>`;
           let picker = '';
-          if (editable && openPlace === key) { const { days, k } = seatsFor(tp);
+          if (ed && openPlace === key) { const { days, k } = seatsFor(tp);
             picker = `<div class="picker">${days.map(d => `<div><p class="d">${dayLabel(d)}</p>${Array.from({ length: k }, (x, i) => { const kk = d + '|' + (i + 1), o = whoAt(tp, kk), mine = o === r;
               return `<button type="button" class="pk${mine ? ' on' : ''}" data-seat="${esc(kk)}" data-key="${esc(key)}"${o && !mine && !IS_TUTOR ? ' disabled' : ''}>${ORD(i + 1)}${o && !mine ? ' · ' + esc(firstName(o.name)) : ''}</button>`; }).join('')}</div>`).join('') || '<p class="d">No days on the timetable yet.</p>'}</div>`; }
           const mates = g.rows.filter(x => x !== r).flatMap(x => TPS.map(t2 => ({ who: x.name, m: (x.plan['tp' + t2] || {}).material || '' })));
           const clashWith = !p.lesson && p.material ? mates.find(x => x.m && samePage(p.material, x.m)) : null;
           let lesson;
-          if (p.lesson) lesson = `<div class="chosen">${editable ? `<a class="ch" href="43_tp78_material.html${IS_STAFF ? '?t=' + encodeURIComponent(tk) : ''}">Change</a>` : ''}<b>${esc(String(p.material || '').split(' · ').slice(0, 2).join(' · '))}</b><span>${esc(String(p.material || '').split(' · ').slice(2).join(' · '))}</span></div>`;
-          else if (editable && !p.material && !matOwn[key]) lesson = `<div class="pickmat">${r.mine ? `<a href="43_tp78_material.html">Choose from your TP${TPS[0]} &amp; TP${TPS[1]} material</a>` : IS_STAFF && tk ? `<a href="43_tp78_material.html?t=${encodeURIComponent(tk)}">Their TP${TPS[0]} &amp; TP${TPS[1]} material</a>` : ''}<button type="button" class="lnk" data-own="${esc(key)}">or find your own</button></div>`;
-          else if (editable) lesson = `<div class="cell mat" data-tp="${tp}" data-f="material"><span class="lab">Own material: book, page and exercises</span><input type="text" class="material" value="${esc(p.material || '')}" placeholder="English File, p. 74, ex 2–5"></div>`;
+          if (p.lesson) lesson = `<div class="chosen">${ed ? `<a class="ch" href="43_tp78_material.html${IS_STAFF ? '?t=' + encodeURIComponent(tk) : ''}">Change</a>` : ''}<b>${esc(String(p.material || '').split(' · ').slice(0, 2).join(' · '))}</b><span>${esc(String(p.material || '').split(' · ').slice(2).join(' · '))}</span></div>`;
+          else if (ed && !p.material && !matOwn[key]) lesson = `<div class="pickmat">${r.mine ? `<a href="43_tp78_material.html">Choose from your TP${TPS[0]} &amp; TP${TPS[1]} material</a>` : IS_STAFF && tk ? `<a href="43_tp78_material.html?t=${encodeURIComponent(tk)}">Their TP${TPS[0]} &amp; TP${TPS[1]} material</a>` : ''}<button type="button" class="lnk" data-own="${esc(key)}">or find your own</button></div>`;
+          else if (ed) lesson = `<div class="cell mat" data-tp="${tp}" data-f="material"><span class="lab">Own material: book, page and exercises</span><input type="text" class="material" value="${esc(p.material || '')}" placeholder="English File, p. 74, ex 2–5"></div>`;
           else lesson = p.material ? `<div class="chosen"><b>${esc(p.material)}</b></div>` : `<div class="chosen empty">Not chosen yet</div>`;
           const block = clashWith ? `<p class="aimblock"><b>Same page as ${esc(firstName(clashWith.who))}.</b> Write the exercises you will use, different from theirs.</p>` : '';
           const w = (ti === 1 && bothSame) ? `<p class="aimwarn"><b>Check:</b> TP${TPS[0]} and TP${TPS[1]} have only ${hasL ? 'language' : 'skills'} main aims. One of them should have a ${hasL ? 'skills' : 'language'} main aim.</p>` : '';
-          return `<td class="tpcol"><div class="tpbox"><div class="tph">TP${tp}</div><div><span class="lab">${r.mine ? 'Your lesson' : 'Lesson'}</span>${lesson}</div>${block}${when}${picker}<div class="cell" data-tp="${tp}" data-f="main"><span class="lab">Main aim${editable ? ' <small class="upto">up to two</small>' : ''}</span>${sel('main', p.main, AIMS, editable)}</div><div class="cell" data-tp="${tp}" data-f="sub"><span class="lab">Sub aim${editable ? ' <small class="upto">up to two</small>' : ''}</span>${sel('sub', p.sub, AIMS, editable)}</div>${(x => `<p class="aimwarn" role="status"${x ? '' : ' hidden'}>${x}</p>`)(aimWarn(p.main, p.sub))}${w}</div></td>`; }).join('')
+          return `<td class="tpcol"><div class="tpbox"><div class="tph">TP${tp}${lockBtn}</div><div><span class="lab">${r.mine ? 'Your lesson' : 'Lesson'}</span>${lesson}</div>${block}${when}${picker}<div class="cell" data-tp="${tp}" data-f="main"><span class="lab">Main aim${ed ? ' <small class="upto">up to two</small>' : ''}</span>${sel('main', p.main, AIMS, ed)}</div><div class="cell" data-tp="${tp}" data-f="sub"><span class="lab">Sub aim${ed ? ' <small class="upto">up to two</small>' : ''}</span>${sel('sub', p.sub, AIMS, ed)}</div>${(x => `<p class="aimwarn" role="status"${x ? '' : ' hidden'}>${x}</p>`)(aimWarn(p.main, p.sub))}${w}</div></td>`; }).join('')
         + `</tr>`;
     }).join('');
     const dueIso = IS_TRAINEE ? '' : ((grid && grid.due) || {})[g.group] || '';
@@ -476,6 +485,12 @@ function wire(){
       else { let t = null; el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(fire, 900); }); el.addEventListener('blur', () => { clearTimeout(t); fire(); }); }
     });
   });
+  app.querySelectorAll('[data-unlock]').forEach(b => b.addEventListener('click', async () => {
+    const key = b.dataset.unlock, tp = key.split('|')[1], who = b.dataset.who || 'The trainee';
+    const msg = 'Change ' + who + '\u2019s TP' + tp + '? ' + who + ' chose this. Nothing changes until you choose something new.';
+    const ok = window.confirmModal ? await window.confirmModal(msg, 'Change it') : window.confirm(msg);
+    if (!ok) return; unlocked[key] = true; render(); }));
+  app.querySelectorAll('[data-relock]').forEach(b => b.addEventListener('click', () => { delete unlocked[b.dataset.relock]; if (openPlace === b.dataset.relock) openPlace = ''; render(); }));
   app.querySelectorAll('[data-place]').forEach(b => b.addEventListener('click', () => { openPlace = openPlace === b.dataset.place ? '' : b.dataset.place; render(); }));
   app.querySelectorAll('[data-own]').forEach(b => b.addEventListener('click', () => { matOwn[b.dataset.own] = true; render(); const i = app.querySelector('tr[data-token] .cell.mat input, tr.mine .cell.mat input'); if (i) i.focus(); }));
   app.querySelectorAll('[data-seat]').forEach(b => b.addEventListener('click', async () => {
