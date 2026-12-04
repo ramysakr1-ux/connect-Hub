@@ -120,6 +120,8 @@
     if (f) { var out = /^[A-Z]{2}/.test(f) ? f : caseLike(word, f); return out === word ? null : out; }
     /* Beyond the list, the dictionary (hub-spell.js, 19 Nov 2026): only a word typed all in small letters, so a name,
        a book title or an abbreviation in capitals is never touched. */
+    /* an abbreviation from the CELTA glossary typed in small letters gets its capitals: ccq, CCQ; icqs, ICQs (5 Dec 2026) */
+    if (word === low && window.hubSpell && hubSpell.ready() && typeof hubSpell.acronym === 'function') { var ab = hubSpell.acronym(low); if (ab) return ab; }
     if (word === low && window.hubSpell && hubSpell.ready()) return hubSpell.guess(low);
     /* the first word of a sentence or a line has a capital and is no name for that (19 Nov 2026): fixed too, only on a
        stricter guess, and given its capital back */
