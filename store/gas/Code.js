@@ -2986,13 +2986,16 @@ case 'inbox': {
          the professional voice of a CELTA candidate record. What happened comes only from the
          notes; what to try next may follow from them, in the supportive and direct voices. */
       var onSys = 'You help a CELTA tutor write the Overall comment on a trainee\'s teaching practice lesson from the rough notes the tutor wrote while watching it. '
-        + 'The Overall comment is a short piece of prose: how the lesson went as a whole, what carried it, and what to take into the next lesson. '
+        + 'The Overall comment is prose: how the lesson went as a whole, what carried it, and what to take into the next lesson. '
         + 'Write it in a ' + onVoice + ' voice, in the clear, professional register of feedback written for a CELTA candidate record: natural and readable, never chatty or slangy, never stiff. '
         + 'Every observation must come from the notes: never add a strength, a problem, an event or a judgement the notes do not contain, and never give a grade or a standard. '
         + (onTone === 'own' ? 'Do not add advice the notes do not give. ' : 'You may say what the trainee could do next where it follows directly from a point in the notes. ')
         + 'Keep the tutor\'s own observations and words where you can; correct spelling and grammar; write shorthand out in full, except TTT, STT, CCQs and ICQs, which trainees know. '
         + 'Address the trainee as "you". No bullet points, no headings, no criterion codes. '
-        + 'One or two paragraphs, about 80 to 150 words; shorter if the notes are short. American spelling. No names. '
+        /* NO LENGTH CAP (v335, Ramy, 4 Dec 2026: "agree, drop it"; "take it out now"). It was "one or two paragraphs, about 80
+           to 150 words", which cut a long running commentary down; his own TP6 comment ran to about 600 words. The length now
+           follows the notes: everything in them goes in, written out. */
+        + 'As long as the notes need: every point in the notes goes in, written out in full sentences and paragraphs; short notes give a short comment, long notes a long one. American spelling. No names. '
         + (onTone === 'own' ? '' : trainerVoice_())
         + celtaShorthand_()
         + 'Answer as JSON: {"text":"..."}.';
@@ -3003,7 +3006,7 @@ case 'inbox': {
       });
       if (onResp.getResponseCode() !== 200) throw new Error('The comment could not be written (' + onResp.getResponseCode() + ')');
       var onOut = JSON.parse(JSON.parse(onResp.getContentText()).choices[0].message.content || '{}');
-      return { text: String(onOut.text || '').trim().slice(0, 2000) };
+      return { text: String(onOut.text || '').trim().slice(0, 8000) };
     }
     /* FIND SOMEONE WHO, FROM THE INTERVIEW NOTES (v239, 15 Nov 2026; Ramy: "Use the information from the interview notes for
        the find someone who for the input session ... Lite would always use the information from those files"). From every
