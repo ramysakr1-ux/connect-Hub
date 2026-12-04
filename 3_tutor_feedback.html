@@ -15,7 +15,7 @@
 <title>3 · TP Feedback — Tutor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612042339">
+<link rel="stylesheet" href="hub-tokens.css?v=202612050022">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink);
@@ -647,7 +647,7 @@
   .back:hover{text-decoration:underline;}
   .draftby{font-size:.78rem; color:var(--grey); margin-right:10px;}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612042339">
+<link rel="stylesheet" href="hub-house.css?v=202612050022">
 </head>
 <body>
 <div class="board">
@@ -810,7 +810,10 @@
 
   <div class="card">
     <h2>Overall comment</h2>
-    <textarea id="tOverall" rows="4"></textarea>
+    <!-- BOLD AND HIGHLIGHT (Ramy, 4 Dec 2026): the comment itself stays plain text, as every page that reads it expects;
+         which words are bold or highlighted is kept beside it, in tOverallFmt, and drawn by hub-autocorrect.js -->
+    <textarea id="tOverall" rows="4" data-fmt="tOverallFmt"></textarea>
+    <input type="hidden" id="tOverallFmt" value="">
   </div>
 
   <div class="card selfc">
@@ -839,14 +842,14 @@
   </div>
 </div>
 
-<script src="hub-exchange.js?v=202612042339"></script>
-<script src="hub-shared.js?v=202612042339"></script>
-<script src="hub-store.js?v=202612042339"></script>
-<script src="hub-say.js?v=202612042339"></script>
-<script src="hub-crit-learn.js?v=202612042339"></script>
-<script src="hub-crit-vocab.js?v=202612042339"></script>
-<script src="hub-sync.js?v=202612042339"></script>
-<script src="hub-notebook.js?v=202612042339"></script>
+<script src="hub-exchange.js?v=202612050022"></script>
+<script src="hub-shared.js?v=202612050022"></script>
+<script src="hub-store.js?v=202612050022"></script>
+<script src="hub-say.js?v=202612050022"></script>
+<script src="hub-crit-learn.js?v=202612050022"></script>
+<script src="hub-crit-vocab.js?v=202612050022"></script>
+<script src="hub-sync.js?v=202612050022"></script>
+<script src="hub-notebook.js?v=202612050022"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. A trainee or an
    assessor who reached this page got the whole editable feedback form, grade
@@ -857,6 +860,18 @@ if (window.hubTutorRoomOnly && hubTutorRoomOnly())
 const $ = id => document.getElementById(id);
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function nl2br(s){ return esc(s).replace(/\n/g,'<br>'); }
+/* The overall comment with its bold and highlighted words (Ramy, 4 Dec 2026). fmt is JSON: [[start, end, 'b' | 'h' | 'bh',
+   the words], ...]. A range whose words are no longer at that place is left out, so the text is never marked wrongly. */
+function fmtBr(text, fmt){
+  text=String(text||''); let r=[]; try{ r=JSON.parse(fmt||'[]')||[]; }catch(e){ r=[]; }
+  r=r.filter(x=>Array.isArray(x) && x[0]>=0 && x[1]>x[0] && x[1]<=text.length && text.slice(x[0],x[1])===x[3]).sort((a,b)=>a[0]-b[0]);
+  let out='', at=0;
+  r.forEach(x=>{ if(x[0]<at) return; out+=nl2br(text.slice(at,x[0])); let h=nl2br(text.slice(x[0],x[1]));
+    if(/h/.test(x[2])) h='<mark style="background:#F6E3A8;color:inherit;padding:0 2px;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">'+h+'</mark>';
+    if(/b/.test(x[2])) h='<strong>'+h+'</strong>';
+    out+=h; at=x[1]; });
+  return out+nl2br(text.slice(at));
+}
 /* THE PAGE KEEPS ITS PLACE WHILE A BOX GROWS (Ramy, 2 Dec 2026: "the overall comment jumps whenever I hit the space bar or
    backspace ... the whole page scrolls up"). To measure a box it is set to auto for a moment, which shortens the page; at
    the foot of the page the browser then pulled the page up to fit, and it stayed there when the box grew back. The
@@ -1888,7 +1903,7 @@ function collect(){
     level:$('fLevel').value, time:$('fTime').value, students:$('fStudents').value,
     main:$('fMain').value, sub:$('fSub').value, grade:$('fGrade').value,
     sp:readList('lSP'), ap, st:readList('lST'), at,
-    overall:$('tOverall').value, selfComment:$('tSelf').value, laComment:$('tLA').value, tcomm:Object.assign({},TCOMM),
+    overall:$('tOverall').value, overallFmt:$('tOverallFmt').value, selfComment:$('tSelf').value, laComment:$('tLA').value, tcomm:Object.assign({},TCOMM),
     /* the starred action points become next TP's priorities */
     next:[...ap,...at].filter(p=>p.star).map(p=>p.plain)
   };
@@ -1953,7 +1968,7 @@ function feedbackHTML(d){
       ${pointsTable('Action points in planning',d.ap,'act')}
       ${pointsTable('Strengths in teaching',d.st,'good')}
       ${pointsTable('Action points in teaching',d.at,'act')}
-      <tr><td ${TH} width="30%">Overall comment</td><td ${TD}>${nl2br(d.overall)||'&nbsp;'}</td></tr>
+      <tr><td ${TH} width="30%">Overall comment</td><td ${TD}>${fmtBr(d.overall, d.overallFmt)||'&nbsp;'}</td></tr>
       ${d.next.length?`<tr><td ${TH_ACT} width="30%">To prioritize in the next TP<br>
         <span style="font-weight:400;font-size:9.5pt;font-style:italic;">the starred points above</span></td>
         <td ${TD_ACT}>${d.next.map((x,i)=>`${i+1}. ${esc(x)}`).join('<br>')}</td></tr>`:''}
@@ -2224,6 +2239,7 @@ function draftLabel(){
 }
 function draftState(){
   const f={}; DRAFT_FIELDS.forEach(function(k){ f[k]=$(k).value; });
+  f.tOverallFmt=$('tOverallFmt').value;   /* which words of the overall comment are bold or highlighted */
   const lists={};
   DRAFT_LISTS.forEach(function(id){
     lists[id]=[...$(id).children].map(function(r){
@@ -2252,6 +2268,7 @@ function draftApply(s){
     showSeen(DOC);
   }
   (s.f?DRAFT_FIELDS:[]).forEach(function(k){ if(s.f[k]!==undefined) $(k).value=s.f[k]; });
+  if(s.f) $('tOverallFmt').value = typeof s.f.tOverallFmt==='string' ? s.f.tOverallFmt : '';
   $('fGrade').dispatchEvent(new Event('change'));
   if(s.lists) DRAFT_LISTS.forEach(function(id){
     $(id).innerHTML='';

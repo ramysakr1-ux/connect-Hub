@@ -76,7 +76,7 @@
     'sucessful successful|succesful successful|successfull successful|sucessfully successfully|succesfully successfully|sucess success|' +
     'apropriate appropriate|approprate appropriate|appropiate appropriate|recomend recommend|reccomend recommend|recomended recommended|' +
     'accomodate accommodate|effecive effective|efective effective|effectivly effectively|intresting interesting|interestign interesting|' +
-    'elicted elicited|eliciated elicited|elicted elicited|eliciation elicitation|elictation elicitation|elciit elicit|' +
+    'rapor rapport|rappor rapport|raport rapport|rapore rapport|explaind explained|nominatd nominated|elicted elicited|eliciated elicited|elicted elicited|eliciation elicitation|elictation elicitation|elciit elicit|' +
     'instrucitons instructions|instuctions instructions|insturctions instructions|intructions instructions|instrucions instructions|' +
     'monitering monitoring|moniter monitor|monitered monitored|monitorign monitoring|vocabulery vocabulary|vocabluary vocabulary|' +
     'vocabualry vocabulary|pronounciation pronunciation|pronunciaton pronunciation|pronuncation pronunciation|grammer grammar|' +
@@ -102,6 +102,11 @@
   var ENDS = /^[\s.,;:!?)\]"”’]$/;
   var kept = {}; // words Undone on this page: never corrected again here
   var last = null; // the correction just made, for Backspace and Undo
+  /* words kept from the word box stay kept on this device (4 Dec 2026), the way a phone learns a word */
+  var KEPT_KEY = 'hub:keptwords', keptDev = null;
+  function keptWords(){ if (keptDev) return keptDev; try { keptDev = JSON.parse(localStorage.getItem(KEPT_KEY) || '{}') || {}; } catch (e) { keptDev = {}; } return keptDev; }
+  function keepWord(w){ var k = keptWords(); k[w.toLowerCase()] = 1; var keys = Object.keys(k); if (keys.length > 600) delete k[keys[0]]; try { localStorage.setItem(KEPT_KEY, JSON.stringify(k)); } catch (e) {} }
+  var changed = {}; // spelling changes made on this page: the new word -> what was typed, for Put back in the word box
 
   function caseLike(word, fix){
     if (/^[A-Z]+$/.test(word) && word.length > 1 && fix.indexOf(' ') === -1) return fix.toUpperCase();
@@ -110,7 +115,7 @@
   }
   function fixFor(word, start){
     var low = word.toLowerCase();
-    if (kept[low]) return null;
+    if (kept[low] || keptWords()[low]) return null;
     var f = LIST[low];
     if (f) { var out = /^[A-Z]{2}/.test(f) ? f : caseLike(word, f); return out === word ? null : out; }
     /* Beyond the list, the dictionary (hub-spell.js, 19 Nov 2026): only a word typed all in small letters, so a name,
@@ -158,7 +163,7 @@
 
   function undo(){
     var c = last; last = null; if (!c) return;
-    kept[c.was.toLowerCase()] = 1;
+    kept[c.was.toLowerCase()] = 1; delete changed[c.fix.toLowerCase()];
     c.field.focus();
     var before = textBefore(c.field);
     var tail = c.fix + c.end;
@@ -188,6 +193,7 @@
     if (!fix || fix === word) { last = null; return; }
     replaceBefore(field, m[2].length + endCh.length, fix + endCh);
     last = { field: field, was: m[2], fix: fix, end: endCh };
+    if (fix.toLowerCase() !== m[2].toLowerCase() && fix.indexOf(' ') === -1) changed[fix.toLowerCase()] = m[2];
   }, true);
 
   document.addEventListener('keydown', function(e){
@@ -328,6 +334,251 @@
   }, true);
   ['mousedown', 'scroll', 'resize'].forEach(function(ev){ addEventListener(ev, hideGhost, true); });
   document.addEventListener('focusout', hideGhost, true);
+
+  /* THE WORD BOX (Ramy, 4 Dec 2026: "do the autocorrect like a phone keyboard"). Two things a phone does that Lite did not:
+     - a word Lite is not sure of (not a word, and no one answer clearly wins: "fom" is form or from) was left as typed
+       with no sign. Now it gets a dotted amber line, and a click or a tap on it opens a small box with up to three
+       choices, likeliest first, and Keep. A kept word is never marked again on this device.
+     - a word Lite changed could only be put back with Backspace straight after. Now a click on it opens the same box:
+       "Lite changed studnets to students", and Put back.
+     The line is drawn by a see-through copy of the box laid over it (as the grey word ending is), so the text itself is
+     never touched: what is saved is exactly what is in the box. Only in the box being written in, only for a tutor with
+     Autocorrect on. */
+  var mk = null, mkField = null, marks = [], typing = false, sugCache = {};
+  function suggestionsFor(w){
+    if (sugCache[w]) return sugCache[w];
+    var out = (window.hubSpell && typeof hubSpell.suggest === 'function' && hubSpell.ready()) ? hubSpell.suggest(w) : [];
+    return (sugCache[w] = out);
+  }
+  function boxCss(){
+    if (document.getElementById('wbStyle')) return;
+    var s = document.createElement('style'); s.id = 'wbStyle';
+    s.textContent = '#acMarks{position:absolute; z-index:5; pointer-events:none; overflow:hidden; background:transparent; border-color:transparent !important; box-shadow:none; color:transparent;}' +
+      '#acMarks .u{text-decoration:underline dotted #C98A1B; text-decoration-thickness:2px; text-underline-offset:4px;}' +
+      '#wordBox{position:fixed; z-index:1600; width:min(280px, calc(100vw - 24px)); background:var(--paper,#fff); border:1px solid var(--sand-line,#ddd); border-top:3px solid var(--teal,#1E6B63); border-radius:12px; box-shadow:0 12px 30px rgba(20,20,30,.20); padding:10px; font-family:Karla,sans-serif;}' +
+      '#wordBox .lbl{font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--grey,#666); margin:2px 4px 8px;}' +
+      '#wordBox .note{font-size:.88rem; font-weight:500; color:var(--ink,#222); margin:2px 4px 8px; line-height:1.4;}' +
+      '#wordBox .ch{display:flex; flex-wrap:wrap; gap:6px;}' +
+      '#wordBox .ch button{font:700 .95rem Karla,sans-serif; min-height:40px; padding:8px 14px; border-radius:999px; border:1.5px solid var(--teal,#1E6B63); background:var(--paper,#fff); color:var(--teal,#1E6B63); cursor:pointer;}' +
+      '#wordBox .ch button.first{background:var(--teal,#1E6B63); color:#fff;}' +
+      '#wordBox .ch button.keep{border-color:var(--sand-line,#ccc); color:var(--grey,#666);}' +
+      '@media print{ #acMarks, #wordBox{display:none !important;} }';
+    document.head.appendChild(s);
+  }
+  function marksOn(){ return isOn() && tutor() && window.hubSpell && hubSpell.ready(); }
+  /* the words to mark in a box: not sure of ('u'), or changed by Lite on this page ('c', no line, only a place to click) */
+  function findMarks(f){
+    var v = f.value || '', out = [], re = /[A-Za-z'’]+/g, m, at = f.selectionStart, kd = keptWords();
+    if (v.length > 20000) return out;
+    while ((m = re.exec(v))) {
+      var w = m[0], s = m.index, e = s + w.length, pre = v.charAt(s - 1), post = v.charAt(e);
+      if (/[A-Za-z'’\-@\/._#:\d]/.test(pre) || /[\-@\/_#\d]/.test(post) || (post === '.' && /[A-Za-z]/.test(v.charAt(e + 1)))) continue;
+      var low = w.toLowerCase();
+      if (changed[low] && changed[low].toLowerCase() !== low) { out.push({ s: s, e: e, w: w, t: 'c' }); continue; }
+      if (w !== low || w.length < 3 || /['’]/.test(w) || kept[low] || kd[low] || hubSpell.isWord(low)) continue;
+      if (typing && at === e && document.activeElement === f) continue;      // the word still being typed
+      if (suggestionsFor(low).length) out.push({ s: s, e: e, w: w, t: 'u' });
+    }
+    return out;
+  }
+  function hideMarks(){ if (mk) mk.style.display = 'none'; mkField = null; marks = []; }
+  function drawMarks(f){
+    if (!f || f.tagName !== 'TEXTAREA' || f.readOnly || f.disabled || !marksOn() || !editable(f)) { hideMarks(); return; }
+    marks = findMarks(f); mkField = f;
+    if (!marks.length) { if (mk) mk.style.display = 'none'; return; }
+    boxCss();
+    if (!mk) { mk = document.createElement('div'); mk.id = 'acMarks'; mk.setAttribute('aria-hidden', 'true'); document.body.appendChild(mk); }
+    var cs = getComputedStyle(f), r = f.getBoundingClientRect(), v = f.value;
+    COPY.forEach(function(k){ mk.style[k] = cs[k]; });
+    mk.style.whiteSpace = 'pre-wrap'; mk.style.overflowWrap = 'break-word';
+    mk.style.left = (r.left + scrollX) + 'px'; mk.style.top = (r.top + scrollY) + 'px'; mk.style.width = r.width + 'px'; mk.style.height = r.height + 'px';
+    mk.textContent = ''; var pos = 0;
+    marks.forEach(function(k, i){
+      mk.appendChild(document.createTextNode(v.slice(pos, k.s)));
+      var sp = document.createElement('span'); sp.className = k.t; sp.setAttribute('data-i', i); sp.textContent = v.slice(k.s, k.e); mk.appendChild(sp); pos = k.e;
+    });
+    mk.appendChild(document.createTextNode(v.slice(pos) + '​'));
+    mk.style.display = 'block'; mk.scrollTop = f.scrollTop; mk.scrollLeft = f.scrollLeft;
+  }
+  var drawT = null;
+  function drawSoon(f){ clearTimeout(drawT); drawT = setTimeout(function(){ drawMarks(f); }, 120); }
+  function boxClose(){ var b = document.getElementById('wordBox'); if (b) b.remove(); }
+  function swap(f, k, text){
+    boxClose(); f.focus();
+    if ((f.value || '').slice(k.s, k.e) !== k.w) { drawMarks(f); return; }   // the text moved under the box: do nothing
+    put(f, text, k.s, k.e); last = null; typing = false; drawMarks(f);
+  }
+  function boxOpen(f, i){
+    var k = marks[i], sp = mk && mk.querySelector('span[data-i="' + i + '"]'); if (!k || !sp) return;
+    boxClose(); boxCss();
+    var b = document.createElement('div'); b.id = 'wordBox'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Spelling');
+    var ch = document.createElement('div'); ch.className = 'ch';
+    var btn = function(label, cls, fn){ var x = document.createElement('button'); x.type = 'button'; x.textContent = label; if (cls) x.className = cls; x.addEventListener('click', function(e){ e.preventDefault(); fn(); }); ch.appendChild(x); };
+    if (k.t === 'u') {
+      var l = document.createElement('div'); l.className = 'lbl'; l.textContent = 'Spelling'; b.appendChild(l);
+      suggestionsFor(k.w.toLowerCase()).forEach(function(w, n){ btn(w, n === 0 ? 'first' : '', function(){ swap(f, k, w); }); });
+      btn('Keep "' + k.w + '"', 'keep', function(){ keepWord(k.w); boxClose(); f.focus(); drawMarks(f); });
+    } else {
+      var was = changed[k.w.toLowerCase()], n = document.createElement('div'); n.className = 'note';
+      n.appendChild(document.createTextNode('Lite changed ')); var b1 = document.createElement('b'); b1.textContent = was; n.appendChild(b1);
+      n.appendChild(document.createTextNode(' to ')); var b2 = document.createElement('b'); b2.textContent = k.w; n.appendChild(b2); n.appendChild(document.createTextNode('.'));
+      b.appendChild(n);
+      btn('Put back "' + was + '"', 'keep', function(){ kept[was.toLowerCase()] = 1; delete changed[k.w.toLowerCase()]; swap(f, k, was); });
+    }
+    b.appendChild(ch);
+    if (fmtStore(f) && !f.readOnly && !f.disabled) { fmtCss(); b.appendChild(document.createElement('hr')); b.appendChild(fmtButtons(f, k.s, k.e)); }
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); });   // the box never takes the cursor out of the text
+    document.body.appendChild(b);
+    var r = sp.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+    b.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+    b.style.top = (r.bottom + 8 + h > innerHeight - 12 && r.top - h - 8 > 12 ? r.top - h - 8 : r.bottom + 8) + 'px';
+  }
+  document.addEventListener('input', function(e){
+    boxClose(); var f = editable(e.target); if (!f || f.tagName !== 'TEXTAREA') return;
+    typing = e.inputType === 'insertText' && !ENDS.test(e.data || '');
+    drawSoon(f);
+  });
+  document.addEventListener('focusin', function(e){ var f = editable(e.target); if (f && f.tagName === 'TEXTAREA') { typing = false; drawSoon(f); } });
+  document.addEventListener('focusout', function(e){ if (e.target === mkField) { boxClose(); hideMarks(); } });
+  document.addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('#wordBox')) return;
+    var f = editable(e.target);
+    if (!f || f.tagName !== 'TEXTAREA' || !marksOn()) { boxClose(); return; }
+    typing = false; drawMarks(f);
+    if (f.selectionStart !== f.selectionEnd) { if (!fmtStore(f)) boxClose(); return; }
+    var at = f.selectionStart, hit = -1;
+    marks.forEach(function(k, i){ if (at >= k.s && at <= k.e) hit = i; });
+    if (hit > -1) boxOpen(f, hit); else boxClose();
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') boxClose(); });
+  ['scroll', 'resize'].forEach(function(ev){ addEventListener(ev, function(){ boxClose(); if (mkField) drawSoon(mkField); }, true); });
+
+  /* BOLD AND HIGHLIGHT IN THE OVERALL COMMENT (Ramy, 4 Dec 2026: "right click on a word ... a small box that would open
+     and I can choose", in place of Larger text). A textarea with data-fmt="<id of a hidden input>" can have words made
+     bold or highlighted. The comment itself stays plain text, so CELTA 5, the assessor pack, the handover and every
+     other page that reads it see exactly what they always did. Which words are marked is kept beside it in the hidden
+     input as JSON, [[start, end, 'b' | 'h' | 'bh', the words], ...], and moves with the text as it is edited; a range
+     whose words are no longer at its place is dropped, never drawn somewhere else. On screen the marks are drawn by a
+     see-through copy laid over the box (a highlight is a wash, bold is the same letters drawn a little thicker, so no
+     letter moves and the cursor stays true). The returned document draws them as real bold and highlight. */
+  var FM = { el: null, f: null, ranges: [], prev: null, raw: null, box: '' };
+  function fmtStore(f){ var id = f && f.getAttribute && f.getAttribute('data-fmt'); return id ? document.getElementById(id) : null; }
+  function fmtValid(v, r){ return (r || []).filter(function(x){ return Array.isArray(x) && x[0] >= 0 && x[1] > x[0] && x[1] <= v.length && v.slice(x[0], x[1]) === x[3] && /^(b|h|bh)$/.test(x[2]); }).sort(function(a, b){ return a[0] - b[0]; }); }
+  function fmtRead(f){ var st = fmtStore(f), r = []; try { r = JSON.parse((st && st.value) || '[]') || []; } catch (e) { r = []; } return fmtValid(f.value || '', r); }
+  function fmtWrite(f, ranges, tell){
+    var st = fmtStore(f); if (!st) return;
+    var v = f.value || ''; ranges.forEach(function(x){ x[3] = v.slice(x[0], x[1]); });
+    var raw = ranges.length ? JSON.stringify(ranges) : '';
+    if (st.value !== raw) st.value = raw;
+    FM.raw = raw; FM.ranges = ranges; FM.prev = v;
+    if (tell) f.dispatchEvent(new Event('input', { bubbles: true }));   // the page saves, as for any change in the box
+  }
+  /* the text changed from a to b: move each range with it */
+  function fmtShift(ranges, a, b){
+    var p = 0, la = a.length, lb = b.length; while (p < la && p < lb && a.charCodeAt(p) === b.charCodeAt(p)) p++;
+    var sa = la, sb = lb; while (sa > p && sb > p && a.charCodeAt(sa - 1) === b.charCodeAt(sb - 1)) { sa--; sb--; }
+    var d = lb - la, out = [];
+    ranges.forEach(function(x){ var s = x[0], e = x[1];
+      if (e <= p) {}                                             // before the change
+      else if (s >= sa) { s += d; e += d; }                      // after it
+      else if (s <= p && e >= sa) { e += d; }                    // the change is inside the range: it grows or shrinks
+      else if (s < p) { e = p; }                                 // its end was changed: it stops where the change starts
+      else if (e > sa) { s = sb; e += d; }                       // its start was changed: it starts after the change
+      else return;                                               // all of it was changed: gone
+      if (e > s) out.push([s, e, x[2], '']); });
+    return out;
+  }
+  function fmtFlags(len, ranges){ var fl = new Uint8Array(len); ranges.forEach(function(x){ var bit = (/b/.test(x[2]) ? 1 : 0) | (/h/.test(x[2]) ? 2 : 0); for (var i = x[0]; i < x[1] && i < len; i++) fl[i] |= bit; }); return fl; }
+  function fmtFromFlags(fl){ var out = [], i = 0; while (i < fl.length) { if (!fl[i]) { i++; continue; } var j = i; while (j < fl.length && fl[j] === fl[i]) j++; out.push([i, j, fl[i] === 3 ? 'bh' : fl[i] === 1 ? 'b' : 'h', '']); i = j; } return out; }
+  function fmtHas(f, s, e, bit){ var fl = fmtFlags((f.value || '').length, fmtRead(f)); if (e <= s) return false; for (var i = s; i < e; i++) if (!(fl[i] & bit)) return false; return true; }
+  function fmtToggle(f, s, e, bit){
+    var v = f.value || ''; while (s < e && /\s/.test(v.charAt(s))) s++; while (e > s && /\s/.test(v.charAt(e - 1))) e--;
+    if (e <= s) return;
+    var fl = fmtFlags(v.length, fmtRead(f)), on = true, i; for (i = s; i < e; i++) if (!(fl[i] & bit)) { on = false; break; }
+    for (i = s; i < e; i++) { if (on) fl[i] &= ~bit; else fl[i] |= bit; }
+    fmtWrite(f, fmtFromFlags(fl), true); fmtDraw(f);
+  }
+  function fmtCss(){
+    boxCss(); if (document.getElementById('fmStyle')) return;
+    var s = document.createElement('style'); s.id = 'fmStyle';
+    s.textContent = '#acFmt{position:absolute; z-index:4; pointer-events:none; overflow:hidden; background:transparent !important; border-color:transparent !important; box-shadow:none; color:transparent;}' +
+      '#acFmt .h{background:rgba(240,200,80,.42); border-radius:3px; box-shadow:0 0 0 1px rgba(240,200,80,.42);}' +
+      '#acFmt .b{-webkit-text-stroke:.55px currentColor;}' +
+      '#wordBox hr{border:0; border-top:1px solid var(--sand-line,#ddd); margin:8px 2px;}' +
+      '#wordBox .fmt{display:flex; gap:6px;}' +
+      '#wordBox .fmt button{flex:1; display:flex; align-items:center; justify-content:center; gap:7px; min-height:40px; font:700 .9rem Karla,sans-serif; padding:8px 10px; border-radius:9px; border:1.5px solid var(--sand-line,#ddd); background:var(--sand,#f6f1e7); color:var(--ink,#222); cursor:pointer;}' +
+      '#wordBox .fmt button[aria-pressed=true]{border-color:var(--teal,#1E6B63); box-shadow:inset 0 0 0 1px var(--teal,#1E6B63);}' +
+      '#wordBox .fmt .sw{width:14px; height:14px; border-radius:4px; background:#F6E3A8; border:1px solid #d9c27a;}' +
+      '@media print{ #acFmt{display:none !important;} }';
+    document.head.appendChild(s);
+  }
+  /* draw the layer over f; with at, also say where that place in the text is on screen */
+  function fmtDraw(f, at){
+    if (!f || !fmtStore(f)) return null;
+    var v = f.value || '', ranges = fmtRead(f), r = f.getBoundingClientRect(), shown = r.width > 0 && r.height > 0;
+    FM.f = f; FM.ranges = ranges; FM.prev = v; FM.raw = fmtStore(f).value; FM.box = [r.left + scrollX, r.top + scrollY, r.width, r.height].join(',');
+    if ((!ranges.length && at == null) || !shown) { if (FM.el) FM.el.style.display = 'none'; return null; }
+    fmtCss();
+    if (!FM.el) { FM.el = document.createElement('div'); FM.el.id = 'acFmt'; FM.el.setAttribute('aria-hidden', 'true'); document.body.appendChild(FM.el); }
+    var g = FM.el, cs = getComputedStyle(f);
+    COPY.forEach(function(k){ g.style[k] = cs[k]; });
+    g.style.whiteSpace = 'pre-wrap'; g.style.overflowWrap = 'break-word';
+    g.style.left = (r.left + scrollX) + 'px'; g.style.top = (r.top + scrollY) + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    g.textContent = ''; var pos = 0, pin = null;
+    var text = function(a, b){ if (at != null && at >= a && at <= b && !pin) { g.appendChild(document.createTextNode(v.slice(a, at))); pin = document.createElement('span'); g.appendChild(pin); g.appendChild(document.createTextNode(v.slice(at, b))); } else g.appendChild(document.createTextNode(v.slice(a, b))); };
+    ranges.forEach(function(x){
+      text(pos, x[0]);
+      var sp = document.createElement('span'); sp.className = x[2].split('').join(' '); sp.textContent = v.slice(x[0], x[1]);
+      if (/b/.test(x[2])) sp.style.color = cs.color;
+      g.appendChild(sp); pos = x[1];
+    });
+    text(pos, v.length); g.appendChild(document.createTextNode('​'));
+    g.style.display = 'block'; g.scrollTop = f.scrollTop; g.scrollLeft = f.scrollLeft;
+    return pin ? pin.getBoundingClientRect() : null;
+  }
+  /* typing moves the marks with the words; the page's own listeners (autosave) run after this one and read the new places */
+  document.addEventListener('input', function(e){
+    var f = e.target; if (!f || f.tagName !== 'TEXTAREA' || !fmtStore(f)) return;
+    var v = f.value || '';
+    if (FM.f === f && FM.prev != null && FM.prev !== v && fmtStore(f).value === FM.raw && FM.ranges.length) fmtWrite(f, fmtValid(v, fmtShift(FM.ranges, FM.prev, v).map(function(x){ x[3] = v.slice(x[0], x[1]); return x; })), false);
+    fmtDraw(f);
+  }, true);
+  /* a draft loading, another tutor's words arriving, the box growing: nothing announces these, so the layer checks */
+  setInterval(function(){
+    var f = FM.f && document.contains(FM.f) ? FM.f : document.querySelector('textarea[data-fmt]'); if (!f) return;
+    var st = fmtStore(f); if (!st) return;
+    var r = f.getBoundingClientRect(), box = [r.left + scrollX, r.top + scrollY, r.width, r.height].join(',');
+    if (FM.f !== f || FM.prev !== f.value || FM.raw !== st.value || FM.box !== box) fmtDraw(f);
+  }, 700);
+  ['scroll', 'resize'].forEach(function(ev){ addEventListener(ev, function(){ if (FM.f && FM.el && FM.el.style.display !== 'none') { FM.el.scrollTop = FM.f.scrollTop; } }, true); });
+  /* the two buttons, for the words from s to e */
+  function fmtButtons(f, s, e){
+    var row = document.createElement('div'); row.className = 'fmt';
+    var mkb = function(label, bit, lead){ var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-pressed', fmtHas(f, s, e, bit) ? 'true' : 'false');
+      x.appendChild(lead); x.appendChild(document.createTextNode(label));
+      x.addEventListener('click', function(ev){ ev.preventDefault(); boxClose(); fmtToggle(f, s, e, bit); f.focus(); }); row.appendChild(x); };
+    var B = document.createElement('b'); B.textContent = 'B'; var sw = document.createElement('span'); sw.className = 'sw';
+    mkb('Bold', 1, B); mkb('Highlight', 2, sw);
+    return row;
+  }
+  function fmtBoxFor(f){
+    if (!fmtStore(f) || f.readOnly || f.disabled || !tutor()) return false;
+    var s = f.selectionStart, e = f.selectionEnd; if (e <= s || !/\S/.test((f.value || '').slice(s, e))) return false;
+    boxClose(); fmtCss();
+    var r = fmtDraw(f, e); if (!r) return false;
+    var b = document.createElement('div'); b.id = 'wordBox'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Bold and highlight');
+    b.appendChild(fmtButtons(f, s, e));
+    b.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
+    document.body.appendChild(b);
+    var w = b.offsetWidth, h = b.offsetHeight;
+    b.style.left = Math.max(12, Math.min(r.left - w / 2, innerWidth - w - 12)) + 'px';
+    b.style.top = (r.bottom + 10 + h > innerHeight - 12 && r.top - h - 30 > 12 ? r.top - h - 30 : r.bottom + 10) + 'px';
+    return true;
+  }
+  /* select some words: the box comes on a right-click, and by itself when the mouse or finger lets go */
+  document.addEventListener('contextmenu', function(e){ var f = e.target; if (f && f.tagName === 'TEXTAREA' && fmtStore(f) && fmtBoxFor(f)) e.preventDefault(); });
+  document.addEventListener('mouseup', function(e){ var f = e.target; if (e.button === 0 && f && f.tagName === 'TEXTAREA' && fmtStore(f)) setTimeout(function(){ if (document.activeElement === f) fmtBoxFor(f); }, 10); });
+  document.addEventListener('touchend', function(e){ var f = e.target; if (f && f.tagName === 'TEXTAREA' && fmtStore(f)) setTimeout(function(){ if (document.activeElement === f) fmtBoxFor(f); }, 350); });
 
   /* THE SWITCHES, BEHIND ONE PILL (19 Nov 2026). There was one pill, Autocorrect (Ramy, 18 Nov: "a general on and off
      pill"); Larger text and Word completion each added one, and three more lines in the dashboard's Course menu. Ramy:

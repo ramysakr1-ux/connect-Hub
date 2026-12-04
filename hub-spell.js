@@ -158,13 +158,26 @@
     if (!c.length) return null;
     return (c.length === 1 || c[0].sc >= c[1].sc * 3) && c[0].r <= 40000 ? c[0].w : null;
   }
+  /* THE CHOICES FOR A WORD LITE IS NOT SURE OF (Ramy, 4 Dec 2026: "autocorrect like a phone keyboard"). guess() changes a
+     word only when one answer clearly wins; when two are level ("fom": form or from) the word used to be left as typed
+     with no sign. This gives up to three answers, likeliest first, for the word box to offer. */
+  function suggest(w){
+    if (!RANK || !w || w.length < 3 || w.length > 16 || !/^[a-z]+$/.test(w) || RANK.has(w)) return [];
+    var c = known(edits1(w)).filter(function(x){ return x.r <= 80000; });
+    if (!c.length && w.length >= 5) {
+      var e1 = edits1(w), all = [];
+      for (var i = 0; i < e1.length; i++) { var e2 = edits1(e1[i][0]); for (var k = 0; k < e2.length; k++) all.push([e2[k][0], e1[i][1] * e2[k][1]]); }
+      c = known(all).filter(function(x){ return x.r <= 40000; });
+    }
+    return c.slice(0, 3).map(function(x){ return x.w; });
+  }
   function load(url){
     if (RANK) return Promise.resolve(true);
     if (!loading) loading = fetch(url || 'library/words-en.txt').then(function(r){ if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(function(t){ RANK = fromText(t); return true; }, function(){ loading = null; return false; });
     return loading;
   }
-  var api = { load: load, guess: guess, complete: complete, isWord: function(w){ return !!(RANK && RANK.has(w)); }, ready: function(){ return !!RANK; },
+  var api = { load: load, guess: guess, suggest: suggest, complete: complete, isWord: function(w){ return !!(RANK && RANK.has(w)); }, ready: function(){ return !!RANK; },
               _useText: function(t){ RANK = fromText(t); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.hubSpell = api;
 })(this);
