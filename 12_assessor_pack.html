@@ -25,7 +25,7 @@
 <title>Connect Lite — Assessor pack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612041656">
+<link rel="stylesheet" href="hub-tokens.css?v=202612041950">
 <style>
   :root{
     /* the control fill, for the shared confirm modal's Cancel button */
@@ -455,6 +455,10 @@
   .vcheck a{color:var(--teal); font-weight:700; font-size:.82rem;}
   @media (max-width:560px){ .vcheck li{grid-template-columns:1fr auto;} .vcheck .rk{grid-column:1 / -1;} }
   @media print{ .vcheck{display:none;} }
+  .vcheck .vh .seeas-go{margin-left:auto; padding:7px 14px; border-radius:999px; background:var(--teal); color:#fff; font-size:.82rem; font-weight:700; text-decoration:none;}
+  .seeas{position:sticky; top:0; z-index:60; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:center; padding:10px 16px; background:var(--ink,#1f1b16); color:#fff; font-size:.86rem;}
+  .seeas a{padding:6px 14px; border-radius:999px; background:#fff; color:var(--ink,#1f1b16); font-weight:700; text-decoration:none; white-space:nowrap;}
+  @media print{ .seeas{display:none;} }
 
   /* ---- THE COURSE AS A JOURNEY (22 Nov 2026) ---- */
   body.pf-journey .board{max-width:1240px;}
@@ -534,7 +538,7 @@
   .jr-desk{padding-top:8px;}
   .jr-papers .pf-btn, .jr-desk .pf-all .pf-btn{background:none !important; border:0 !important; box-shadow:none !important; padding:0 0 1px !important; border-radius:0 !important; border-bottom:1.5px solid #D9B45A !important; font-size:.84rem; font-weight:700; color:var(--teal);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612041656">
+<link rel="stylesheet" href="hub-house.css?v=202612041950">
 </head>
 <body data-signout="float">
 <div class="board">
@@ -566,17 +570,17 @@
 
 </div>
 
-<script src="observation-defaults.js?v=202612041656"></script>
-<script src="hub-shared.js?v=202612041656"></script>
-<script src="fol-interview.js?v=202612041656"></script>
-<script src="gtky-bank.js?v=202612041656"></script>
-<script src="assignment-defaults.js?v=202612041656"></script>
-<script src="hub-tracker.js?v=202612041656"></script>
-<script src="hub-rotation.js?v=202612041656"></script>
-<script src="hub-attendance.js?v=202612041656"></script>
-<script src="hub-store.js?v=202612041656"></script>
-<script src="hub-say.js?v=202612041656"></script>
-<script src="hub-sync.js?v=202612041656"></script>
+<script src="observation-defaults.js?v=202612041950"></script>
+<script src="hub-shared.js?v=202612041950"></script>
+<script src="fol-interview.js?v=202612041950"></script>
+<script src="gtky-bank.js?v=202612041950"></script>
+<script src="assignment-defaults.js?v=202612041950"></script>
+<script src="hub-tracker.js?v=202612041950"></script>
+<script src="hub-rotation.js?v=202612041950"></script>
+<script src="hub-attendance.js?v=202612041950"></script>
+<script src="hub-store.js?v=202612041950"></script>
+<script src="hub-say.js?v=202612041950"></script>
+<script src="hub-sync.js?v=202612041950"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const $ = id => document.getElementById(id);
@@ -596,7 +600,16 @@ function longDate(iso){
   return d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
 }
 
-const MODE = window.HubMode;
+/* SEE IT AS THE ASSESSOR (Ramy, 4 Dec 2026: "I should be able to see what the assessor sees. This is how you do the
+   final check."). A tutor's pack hides the visit strip (timetable, room, Appian) and shows the tutors' own doors, so a
+   tutor could never see the page the assessor gets. The button on "Before the visit" draws this page as the assessor's
+   in this tab only. The link in the browser stays the tutor's: opening the assessor's real link here would make the
+   browser forget the tutor link. Only this page changes; the pages it opens are still the tutor's. */
+const SEE_AS = (function(){ try { const q = new URLSearchParams(location.search).get('as');
+  if (q === 'assessor') sessionStorage.setItem('chub:seeAs', 'assessor'); if (q === 'tutor') sessionStorage.removeItem('chub:seeAs');
+  return window.HubMode === 'tutor' && sessionStorage.getItem('chub:seeAs') === 'assessor'; } catch (e) { return false; } })();
+const MODE = SEE_AS ? 'assessor' : window.HubMode;
+if (SEE_AS) document.body.insertAdjacentHTML('afterbegin', '<div class="seeas" role="status"><span><b>You are seeing the pack as the assessor sees it.</b> Pages you open from here still open as a tutor.</span><a href="12_assessor_pack.html?as=tutor">Back to your view</a></div>');
 /* the same page is the trainee's portfolio for everyone else (Ramy, 28 Oct 2026: "every time I go to the portfolio I end up where the assessor is supposed to be") */
 if (MODE !== 'assessor') { const eb = document.getElementById('eyebrow'); if (eb) eb.textContent = 'Portfolio'; document.title = 'Connect Lite \u2014 Portfolio'; }
 const params = new URLSearchParams(location.search);
@@ -674,7 +687,7 @@ if (window.hubOnlineRoomsHTML && MODE === 'assessor') {
      follows it, because the room is the same one all day. */
   const day = at
     ? `<a class="or-join first" href="${esc(at)}" target="_blank" rel="noopener noreferrer">Visit timetable</a>`
-    : visitPlan().length ? '<a class="or-join first" href="#visitPlan">Visit timetable</a>' : '';
+    : '';   /* no button for the timetable already on the welcome card a few lines below (Ramy, 4 Dec 2026: "why do we also have it on the card?"); the center's own timetable document keeps its door */
   /* Open Appian sits on the same line as the visit and the room, at the other end (Ramy, 21 Oct 2026) */
   const appianEnd = '<span class="or-appian">' + appianBtn('primary') + appianRef() + '</span>';
   document.getElementById('onlineRooms').innerHTML = strip
@@ -727,7 +740,7 @@ function visitCheckHTML(){
       return [!miss.length, provided + ' of ' + need.length + ' course documents provided' + (miss.length ? '. Missing: ' + miss.map(x => x.k === 'docActionPlan' ? 'Action plans agreed with Cambridge' : x.l).join(', ') : ''), '6_centre_admin_dashboard.html#' + (miss.length ? miss[0].k : 'visitPrep')]; })(),
     [vols > 0, vols ? 'The volunteer register: ' + vols + ' student' + (vols === 1 ? '' : 's') : 'The volunteer register is empty', '25_volunteer_register.html']
   ];
-  return `<section class="vcheck" aria-label="Before the visit"><div class="vh"><b>Before the visit</b><span>Only the tutors see this. The assessor's link does not show it.</span></div>
+  return `<section class="vcheck" aria-label="Before the visit"><div class="vh"><b>Before the visit</b><span>Only the tutors see this. The assessor's link does not show it.</span><a class="seeas-go" href="12_assessor_pack.html?as=assessor">See it as the assessor</a></div>
     <ul>${items.map(([ok, t, href]) => `<li class="${ok ? 'ok' : ''}"><span class="rk">${ok ? 'Ready' : 'Still to do'}</span><span>${esc(t)}</span><a href="${href}">Open</a></li>`).join('')}</ul></section>`;
 }
 function visitPlan(){ try { return window.hubVisitPlan ? hubVisitPlan(SETTINGS, rec('connect_timetable_v1') || {}) : []; } catch (e) { return []; } }
