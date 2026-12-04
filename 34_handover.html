@@ -48,7 +48,7 @@
 <title>Handover</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612041527">
+<link rel="stylesheet" href="hub-tokens.css?v=202612041607">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand);}
@@ -97,19 +97,19 @@
     .grid{gap:12px;} .tr{box-shadow:none; border:1px solid var(--sand-line); border-top-width:4px; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
   }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612041527">
+<link rel="stylesheet" href="hub-house.css?v=202612041607">
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="5_tutor_dashboard.html">Back</a>
   <div id="app"><p class="lede">Loading the course…</p></div>
 </div>
-<script src="hub-shared.js?v=202612041527"></script>
-<script src="hub-store.js?v=202612041527"></script>
-<script src="hub-say.js?v=202612041527"></script>
-<script src="hub-rotation.js?v=202612041527"></script>
-<script src="hub-sync.js?v=202612041527"></script>
-<script src="hub-notebook.js?v=202612041527"></script>
+<script src="hub-shared.js?v=202612041607"></script>
+<script src="hub-store.js?v=202612041607"></script>
+<script src="hub-say.js?v=202612041607"></script>
+<script src="hub-rotation.js?v=202612041607"></script>
+<script src="hub-sync.js?v=202612041607"></script>
+<script src="hub-notebook.js?v=202612041607"></script>
 <script>
 /* Whose room this is: the tutors'. hub-sync.js sets HubMode, which the gate reads;
    without it the room opened for a trainee (the pre-push check caught it, 25 Oct 2026). */
@@ -264,6 +264,10 @@ else (async function(){
   }
   function draw(){
     const c = cNow, shared = sharedOf(c);
+    /* READ ONCE, THE HOME PAGE STOPS SAYING SO (Ramy, 4 Dec 2026: "why do I still see this?"). The tutor taking the group has this page
+       open with the shared handover on it: this browser notes which sharing it saw, and the tutor home's line reads the note. Shared
+       again later (a new time), the line comes back. */
+    try { if (c && shared && shared.at && isMe(c.to) && !isMe(c.from)) { const k = 'chub:handoverRead', m = JSON.parse(localStorage.getItem(k) || '{}') || {}; if (m[c.group] !== shared.at) { m[c.group] = shared.at; localStorage.setItem(k, JSON.stringify(m)); } } } catch (e) {}
     const title = !group ? 'Handover' : coming && c.from ? 'Group ' + esc(group) + ', from ' + esc(first(c.from)) : c && c.to ? 'Group ' + esc(group) + ', for ' + esc(first(c.to)) : 'Group ' + esc(group);
     const when = c ? (coming ? 'Yours' : 'With ' + esc(first(c.to) || 'the next tutor')) + ' from TP' + c.tp + (c.day ? ', ' + esc(fmtDay(c.day)) : '') + '.' : '';
     const n = list.length, count = n + ' trainee' + (n === 1 ? '' : 's') + '.';
