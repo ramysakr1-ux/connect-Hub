@@ -29,7 +29,7 @@
 <title>Connect Lite — TP planning grid</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612041346">
+<link rel="stylesheet" href="hub-tokens.css?v=202612041511">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:1080px; margin:0 auto; padding:26px 20px 80px;}
@@ -164,6 +164,11 @@
   .chips{display:flex; flex-wrap:wrap; gap:4px; margin:0 0 8px;}
   .chips em{font-style:normal; font-size:0.74rem; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--sand-deep);}
   .chips em.n{background:var(--gold-wash); border:1px solid var(--amber-edge);}
+  /* NOT TAUGHT YET (Ramy, 4 Dec 2026: "make Not yet a bit clearer"): its own box under what was taught, split into Language and Skills the same way, its label in ink */
+  .done .notyet{margin:10px 0 0; padding:9px 10px 5px; border-radius:10px; background:var(--sand-deep); border-left:4px solid var(--ink);}
+  .done .notyet .lab3{color:var(--ink); font-size:0.72rem;}
+  .done .notyet .kind > span{color:var(--ink);}
+  .done .notyet .kind em.n{background:#fff; border:1.5px solid var(--ink); font-weight:700;}
   .done .kind{display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:0 0 6px;} .done .kind > span{font-size:0.72rem; font-weight:600; color:var(--grey); min-width:62px;}
   .done .kind em{font-style:normal; font-size:0.74rem; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--sand-deep);}
   .theirs{display:inline-block; font-size:0.8rem; font-weight:700; color:var(--teal);}
@@ -173,7 +178,11 @@
   .tpbox .pickmat{background:var(--c2); border:1px dashed var(--cl); border-radius:10px; padding:10px 12px; font-size:0.86rem;}
   .tpbox .pickmat a{display:block; color:var(--ci); font-weight:700;}
   .tpbox .lnk{font:inherit; background:none; border:0; padding:0; color:var(--cd); font-size:0.78rem; font-weight:600; text-decoration:underline; cursor:pointer; display:block; margin-top:2px;}
-  .tpbox .tph .unlock{display:inline; margin:0 0 0 10px; font-size:0.78rem;}
+  /* a proper button (Ramy, 4 Dec 2026: the link was too quiet to find): outlined in the TP's own colour, at the right of the heading */
+  .tpbox .tph{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .tpbox .tph .unlock{display:inline-block; margin:0; font-family:'Karla',sans-serif; font-size:0.8rem; font-weight:700; line-height:1; text-decoration:none; padding:7px 14px; border:1.5px solid var(--ci); border-radius:999px; background:var(--ci); color:var(--c);}
+  .tpbox .tph .unlock:hover{transform:translateY(-1px);}
+  .tpbox .tph .unlock[data-relock]{background:transparent; color:var(--ci);}
   .tpbox .when{display:flex; align-items:center; gap:10px; font-size:0.88rem; font-weight:600;}
   .tpbox .when .n{font-family:'Newsreader',Georgia,serif; font-weight:700; font-size:1.2rem; background:oklch(84% 0.12 78); color:var(--ink); border-radius:8px; padding:3px 10px;}
   .tpbox .when .n.none{background:var(--c2); color:var(--cd);}
@@ -218,21 +227,21 @@
   @media(max-width:560px){ .ag-map{grid-template-columns:1fr; gap:4px;} .ag-map .tp{margin-top:6px;} }
   @media print{ .ag-map, .ag-count{display:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612041346">
+<link rel="stylesheet" href="hub-house.css?v=202612041511">
 </head>
 <body class="hub-grid hub-paper hub-course">
 <div class="board">
   <a class="back" id="back" href="index.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="hub-due.js?v=202612041346"></script>
-<script src="hub-tracker.js?v=202612041346"></script>
-<script src="hub-rotation.js?v=202612041346"></script>
-<script src="hub-shared.js?v=202612041346"></script>
-<script src="hub-store.js?v=202612041346"></script>
-<script src="hub-say.js?v=202612041346"></script>
-<script src="hub-sync.js?v=202612041346"></script>
-<script src="hub-notebook.js?v=202612041346"></script>
+<script src="hub-due.js?v=202612041511"></script>
+<script src="hub-tracker.js?v=202612041511"></script>
+<script src="hub-rotation.js?v=202612041511"></script>
+<script src="hub-shared.js?v=202612041511"></script>
+<script src="hub-store.js?v=202612041511"></script>
+<script src="hub-say.js?v=202612041511"></script>
+<script src="hub-sync.js?v=202612041511"></script>
+<script src="hub-notebook.js?v=202612041511"></script>
 <script type="text/x-hub-app">
 const MODE = window.HubMode;
 const IS_TRAINEE = MODE === 'trainee', IS_TUTOR = MODE === 'tutor', IS_STAFF = MODE === 'tutor' || MODE === 'assessor';
@@ -413,9 +422,9 @@ function render(){
       let who = `<div class="who2"><span class="av">${esc(r.letter || firstName(r.name).slice(0, 1))}</span><div><b>${esc(r.name)}</b>${r.mine ? '<small>You</small>' : ''}</div></div>`;
       if (r.tr) { const t = taughtOf(r.tr), cnt = {}; t.forEach(a => cnt[a] = (cnt[a] || 0) + 1);
         const chip = a => `<em class="${isLang(a) ? 'l' : 's'}">${esc(a)}${cnt[a] > 1 ? ' ×' + cnt[a] : ''}</em>`;
-        const lang = LANG_AIMS.filter(a => cnt[a]), sk = AIMS.filter(a => !LANG_AIMS.includes(a) && cnt[a]), notYet = AIMS.filter(a => !cnt[a]);
+        const lang = LANG_AIMS.filter(a => cnt[a]), sk = AIMS.filter(a => !LANG_AIMS.includes(a) && cnt[a]), notYet = AIMS.filter(a => !cnt[a]), nyLang = notYet.filter(isLang), nySk = notYet.filter(a => !isLang(a));
         /* Ramy, 26 Nov 2026: no colours for the aims taught; the kind is a word */
-        if (t.length) who += `<div class="done"><span class="lab3">Taught so far</span>${lang.length ? `<p class="kind"><span>Language</span>${lang.map(chip).join('')}</p>` : ''}${sk.length ? `<p class="kind"><span>Skills</span>${sk.map(chip).join('')}</p>` : ''}${notYet.length ? `<span class="lab3">Not yet</span><div class="chips">${notYet.map(a => `<em class="n">${esc(a)}</em>`).join('')}</div>` : ''}</div>`; }
+        if (t.length) who += `<div class="done"><span class="lab3">Taught so far</span>${lang.length ? `<p class="kind"><span>Language</span>${lang.map(chip).join('')}</p>` : ''}${sk.length ? `<p class="kind"><span>Skills</span>${sk.map(chip).join('')}</p>` : ''}${notYet.length ? `<div class="notyet"><span class="lab3">Not taught yet</span>${nyLang.length ? `<p class="kind"><span>Language</span>${nyLang.map(a => `<em class="n">${esc(a)}</em>`).join('')}</p>` : ''}${nySk.length ? `<p class="kind"><span>Skills</span>${nySk.map(a => `<em class="n">${esc(a)}</em>`).join('')}</p>` : ''}</div>` : ''}</div>`; }
       if (IS_STAFF && tk) who += `<a class="theirs" href="43_tp78_material.html?t=${encodeURIComponent(tk)}">Their material</a>`;
       const mains = TPS.map(tp => (r.plan['tp' + tp] || {}).main || '');
       const kinds = mains.map(kindOf), hasL = kinds.some(k => k === 'l' || k === 'm'), hasS = kinds.some(k => k === 's' || k === 'm');
