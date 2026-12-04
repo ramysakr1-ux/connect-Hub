@@ -29,7 +29,7 @@
 <title>Connect Lite — TP planning grid</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612041511">
+<link rel="stylesheet" href="hub-tokens.css?v=202612041527">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:1080px; margin:0 auto; padding:26px 20px 80px;}
@@ -179,6 +179,10 @@
   .tpbox .pickmat a{display:block; color:var(--ci); font-weight:700;}
   .tpbox .lnk{font:inherit; background:none; border:0; padding:0; color:var(--cd); font-size:0.78rem; font-weight:600; text-decoration:underline; cursor:pointer; display:block; margin-top:2px;}
   /* a proper button (Ramy, 4 Dec 2026: the link was too quiet to find): outlined in the TP's own colour, at the right of the heading */
+  /* WHOSE TP IT IS, ON THE CARD (Ramy, 4 Dec 2026: "let's have the names on top of the TPs for each pair"). The name sat only at the
+     left of the row, far from the second card and, on a phone, a screen above it. */
+  .tpbox .tph .tpn{display:flex; flex-direction:column; gap:5px;}
+  .tpbox .tph .whose{font-family:'Karla',sans-serif; font-size:0.86rem; font-weight:700; letter-spacing:.02em; line-height:1; color:oklch(84% 0.12 78);}
   .tpbox .tph{display:flex; align-items:center; justify-content:space-between; gap:8px;}
   .tpbox .tph .unlock{display:inline-block; margin:0; font-family:'Karla',sans-serif; font-size:0.8rem; font-weight:700; line-height:1; text-decoration:none; padding:7px 14px; border:1.5px solid var(--ci); border-radius:999px; background:var(--ci); color:var(--c);}
   .tpbox .tph .unlock:hover{transform:translateY(-1px);}
@@ -227,21 +231,21 @@
   @media(max-width:560px){ .ag-map{grid-template-columns:1fr; gap:4px;} .ag-map .tp{margin-top:6px;} }
   @media print{ .ag-map, .ag-count{display:none;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612041511">
+<link rel="stylesheet" href="hub-house.css?v=202612041527">
 </head>
 <body class="hub-grid hub-paper hub-course">
 <div class="board">
   <a class="back" id="back" href="index.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="hub-due.js?v=202612041511"></script>
-<script src="hub-tracker.js?v=202612041511"></script>
-<script src="hub-rotation.js?v=202612041511"></script>
-<script src="hub-shared.js?v=202612041511"></script>
-<script src="hub-store.js?v=202612041511"></script>
-<script src="hub-say.js?v=202612041511"></script>
-<script src="hub-sync.js?v=202612041511"></script>
-<script src="hub-notebook.js?v=202612041511"></script>
+<script src="hub-due.js?v=202612041527"></script>
+<script src="hub-tracker.js?v=202612041527"></script>
+<script src="hub-rotation.js?v=202612041527"></script>
+<script src="hub-shared.js?v=202612041527"></script>
+<script src="hub-store.js?v=202612041527"></script>
+<script src="hub-say.js?v=202612041527"></script>
+<script src="hub-sync.js?v=202612041527"></script>
+<script src="hub-notebook.js?v=202612041527"></script>
 <script type="text/x-hub-app">
 const MODE = window.HubMode;
 const IS_TRAINEE = MODE === 'trainee', IS_TUTOR = MODE === 'tutor', IS_STAFF = MODE === 'tutor' || MODE === 'assessor';
@@ -449,7 +453,7 @@ function render(){
           else lesson = p.material ? `<div class="chosen"><b>${esc(p.material)}</b></div>` : `<div class="chosen empty">Not chosen yet</div>`;
           const block = clashWith ? `<p class="aimblock"><b>Same page as ${esc(firstName(clashWith.who))}.</b> Write the exercises you will use, different from theirs.</p>` : '';
           const w = (ti === 1 && bothSame) ? `<p class="aimwarn"><b>Check:</b> TP${TPS[0]} and TP${TPS[1]} have only ${hasL ? 'language' : 'skills'} main aims. One of them should have a ${hasL ? 'skills' : 'language'} main aim.</p>` : '';
-          return `<td class="tpcol"><div class="tpbox"><div class="tph">TP${tp}${lockBtn}</div><div><span class="lab">${r.mine ? 'Your lesson' : 'Lesson'}</span>${lesson}</div>${block}${when}${picker}<div class="cell" data-tp="${tp}" data-f="main"><span class="lab">Main aim${ed ? ' <small class="upto">up to two</small>' : ''}</span>${sel('main', p.main, AIMS, ed)}</div><div class="cell" data-tp="${tp}" data-f="sub"><span class="lab">Sub aim${ed ? ' <small class="upto">up to two</small>' : ''}</span>${sel('sub', p.sub, AIMS, ed)}</div>${(x => `<p class="aimwarn" role="status"${x ? '' : ' hidden'}>${x}</p>`)(aimWarn(p.main, p.sub))}${w}</div></td>`; }).join('')
+          return `<td class="tpcol"><div class="tpbox"><div class="tph"><span class="tpn"><small class="whose">${esc(r.mine ? 'You' : firstName(r.name))}</small>TP${tp}</span>${lockBtn}</div><div><span class="lab">${r.mine ? 'Your lesson' : 'Lesson'}</span>${lesson}</div>${block}${when}${picker}<div class="cell" data-tp="${tp}" data-f="main"><span class="lab">Main aim${ed ? ' <small class="upto">up to two</small>' : ''}</span>${sel('main', p.main, AIMS, ed)}</div><div class="cell" data-tp="${tp}" data-f="sub"><span class="lab">Sub aim${ed ? ' <small class="upto">up to two</small>' : ''}</span>${sel('sub', p.sub, AIMS, ed)}</div>${(x => `<p class="aimwarn" role="status"${x ? '' : ' hidden'}>${x}</p>`)(aimWarn(p.main, p.sub))}${w}</div></td>`; }).join('')
         + `</tr>`;
     }).join('');
     const dueIso = IS_TRAINEE ? '' : ((grid && grid.due) || {})[g.group] || '';
