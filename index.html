@@ -38,7 +38,7 @@
 <meta name="twitter:image" content="https://lite.celtaconnect.com/brand/share-card.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612060046">
+<link rel="stylesheet" href="hub-tokens.css?v=202612060108">
 <style>
   :root{
     /* The pane. A card on this page is a sheet of glass lying on the paper,
@@ -500,7 +500,7 @@
   .newnote.cover .nfoot span{font-size:.95rem; color:var(--grey);}
   @media (max-width:700px){ .newnote.cover{padding:22px 18px; gap:16px;} .newnote.cover h2{font-size:1.6rem;} .newnote.cover .nnotes{grid-template-columns:1fr;} .newnote.cover .ngot{width:100%;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612060046">
+<link rel="stylesheet" href="hub-house.css?v=202612060108">
 </head>
 <body>
 <div class="board">
@@ -724,20 +724,20 @@
   <footer class="foot"><span class="foot-mark"><svg viewBox="8 28 104 64" width="12" height="7" fill="none"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="var(--gold-lifted)" stroke-width="13" stroke-linecap="round"></path><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="var(--paper)" stroke-width="13" stroke-linecap="round"></path></svg></span><span class="hub-credit">designed and built by <b>Ramy</b></span></footer>
 
 </div>
-<script src="hub-due.js?v=202612060046"></script>
-<script src="observation-defaults.js?v=202612060046"></script>
-<script src="hub-shared.js?v=202612060046"></script>
-<script src="hub-hand.js?v=202612060046"></script>
-<script src="hub-ink.js?v=202612060046"></script>
+<script src="hub-due.js?v=202612060108"></script>
+<script src="observation-defaults.js?v=202612060108"></script>
+<script src="hub-shared.js?v=202612060108"></script>
+<script src="hub-hand.js?v=202612060108"></script>
+<script src="hub-ink.js?v=202612060108"></script>
 <script src="input-sessions/library.js?v=202611221105"></script>
-<script src="hub-store.js?v=202612060046"></script>
-<script src="hub-say.js?v=202612060046"></script>
-<script src="hub-shelf.js?v=202612060046"></script>
-<script src="hub-front.js?v=202612060046"></script>
-<script src="hub-sync.js?v=202612060046"></script>
-<script src="hub-notebook.js?v=202612060046"></script>
-<script src="hub-feedback.js?v=202612060046"></script>
-<script src="hub-about.js?v=202612060046"></script>
+<script src="hub-store.js?v=202612060108"></script>
+<script src="hub-say.js?v=202612060108"></script>
+<script src="hub-shelf.js?v=202612060108"></script>
+<script src="hub-front.js?v=202612060108"></script>
+<script src="hub-sync.js?v=202612060108"></script>
+<script src="hub-notebook.js?v=202612060108"></script>
+<script src="hub-feedback.js?v=202612060108"></script>
+<script src="hub-about.js?v=202612060108"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTraineeRoomOnly in hub-shared.js. These are the
    trainee's own screens; nothing in the tutor or assessor flow links to them,
@@ -1632,10 +1632,11 @@ if (fbBack){
     /* THE PORTFOLIO, ANNOUNCED (Ramy, 6 Dec 2026: "I think the announcement should be clearer ... there should also be an
        announcement"). Until now the link was one line on the day's card. It now stands in the day's place first, saying
        what is in the folder, when the course ends and how long the folder stays open, with one button to open it. I've
-       kept the link puts the day back (remembered in this browser, per folder); the line on the card stays. */
+       kept the link puts the day back; the line on the card stays. The press is the trainee's own record, pfKept (6 Dec 2026,
+       Ramy: one press should be enough, on the laptop or the phone), so every device they open Lite on knows it. */
     window.hubPortfolioNote = function (href, ends) {
       const box = document.getElementById('pfNote'); if (!box) return;
-      const KEY = 'chub:pfKept'; let kept = ''; try { kept = localStorage.getItem(KEY) || ''; } catch (er) {}
+      const KEY = 'chub:pfKept'; let kept = ''; try { const raw = localStorage.getItem(KEY) || ''; let v = raw; try { v = JSON.parse(raw); } catch (e2) {} kept = (v && typeof v === 'object') ? String(v.href || '') : String(v || ''); } catch (er) {}
       const off = () => { box.hidden = true; box.innerHTML = ''; box.classList.remove('cover'); document.body.classList.remove('pf-first'); };
       if (kept === href) { off(); return; }
       if (box.dataset.href === href && !box.hidden) return;   // already standing: a second paint of the page leaves it be
@@ -1646,7 +1647,7 @@ if (fbBack){
         + '<div class="nnote"><small>Why now</small><p>' + (ends ? 'Your course ends ' + x(ends) + '. ' : '') + 'Your folder stays open for six months after that.</p></div></div>'
         + '<div class="nfoot"><a class="ngot nopen" href="' + x(href) + '" target="_blank" rel="noopener">Open my portfolio</a><button type="button" class="nkept">I\u2019ve kept the link</button><span>Save the link somewhere you will find it: a bookmark, or an email to yourself.</span></div>';
       box.hidden = false;
-      box.querySelector('.nkept').addEventListener('click', () => { try { localStorage.setItem(KEY, href); } catch (er) {} off();
+      box.querySelector('.nkept').addEventListener('click', () => { try { localStorage.setItem(KEY, JSON.stringify({ href: href, at: new Date().toISOString() })); } catch (er) {} off();
         const back = document.body.classList.contains('notes-first') ? document.getElementById('newNote') : document.getElementById('hero');
         window.scrollTo({ top: Math.max(0, (back || box).getBoundingClientRect().top + scrollY - 80) }); });
     };
