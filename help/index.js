@@ -50,8 +50,8 @@ HubHelpGuides.add('index', function(h){
     feedback_games: door('doorGames', 'Feedback games', 'Play the feedback games.', 'The feedback games are open. Help is on that page too.'),
     interview: door('doorInterview', 'Student interview', 'Write up the student interview (getting to know you, the students).', 'The student interview is open. Help is on that page too.'),
     notices: { for: 'Read a new notice from the tutors (an announcement, the noticeboard).', avail: { shown: '#newNote .ngot' }, steps: [
-      { text: function(){ return 'Press ' + (((q('#newNote .ngot') || {}).textContent || 'Read it').trim()) + ', in the line at the top of the page. It takes you down to the notice.'; }, aim: '#newNote .ngot', done: { click: '#newNote .ngot' } }
-    ], end: 'The notice is on the Course noticeboard. Your tutors can see it has been read.' },
+      { text: function(){ return 'Read the new notices, in the card at the top of the page, then press ' + (((q('#newNote .ngot') || {}).textContent || 'I\u2019ve read it').trim()) + ', under them.'; }, aim: '#newNote .ngot', done: { click: '#newNote .ngot' } }
+    ], end: 'Your day is back at the top. The notices stay on the Course noticeboard, and your tutors can see you have read them.' },
     older_notices: { for: 'See the older notices on the noticeboard.', avail: function(){ var b = q('#stream .more'); return !!(b && seen(b) && /Older/.test(b.textContent || '')); }, steps: [
       { text: 'Press Older notices, at the top right of the Course noticeboard.', aim: '#stream .more', done: { click: '#stream .more' } }
     ], end: 'Every notice shows. Fewer, in the same place, folds them again.' },
@@ -76,7 +76,7 @@ HubHelpGuides.add('index', function(h){
     'The feedback on a TP opens once the self-evaluation for that TP is turned in.',
     'Every form saves itself while it is written. Nothing reaches a tutor until it is turned in or submitted.',
     'Timetable, Input sessions and Feedback games, and Student interview where the course has one, are at the top right on a computer, and under the title on a phone.',
-    'The Course noticeboard holds the tutors\' notices to the whole course or to one group. A line at the top says when one is new; Read it goes to it, and the tutors can see it has been read.',
+    'The Course noticeboard holds the tutors\' notices to the whole course or to one group. A new notice shows in full in a card at the top, in the place of your day, until you press I\u2019ve read it; then your day comes back, and the tutors can see it has been read.',
     'Shared by your tutors, near the top, shows what the tutors shared today and yesterday. Everything shared is in the Shared materials card.',
     'Email your tutor opens the mail app with the tutor\'s address. Tutors read mail in working hours.',
     'An online room, near the top, opens that room\'s video call in a new tab.',
@@ -106,7 +106,7 @@ HubHelpGuides.add('index', function(h){
     var n = [], r = q('#roleLabel');
     if (r) n.push(r.title || r.textContent || '');
     qa('#stream .post .top b, .ml-who').forEach(function(e){ n.push((e.firstChild && e.firstChild.nodeType === 3 ? e.firstChild.textContent : e.textContent) || ''); });
-    qa('#newNote .nline').forEach(function(e){ var m = (e.textContent || '').match(/ from (.+)$/); if (m) n.push(m[1].replace(/ and /g, ' ')); });
+    qa('#newNote h2').forEach(function(e){ var m = (e.textContent || '').match(/ from (.+)$/); if (m) n.push(m[1].replace(/ and /g, ' ')); });
     qa('#shelf .shelf-meta').forEach(function(e){ n.push(String(e.textContent || '').split('·')[0]); });
     return n;
   };
