@@ -39,19 +39,20 @@
       if (p && p.then) p.then(res, rej);
     }).then(done, function (e) { done(); throw new Error('this file could not be read as a recording. Save it as m4a or mp3 and try again'); });
   }
-  /* one channel at 16 kHz, the first maxSeconds only */
-  function mono16(ab, maxSeconds) {
+  /* one channel at 16 kHz, maxSeconds of it, starting fromSeconds in (0: the start) */
+  function mono16(ab, maxSeconds, fromSeconds) {
     var n = ab.length, ch = ab.numberOfChannels, sr = ab.sampleRate;
-    var take = Math.min(n, Math.floor(maxSeconds * sr));
+    var from = Math.min(n, Math.floor((fromSeconds || 0) * sr));
+    var take = Math.min(n - from, Math.floor(maxSeconds * sr));
     var chans = []; for (var c = 0; c < ch; c++) chans.push(ab.getChannelData(c));
     var outN = Math.floor(take * RATE / sr), out = new Int16Array(outN), step = sr / RATE;
     for (var i = 0; i < outN; i++) {
       var a = Math.floor(i * step), b = Math.min(take, Math.max(a + 1, Math.floor((i + 1) * step))), sum = 0;
-      for (var j = a; j < b; j++) { for (var k = 0; k < ch; k++) sum += chans[k][j]; }
+      for (var j = a; j < b; j++) { for (var k = 0; k < ch; k++) sum += chans[k][from + j]; }
       var v = sum / ((b - a) * ch);
       out[i] = v < -1 ? -32768 : v > 1 ? 32767 : Math.round(v * 32767);
     }
-    return { pcm: out, cut: n > take + sr };   // a second's grace: a recording stopped at the limit is not "cut"
+    return { pcm: out, cut: n - from > take + sr };   // a second's grace: a recording stopped at the limit is not "cut"
   }
   function encode(L, pcm, onProgress) {
     return new Promise(function (res, rej) {
@@ -80,6 +81,28 @@
       });
     });
   }
+  /* A LONG RECORDING IN PARTS (Ramy, 5 Dec 2026, C/21: a phone recording of a longer interview kept only its first ten
+     minutes and the rest was lost). fitParts reads the file once and writes it again as parts of partSeconds each (the
+     last one shorter), up to maxParts; a tail of under two seconds is no part. It resolves { parts: [{ blob, seconds }],
+     dropped } where dropped says the file ran past maxParts parts. onProgress runs from 0 to 1 over all the parts. */
+  function fitParts(blob, o) {
+    o = o || {};
+    var len = o.partSeconds || 600, most = o.maxParts || 3;
+    return Promise.all([loadLame(), blob.arrayBuffer()]).then(function (r) {
+      return decode(r[1]).then(function (ab) {
+        var total = ab.length / ab.sampleRate, count = Math.max(1, Math.min(most, Math.ceil((total - 2) / len))), out = [];
+        if (total <= 0.5) throw new Error('there is no sound in this file');
+        return (function next(i) {
+          if (i >= count) return { parts: out, dropped: total > count * len + 2 };
+          var m = mono16(ab, len, i * len);
+          if (!m.pcm.length) return next(count);
+          return encode(r[0], m.pcm, o.onProgress ? function (f) { o.onProgress((i + f) / count); } : null).then(function (mp3) {
+            out.push({ blob: mp3, seconds: Math.round(m.pcm.length / RATE) }); return next(i + 1);
+          });
+        })(0);
+      });
+    });
+  }
   /* ready(): fetch the encoder ahead of need (when Record is pressed), so the end of an interview does not wait on the network */
-  root.HubAudioFit = { fit: fit, ready: function () { return loadLame().catch(function () {}); } };
+  root.HubAudioFit = { fit: fit, fitParts: fitParts, ready: function () { return loadLame().catch(function () {}); } };
 })(typeof window !== 'undefined' ? window : globalThis);
