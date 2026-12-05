@@ -7321,8 +7321,10 @@ function autoClose_(courseId, set, props, why) {
   if (!people.length) miss.push('no trainees on the course');
   if (ungraded) miss.push(ungraded + ' without a final grade');
   if (unfiled) miss.push(unfiled + (unfiled === 1 ? ' final report not filed' : ' final reports not filed'));
-  var ver = props.getProperty(verKey_(String(courseId))) || '', last = parseInt(ver.slice(0, -4), 36);
-  if (!(last > 0) || Date.now() - last < 2 * 864e5) miss.push('something changed in the last two days');
+  var ver = props.getProperty(verKey_(String(courseId))) || '';
+  /* NO TWO QUIET DAYS ANY MORE (v337, Ramy, 5 Dec 2026: "everything is in the center's folder, the reports are submitted,
+     it's all done ... regardless of the forty-eight-hour thing"). The last report filed is the end: the course closes for
+     the tutors at the next half-hourly run once everything above holds and nothing waits to be filed. */
   if (driveFolderId_(set.exportFolder) && props.getProperty('EXPORT_SEEN_' + courseId) !== ver + '|2') miss.push('something is waiting to be filed');
   if (why) return miss;
   if (miss.length) return false;
