@@ -7307,10 +7307,20 @@ function autoClose_(courseId, set, props, why) {
   if (!(String(set.end || '') >= ACCESS_ENDS_FROM_)) miss.push('a course that ended before this was built is never closed by itself');
   var meetings = (set.gradeForm && set.gradeForm.meetings) || [];
   if (!meetings.length) miss.push('the grade meeting is not recorded');
-  var people = rosterWithRecords_(courseId, { tracker: true }), ungraded = 0;
-  people.forEach(function (t) { var tr = (t.records || {}).tracker || {}; if (!tr.withdrawn && !String((tr.grades || {}).final || '').trim()) ungraded++; });
+  var people = rosterWithRecords_(courseId, { tracker: true }), ungraded = 0, unfiled = 0;
+  /* THE FINAL REPORTS BEFORE THE DOOR CLOSES (v337, Ramy, 5 Dec 2026: "add the final report condition before the 11th").
+     A final grade and its final report are two steps: the report is written and filed after the assessor agrees the
+     grades. On a course with a center folder, the tutors keep their links until every graded trainee's report has been
+     filed (tracker.grades.reportFiledAt, set by "File it in <name>'s folder" on 16_final_report.html).
+     The store's own note of the filing (exported state, 'doc:Final report', written by fileDoc) counts as well, so the
+     answer never hangs on the page's copy reaching the store. */
+  var filing = !!driveFolderId_(set.exportFolder), exp = filing ? (courseRead_(courseId, 'exported') || {}) : {};
+  people.forEach(function (t) { var tr = (t.records || {}).tracker || {}; if (tr.withdrawn) return; var g = tr.grades || {};
+    if (!String(g.final || '').trim()) ungraded++;
+    else if (filing && !g.reportFiledAt && !((exp[t.token] || {})['doc:Final report'])) unfiled++; });
   if (!people.length) miss.push('no trainees on the course');
   if (ungraded) miss.push(ungraded + ' without a final grade');
+  if (unfiled) miss.push(unfiled + (unfiled === 1 ? ' final report not filed' : ' final reports not filed'));
   var ver = props.getProperty(verKey_(String(courseId))) || '', last = parseInt(ver.slice(0, -4), 36);
   if (!(last > 0) || Date.now() - last < 2 * 864e5) miss.push('something changed in the last two days');
   if (driveFolderId_(set.exportFolder) && props.getProperty('EXPORT_SEEN_' + courseId) !== ver + '|2') miss.push('something is waiting to be filed');
