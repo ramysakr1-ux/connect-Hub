@@ -607,6 +607,18 @@ function longDate(iso){
    browser forget the tutor link. Only this page changes; the pages it opens are still the tutor's. */
 const SEE_AS = (function(){ try { const q = new URLSearchParams(location.search).get('as');
   if (q === 'assessor') sessionStorage.setItem('chub:seeAs', 'assessor'); if (q === 'tutor') sessionStorage.removeItem('chub:seeAs');
+  /* ONE PAGE, NOT THREE ON THE BACK TRAIL (Ramy, 5 Dec 2026: "I'm stuck in a loop now between the assessor view and see it
+     as the assessor ... Can't go back to my dashboard"). ?as= made the pack a new page on Lite's Back trail each time, so
+     Back from your view led to the assessor's view and its button back again. The switch now leaves the link as it was
+     and takes its own step off the trail: Back from the pack goes where it went before the switch. */
+  if (q) {
+    const u = new URL(location.href); u.searchParams.delete('as'); const clean = u.pathname + u.search;
+    history.replaceState(history.state, '', clean + u.hash);
+    let t = []; try { t = JSON.parse(sessionStorage.getItem('hub:trail') || '[]'); } catch (e) {} if (!Array.isArray(t)) t = [];
+    t = t.map(x => { try { const v = new URL(x, location.origin); v.searchParams.delete('as'); return v.pathname + v.search; } catch (e) { return x; } })
+      .filter((x, i, a) => i === 0 || x !== a[i - 1]);
+    sessionStorage.setItem('hub:trail', JSON.stringify(t));
+  }
   return window.HubMode === 'tutor' && sessionStorage.getItem('chub:seeAs') === 'assessor'; } catch (e) { return false; } })();
 const MODE = SEE_AS ? 'assessor' : window.HubMode;
 if (SEE_AS) document.body.insertAdjacentHTML('afterbegin', '<div class="seeas" role="status"><span><b>You are seeing the pack as the assessor sees it.</b> Pages you open from here still open as a tutor.</span><a href="12_assessor_pack.html?as=tutor">Back to your view</a></div>');
