@@ -99,6 +99,15 @@ HubHelpGuides.add('3_tutor_feedback', function(h){
       if (/not yet saved/.test(st)) return 'It is returned on this computer, but it has not reached the course yet. It will be sent again.';
       return returned() || /^Returned/.test(st) ? 'It is returned. The trainee can read it now.' : 'It is not returned yet. Fill in what was missing, then press Return again.'; } },
     reopen: { for: 'Change feedback that has already been returned (reopen it, edit it again, take it back).', avail: returned, steps: reopenSteps, end: 'The form is open again.' },
+    /* GIVE IT BACK (Ramy, 5 Dec 2026: Help could not answer it): after the day's first TP a trainee's own Take it back is
+       gone and their page says to ask the tutor; this is the tutor's half. */
+    give_back: { for: 'Give a trainee their sent lesson plan back, so they can change it and send it again (unlock their plan, return the plan to them, let them edit it, they asked for it back, the plan is locked).',
+      avail: function(){ return seen(q('#giveBackBtn')); }, steps: [
+      { text: 'Press Give it back, at the top, beside Plan turned in. A box asks first.', aim: function(){ return q('#giveBackBtn'); }, ok: function(){ return !!dialog() || !q('#giveBackBtn'); } },
+      { text: 'Press Give it back in the box. The plan becomes theirs to change again.', aim: function(){ return q('.confirm-overlay .confirm-action'); },
+        ok: function(){ return !q('#giveBackBtn'); }, skip: function(){ return !dialog(); },
+        abort: function(){ return !dialog() && q('#giveBackBtn') ? 'It is still with you. Nothing was changed.' : null; } }
+    ], end: 'It is theirs again, as a draft. It counts as sent only when they send it again.' },
     dictate: { for: 'Dictate instead of typing: speak the feedback into a box.', avail: function(){ return !!q('.dictbtn') && !returned(); }, steps: [
       { text: 'Click into the box you want to dictate into.', aim: function(){ return emptyLine('lST', 'lSP'); }, ok: function(){ var a = active(); return !!(a && a.matches && a.matches('textarea, input[type=text], .pt-text')); }, skip: function(){ var a = active(); return !!(a && a.matches && a.matches('textarea, input[type=text], .pt-text')); } },
       { text: 'Press Dictate, in the bottom bar. I stop listening while you dictate.', aim: function(){ return q('.dictbtn'); }, ok: function(){ return !!q('.dictbtn.rec'); } }
@@ -120,6 +129,7 @@ HubHelpGuides.add('3_tutor_feedback', function(h){
     ], end: function(){ return railOff() ? 'The list is hidden. The buttons above the boxes bring it back.' : 'The Criteria list is back.'; } }
   };
   var facts = [
+    function(){ return q('#giveBackBtn') ? 'A trainee\'s sent plan can be given back to them: Give it back, at the top, beside Plan turned in. It becomes their draft again until they send it again.' : 'Give it back, at the top, shows only while the trainee\'s plan is sent. A plan not sent yet is still theirs to change.'; },
     'This form is where a tutor writes the feedback on one trainee\'s TP lesson. The order: read the plan, write strengths and action points, star an action point, choose the grade, write the overall comment, then press Return.',
     function(){ return returned() ? 'This feedback is already returned, so the trainee can read it and the form is locked. To change it, press Reopen for edits, at the top.'
       : 'What is left to do shows on the form: an empty Strengths or Action points box, no grade chosen, or an empty Overall comment. The last thing is Return, at the bottom left.'; },

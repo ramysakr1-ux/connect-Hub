@@ -91,16 +91,16 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
         pressIn(anyDoor, 'the button')
       ], end: 'The page for that work opens: the mark sheet for an assignment, the feedback for a TP. Help is on that page too.' },
       open_strip: common.open_strip, close_strip: common.close_strip,
-      tp_feedback: { for: 'Give or read the feedback for one TP: open its feedback page (how do I give feedback on a TP, sign off feedback, the TP record, what they did in an earlier TP).', avail: has(TP_TAUGHT), steps: [
+      tp_feedback: { for: 'Give or read the feedback for one TP: open its feedback page (how do I give feedback on a TP, sign off feedback, the TP record, what they did in an earlier TP; reopen or change returned feedback, edit it again; give a trainee their lesson plan back, unlock their plan).', avail: has(TP_TAUGHT), steps: [
         { text: 'Click a colored square in the trainee\'s row. Each square is one TP, in order.', aim: TP_TAUGHT,
           done: { all: [{ click: TP_TAUGHT }, tpPrimary] }, skip: tpPrimary },
         pressIn('#detail .act.primary', 'the button')
       ], end: 'It opens on the feedback page. Help is on that page too.' },
-      mark: { for: 'Mark an assignment: open the mark sheet for one that is waiting to be marked (how do I mark an assignment from here, mark the work that came in, a box says To mark).', avail: has('.t1 .cell.as.mark'), steps: [
+      mark: { for: 'Mark an assignment: open the mark sheet for one that is waiting to be marked (how do I mark an assignment from here, mark the work that came in, a box says To mark; return it unmarked, send it back without a mark).', avail: has('.t1 .cell.as.mark'), steps: [
         openFrom('.t1 .cell.as.mark', 'Click a dark blue box that says To mark.', '#detail a.act[href^="10_tutor_assignment_marking"]'),
         pressIn('#detail a.act[href^="10_tutor_assignment_marking"]', 'Open the mark sheet')
       ], end: 'The mark sheet opens. Help is on that page too.' },
-      marked_record: { for: 'Open a marked assignment\'s record (the outcome, the comments).', avail: any(MARKED), steps: [
+      marked_record: { for: 'Open a marked assignment\'s record (the outcome, the comments; take it back to change the marks, reopen a marked assignment).', avail: any(MARKED), steps: [
         openBox(MARKED, 'Click a box that says Pass, Resubmit or Fail.', '#detail a.act[href^="11_assignment_record"]'),
         pressIn('#detail a.act[href^="11_assignment_record"]', 'Open the marked record')
       ], end: 'The marked record opens. Help is on that page too.' },

@@ -53,12 +53,12 @@ HubHelpGuides.add('5_tutor_dashboard', function(h){
       { text: rowText('Write feedback'), aim: function(){ return writeBtn() || firstSeen('#rows .trc-tp .rowbtn.go'); }, done: { click: '#rows .trc-tp a[href^="3_tutor_feedback"]' },
         abort: function(){ return onTab('tp') && !writeBtn() && !oneGroupOn() ? 'No lesson on the list is ready for feedback yet. Ready to write shows once the trainee turns in the self-evaluation.' : null; } }
     ], end: 'The feedback form is open. Help is on that page too.' },
-    open_tp: { for: 'Open a trainee\'s TP: their plan, self-evaluation and the feedback already returned (view feedback, read their self-evaluation).', avail: cardsShown, steps: [
+    open_tp: { for: 'Open a trainee\'s TP: their plan, self-evaluation and the feedback already returned (view feedback, read their self-evaluation; reopen or change returned feedback, edit it again; give a trainee their lesson plan back, unlock their plan).', avail: cardsShown, steps: [
       tpCard,
       { text: { desktop: 'Press the button at the right end of the trainee\'s row. It says Write feedback, Read it, View feedback or Open.', phone: 'Press the button beside the trainee\'s name. It says Write feedback, Read it, View feedback or Open.' },
         aim: '#rows .trc-tp .rowbtn', done: { click: '#rows .trc-tp .rowbtn' } }
     ], end: 'Their TP is open. Help is on that page too.' },
-    assignment: { for: 'Mark a written assignment, return it, or open one (how do I mark an assignment, where do I mark, work the trainees submitted; FOL, LRT, LSRT, LFC; open the marking page).', avail: cardsShown, steps: [
+    assignment: { for: 'Mark a written assignment, return it, or open one (how do I mark an assignment, where do I mark, work the trainees submitted; FOL, LRT, LSRT, LFC; open the marking page; return it unmarked, send it back without a mark; take back a returned one to change the marks).', avail: cardsShown, steps: [
       asgCard,
       { text: 'Press the name of the assignment, for example FOL, to open its list.', aim: closedAsg,
         done: { shown: OPENROW }, skip: { shown: OPENROW },
