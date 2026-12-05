@@ -2282,6 +2282,16 @@ window.hubIsReference = function(s){
     var n = new Date(), p = d.split('-');
     return new Date(+p[0], +p[1] - 1, +p[2], n.getHours(), n.getMinutes(), n.getSeconds()).getTime();
   };
+  /* AN OPENING TIME (Ramy, 5 Dec 2026: the last page "when the second TP8 is done on Thursday"; Life after CELTA "on Tuesday
+     at 5"). A setting written "YYYY-MM-DDTHH:MM" is that time on the course's own clock (settings.timeZone). hubOpenTime
+     gives the moment, hubOpenPassed whether it has come; the demo clock moves it as it moves the day. */
+  window.hubOpenTime = function(v, cs){
+    var m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}:\d{2})/); if (!m) return null;
+    var i = (cs && cs.timeZone) ? window.hubZonedInstant(m[1], m[2], cs.timeZone) : null;
+    if (i == null) i = new Date(m[1] + 'T' + (m[2].length === 4 ? '0' + m[2] : m[2]) + ':00').getTime();
+    return isNaN(i) ? null : i;
+  };
+  window.hubOpenPassed = function(v, cs){ var t = window.hubOpenTime(v, cs); return t != null && window.hubNow() >= t; };
   window.hubTimeFor = function(dateISO, hhmm, courseZone){
     var out = { course: String(hhmm || ''), local: '', differs: false, zone: courseZone || '' };
     var reader = window.hubReaderZone();

@@ -636,6 +636,17 @@ async function saveAll(){
    address earlier sees only when it opens, not a half-made page with no photo and lines from a course still running. */
 function notYet(){
   const cs = S(), end = String(cs.end || '').slice(0, 10), today = (window.hubToday && hubToday()) || new Date().toISOString().slice(0, 10);
+  /* AN OPENING TIME OF ITS OWN (Ramy, 5 Dec 2026: "when the second TP8 is done on Thursday, everyone will get the final
+     page"): settings.lastPageAt, "YYYY-MM-DDTHH:MM" on the course's clock, opens it then, whatever the end date says. */
+  const at = window.hubOpenTime ? hubOpenTime(cs.lastPageAt, cs) : null;
+  if (at != null) {
+    if (window.hubOpenPassed(cs.lastPageAt, cs)) return false;
+    const d = String(cs.lastPageAt).slice(0, 10), hm = String(cs.lastPageAt).slice(11, 16);
+    const day = new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+    const clock = window.hubClock ? hubClock(hm) : hm;
+    $('app').innerHTML = '<div class="wrap staff"><p class="lbl">The last page</p><h1>Not yet.</h1><p class="sub">Your last page opens on <b>' + esc(day) + '</b> at <b>' + esc(clock) + '</b>. Come back then.</p><p><a data-back href="index.html">Back to your course</a></p></div>';
+    return true;
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(end) || today >= end) return false;
   const when = new Date(end + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
   $('app').innerHTML = '<div class="wrap staff"><p class="lbl">The last page</p><h1>Not yet.</h1><p class="sub">Your last page opens on your last day, <b>' + esc(when) + '</b>. Come back then.</p><p><a data-back href="index.html">Back to your course</a></p></div>';

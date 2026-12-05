@@ -554,7 +554,7 @@
     var toCome = false;
     $('weekList').innerHTML = week.length ? week.map(function(x){
       var open = isPage(x) && (given[x.slug] || L.isOpen(x, cs));
-      var st = x.date === now ? 'Today' : x.date < now ? 'Given' : open ? 'Open' : 'Opens ' + dayName(L.opensOn(x.date, cs)).split(' ')[0];
+      var st = x.date === now ? 'Today' : x.date < now ? 'Given' : open ? 'Open' : 'Opens ' + dayName((L.opensOnFor ? L.opensOnFor(x, cs) : L.opensOn(x.date, cs))).split(' ')[0];
       if (x.date > now && !open) toCome = true;
       var name = open ? '<a href="' + esc(x.slug) + '/">' + esc(NAMES[x.slug]) + '</a>' : (x.mat && L.isOpen(x, cs)) ? '<a href="' + esc(x.mat) + '" target="_blank" rel="noopener noreferrer">' + esc(nameOf(x)) + '</a>' : esc(nameOf(x));   /* a tutor's own session opens its materials (20 Nov 2026) */
       return '<li class="' + (x.date === now ? 'now' : '') + '"><span class="d">' + esc(dayName(x.date)) + '</span><span>' + name + '</span><span class="st">' + esc(st) + '</span></li>';

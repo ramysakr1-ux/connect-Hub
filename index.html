@@ -2239,7 +2239,10 @@ if (fbBack){
       return;
     }
 
-    if (afterEnd || lastWrap || (lastDay && tpDone)) {
+    /* the last page's own opening time, when Course admin has one (settings.lastPageAt, 5 Dec 2026): the home wraps up
+       from then; before it, not even on the last day */
+    const lastAtSet = !!(window.hubOpenTime && hubOpenTime(CS.lastPageAt, CS) != null), lastAt = lastAtSet && hubOpenPassed(CS.lastPageAt, CS);
+    if (lastAtSet ? (lastAt || afterEnd) : (afterEnd || lastWrap || (lastDay && tpDone))) {
       host.classList.remove('quiet');
       host.classList.add('hv2', 'fin');
       host.insertAdjacentHTML('afterbegin', MARK);

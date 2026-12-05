@@ -165,7 +165,13 @@ window.InputLib = (function(){
     else d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 2);
     return iso(d);
   }
-  function isOpen(x, cs){ return !!(x && x.date) && opensOn(x.date, cs) <= today(cs); }
+  /* ONE SESSION'S OWN OPENING TIME (Ramy, 5 Dec 2026: Life after CELTA "released the day before ... on Tuesday at 5").
+     settings.inputOpenAt { <session slug>: "YYYY-MM-DDTHH:MM" on the course's clock } opens that session then, if that is
+     sooner than the rule above. */
+  function openAtFor(x, cs){ var m = cs && cs.inputOpenAt, v = m && x && x.slug ? String(m[x.slug] || '') : ''; return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) ? v : ''; }
+  function openAtPassed(v, cs){ var t = zoneInstant(v.slice(0, 10), v.slice(11, 16), (cs && cs.timeZone) || 'Europe/London').getTime(); return !isNaN(t) && Date.now() >= t; }
+  function isOpen(x, cs){ if (!(x && x.date)) return false; if (opensOn(x.date, cs) <= today(cs)) return true; var v = openAtFor(x, cs); return !!v && !(cs && (cs.demoToday || cs.presentToday)) && openAtPassed(v, cs); }
+  function opensOnFor(x, cs){ var a = opensOn(x.date, cs), v = openAtFor(x, cs); return v && v.slice(0, 10) < a ? v.slice(0, 10) : a; }
   function whenText(cs){ var m = openMode(cs); return m === 'before' ? 'the day before it is taught' : m === 'weekend' ? 'on the weekend before its week' : 'on the day it is taught'; }
   function isInputLink(l){ return /input session/i.test(String((l && l.card) || '') + ' ' + String((l && l.label) || '')); }
   /* the timetable's input sessions a link's name finds; Course admin shows the first under each row */
@@ -342,7 +348,7 @@ window.InputLib = (function(){
   /* If the store never answers: a link that was good this week opens the page (go() ran above); one that was never
      checked gets the "could not be checked" card, not a blank page. */
   setTimeout(function(){ if (root.classList.contains('gating')) { if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) root.classList.remove('gating'); else seal('check'); } }, 8000);
-  return { courseEnd: courseEnd, shorts: SHORTS, matchesFor: matchesFor, hasInputs: function(tt){ return rawInputs(tt).length > 0; }, openMode: openMode, opensOn: opensOn, isOpen: isOpen, whenText: whenText, mode: mode, connectOn: connectOn, ownOn: ownOn, linkOpen: linkOpen, homeLinkOk: homeLinkOk, isInputLink: isInputLink, slugsFor: slugsFor, inputsOf: inputsOf, today: today, rd: rd, iso: iso, dateOf: dateOf, gate: gate };
+  return { courseEnd: courseEnd, shorts: SHORTS, matchesFor: matchesFor, hasInputs: function(tt){ return rawInputs(tt).length > 0; }, openMode: openMode, opensOn: opensOn, opensOnFor: opensOnFor, isOpen: isOpen, whenText: whenText, mode: mode, connectOn: connectOn, ownOn: ownOn, linkOpen: linkOpen, homeLinkOk: homeLinkOk, isInputLink: isInputLink, slugsFor: slugsFor, inputsOf: inputsOf, today: today, rd: rd, iso: iso, dateOf: dateOf, gate: gate };
 })();
 
 /* The demo is view only (Ramy, 24 Oct 2026): a session's "Print the handout"
