@@ -2992,6 +2992,10 @@ case 'inbox': {
         + (onTone === 'own' ? 'Do not add advice the notes do not give. ' : 'You may say what the trainee could do next where it follows directly from a point in the notes. ')
         + 'Keep the tutor\'s own observations and words where you can; correct spelling and grammar; write shorthand out in full, except TTT, STT, CCQs and ICQs, which trainees know. '
         + 'Address the trainee as "you". No bullet points, no headings, no criterion codes. '
+        /* BY THEME (v336, Ramy, 5 Dec 2026: "group it by theme"). The after-C/21 form has the tutor write in the Overall
+           comment itself during the lesson, with the plan's stages as headings. Asked with byTheme, the comment does not
+           retell the lesson stage by stage: it gathers what the notes say by theme. The live form does not ask for it. */
+        + (req.byTheme ? 'The notes may run in lesson order, under the names of the lesson\'s stages. Do not retell the lesson stage by stage, and do not open paragraphs with "In the lead-in", "Then" or "Next". Gather what the notes say by theme instead, such as instructions, clarifying language, monitoring and feedback, the use of the board, timing and classroom management, or rapport: one paragraph a theme, the themes that went well first. Name a stage only where it makes a point clear. ' : '')
         /* NO LENGTH CAP (v335, Ramy, 4 Dec 2026: "agree, drop it"; "take it out now"). It was "one or two paragraphs, about 80
            to 150 words", which cut a long running commentary down; his own TP6 comment ran to about 600 words. The length now
            follows the notes: everything in them goes in, written out. */
