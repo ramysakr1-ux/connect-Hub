@@ -52,6 +52,10 @@ HubHelpGuides.add('index', function(h){
     notices: { for: 'Read a new notice from the tutors (an announcement, the noticeboard).', avail: { shown: '#newNote .ngot' }, steps: [
       { text: function(){ return 'Read the new notices, in the card at the top of the page, then press ' + (((q('#newNote .ngot') || {}).textContent || 'I\u2019ve read it').trim()) + ', under them.'; }, aim: '#newNote .ngot', done: { click: '#newNote .ngot' } }
     ], end: 'Your day is back at the top. The notices stay on the Course noticeboard, and your tutors can see you have read them.' },
+    portfolio: { for: 'Open my portfolio and keep its link (my folder of PDFs, what I keep after the course, the Drive link).', avail: { any: [{ shown: '#pfNote .nopen' }, { shown: '#hero a[href*="drive.google.com"]' }] }, steps: [
+      { text: function(){ return q('#pfNote .nopen') ? 'Press Open my portfolio, in the card at the top of the page. It opens in a new tab: save that link as a bookmark, or email it to yourself.' : 'Press the first line on the card at the top, Your portfolio. It opens in a new tab: save that link as a bookmark, or email it to yourself.'; }, aim: '#pfNote .nopen, #hero a[href*="drive.google.com"]', done: { click: '#pfNote .nopen, #hero a[href*="drive.google.com"]' } },
+      { text: 'Back on this page, press I\u2019ve kept the link. Your day comes back.', aim: '#pfNote .nkept', done: { click: '#pfNote .nkept' }, skip: { not: { shown: '#pfNote .nkept' } } }
+    ], end: 'Your portfolio stays as the first line on the card until the course ends, and the folder stays open for six months after that.' },
     older_notices: { for: 'See the older notices on the noticeboard.', avail: function(){ var b = q('#stream .more'); return !!(b && seen(b) && /Older/.test(b.textContent || '')); }, steps: [
       { text: 'Press Older notices, at the top right of the Course noticeboard.', aim: '#stream .more', done: { click: '#stream .more' } }
     ], end: 'Every notice shows. Fewer, in the same place, folds them again.' },
@@ -66,6 +70,7 @@ HubHelpGuides.add('index', function(h){
     function(){ var t = ((q('#heroTitle') || {}).textContent || '');
       return 'This is your home page: it says what to do today and opens every part of the course. The order is: read the card at the top, press its button, do that work on the page that opens, then come back here for the next thing.'
         + (/Nothing is waiting|Everything is in/.test(t) ? ' Nothing is waiting on you now.' : ''); },
+    function(){ return q('#pfNote .nopen, #hero a[href*="drive.google.com"]') ? 'Your portfolio is your own folder of PDFs: your teaching practices, with your plans, self-evaluations and feedback, and your assignments. Open it from this page and keep the link: the folder stays open for six months after the course ends.' : ''; },
     'Nothing is written on this page. Each card opens the page where that work is written and turned in: the lesson plan, the self-evaluation, the written assignments. Help is on those pages too.',
     'For each TP the order is: read your TP point, write the lesson plan and language analysis and turn it in, teach, write the self-evaluation and turn it in, then read your tutor\'s feedback.',
     'Every part of the course is a card here, in the order it is needed.',
@@ -97,7 +102,7 @@ HubHelpGuides.add('index', function(h){
   var screen = {
     today_lines: function(){ return qa('#heroTodo a').length; }, today_button: { shown: '#heroGo' },
     cards_not_open_yet: function(){ return qa('.room.still').length; },
-    new_notice: { shown: '#newNote .ngot' }, noticeboard: { shown: '#stream' }, shared_today: { shown: '#shelf' },
+    new_notice: { shown: '#newNote .ngot' }, portfolio_announced: { shown: '#pfNote .nopen' }, noticeboard: { shown: '#stream' }, shared_today: { shown: '#shelf' },
     email_tutor: { shown: '#mailTutor' }, online_rooms: function(){ return qa('.or-join').filter(seen).length; },
     feedback_back_not_opened: function(){ return /not opened/i.test((q('#badgeFeedback') || {}).textContent || ''); },
     planning_grid_open: function(){ return open('roomGrid'); }, phone_layout: narrow
