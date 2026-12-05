@@ -7022,6 +7022,7 @@ function registerEdit_(req) {
    analysis, the self-evaluation and the tutor's feedback: tpHistory[n].docHTML), turned into a PDF as it stands. The
    assignments, the CELTA 5, the report and the observation tasks come next. Running it twice replaces a trainee's
    files by name; it never deletes anything else. */
+function driveFileId_(url) { return (String(url || '').match(/\/d\/([A-Za-z0-9_-]{20,})/) || String(url || '').match(/[?&]id=([A-Za-z0-9_-]{20,})/) || [])[1] || ''; }
 function driveFolderId_(url) { return (String(url || '').match(/\/folders\/([A-Za-z0-9_-]{10,})/) || String(url || '').match(/[?&]id=([A-Za-z0-9_-]{10,})/) || [])[1] || ''; }
 /* A TRAINEE'S FOLDER NAME (fixed 21 Nov 2026, an hour after the first run). The confirmed certificate name is kept as
    { name, at, by }, not as words; the first run on a real course wrote String() of that, "[object Object]", so every
@@ -7055,7 +7056,7 @@ function exportTrainees_(courseId, opt) {
   var top = childFolder_(root, 'Portfolios');
   var people = rosterWithRecords_(courseId, { agreement: true });   /* the names; each trainee's documents are read below, as they may see them */
   if (opt.only) people = people.filter(function (t) { return t.token === opt.only; });
-  var state = opt.state || {}, left = opt.max || 1, out = [], waiting = 0;
+  var state = opt.state || {}, left = opt.max || 1, matsLeft = opt.mats === 0 ? 0 : (opt.mats || 12), began = Date.now(), out = [], waiting = 0;
   /* A NEW FOLDER STARTS AGAIN (22 Nov 2026): the state remembers which folder it describes. When the course's folder is
      changed (a test folder first, the center's own later), everything is filed afresh into the new one. */
   if (state._folder !== fid || state._v !== 2) { state = { _folder: fid, _v: 2 }; }
@@ -7069,14 +7070,36 @@ function exportTrainees_(courseId, opt) {
     var due = Object.keys(hist).filter(function (n) { return /^\d+$/.test(n) && hist[n] && hist[n].docHTML; }).sort(function (a, b) { return a - b; })
       .map(function (n) { return { key: 'tp' + n, n: n, html: String(hist[n].docHTML), print: md5_(hist[n].docHTML) }; })
       .filter(function (d) { return mine[d.key] !== d.print; });
-    if (!due.length) continue;
-    if (left <= 0) { waiting += due.length; continue; }
+    /* THEIR OWN MATERIALS, IN THEIR OWN FOLDER (Ramy, 6 Dec 2026: "I would like for them to be able to open their
+       materials"). The files a trainee attached to a lesson they may already read (the plan kept with that TP:
+       tpHistory[n].state.doc.plan.matsFiles) are copied beside its PDF, each once, named for the TP. Only a file in
+       Lite's own Drive is copied; a link to their own Drive is theirs already. Nothing in Lite's folder is touched. */
+    var mats = [];
+    Object.keys(hist).forEach(function (n) {
+      if (!/^\d+$/.test(n) || !hist[n] || !hist[n].docHTML) return;
+      var pl = (hist[n].state && hist[n].state.doc && hist[n].state.doc.plan) || {};
+      var fs = (Array.isArray(pl.matsFiles) && pl.matsFiles.length) ? pl.matsFiles : (pl.matsFile ? [pl.matsFile] : []);
+      fs.forEach(function (f) { var id = f && (f.id || driveFileId_(f.url)); if (id && !mine['m' + id]) mats.push({ n: n, id: String(id), name: String(f.name || 'file') }); });
+    });
+    if (!due.length && !mats.length) continue;
+    if (left <= 0 && matsLeft <= 0) { waiting += due.length + mats.length; continue; }
     var who = folderNameOf_(t.certName, t.name);
     var folder = childFolder_(top, who);
     if (!mine.folder) { try { folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {} mine.folder = folder.getUrl(); }
     var made = [];
     due.forEach(function (d) { if (left <= 0) { waiting++; return; } putPdf_(folder, 'TP' + d.n + ' - plan, self-evaluation and feedback', d.html); mine[d.key] = d.print; made.push(d.key); left--; });
+    mats.forEach(function (m) {
+      if (matsLeft <= 0 || Date.now() - began > 200000) { waiting++; return; }
+      try {
+        var src = DriveApp.getFileById(m.id), ext = (m.name.match(/\.[A-Za-z0-9]{1,6}$/) || [''])[0], nm = ('TP' + m.n + ' - materials - ' + m.name.slice(0, m.name.length - ext.length)).replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110) + ext;
+        var had = false, same = folder.getFilesByName(nm), size = src.getSize();
+        while (same.hasNext()) { if (same.next().getSize() === size) had = true; }
+        if (!had) src.makeCopy(nm, folder);
+        mine['m' + m.id] = 1; made.push('materials' + m.n); matsLeft--;
+      } catch (e) { mine['m' + m.id] = 'x'; }   /* a file that cannot be opened (taken away since) is not tried on every run */
+    });
     state[t.token] = mine;
+    if (!made.length) continue;
     out.push({ initials: who.split(/\s+/).map(function (w) { return w.charAt(0).toUpperCase(); }).join(''), made: made, url: mine.folder });
   }
   var hand = { copied: 0, waiting: 0 };
@@ -7450,12 +7473,12 @@ function exportTick_() {
         if (!kVer || props.getProperty(kKey) !== kVer) { var kr = keepLinked_(c.id, 10); if (!kr.waiting) props.setProperty(kKey, props.getProperty(verKey_(String(c.id))) || kVer); } } } catch (eK) {}
       if (set.demoToday || set.presentToday || !driveFolderId_(set.exportFolder)) return;
       var ver = props.getProperty(verKey_(String(c.id))) || '', seenKey = 'EXPORT_SEEN_' + c.id;
-      if (ver && props.getProperty(seenKey) === ver + '|2') return;
+      if (ver && props.getProperty(seenKey) === ver + '|3') return;
       var state = courseRead_(c.id, 'exported') || {};
       var r = exportTrainees_(c.id, { state: state, max: 8, handouts: 15 });
       var mailed = 0; if (!r.waiting) { try { mailed = portfolioMails_(c.id, set, r.state); } catch (e2) {} }
       if (r.exported.length || r.handouts || mailed) courseWrite_(c.id, 'exported', r.state);
-      if (!r.waiting) props.setProperty(seenKey, (props.getProperty(verKey_(String(c.id))) || ver) + '|2');   /* all filed: nothing to do until the course moves again */
+      if (!r.waiting) props.setProperty(seenKey, (props.getProperty(verKey_(String(c.id))) || ver) + '|3');   /* all filed: nothing to do until the course moves again */
     } catch (e) {}
   });
 }
