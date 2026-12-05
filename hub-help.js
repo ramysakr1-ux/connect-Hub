@@ -193,8 +193,19 @@
           return { id: id, for: pick1(GUIDE[id].for), first_step: i < st.length ? stepText(st[i]) : endText(GUIDE[id]) };
         });
       };
+      /* WHAT CANNOT BE DONE HERE RIGHT NOW, AND WHY (Ramy, 5 Dec 2026: "build troubleshooting into help so it can explain
+         stuck or missing buttons from what's on the screen"). A walk that is not offered now and carries a why_not goes
+         with the question, so "where is Reopen?" is answered with the page's own reason, not a guess. */
+      var notNow = function(){
+        return Object.keys(GUIDE).filter(function(id){ return GUIDE[id].why_not && !availOf(id); }).slice(0, 15).map(function(id){
+          var w = ''; try { w = pick1(GUIDE[id].why_not); } catch (e) {}
+          return w ? { id: id, for: pick1(GUIDE[id].for), why: String(w).slice(0, 240) } : null;
+        }).filter(Boolean);
+      };
       var screenNow = function(){
         var out = { phone: phone(), page: PAGE };
+        /* the save pill's own words (Saving, Saved, Not saved, Could not reach the course), so "it's stuck" can be read */
+        try { var sp = document.getElementById('hubSync'); var sw = sp && seen(sp) ? (sp.textContent || '').replace(/\s+/g, ' ').trim() : ''; if (sw) out.save_status = sw.slice(0, 60); } catch (e) {}
         var add = function(spec){ Object.keys(spec || {}).forEach(function(k){ var s = spec[k], x;
           try { x = typeof s === 'function' ? s() : s && s.count ? qa(s.count).filter(seen).length : holds(s); } catch (e) { x = null; }
           if (typeof x === 'number' || typeof x === 'boolean') out[k] = x; else if (typeof x === 'string') out[k] = x.slice(0, 60); }); };
@@ -351,7 +362,7 @@
       var taskView = function(t, i){ return { id: t.id, done: t.steps.slice(0, i).map(stepText), doing: i < t.steps.length ? stepText(t.steps[i]) : null, left: leftAfter(t, i), can_skip: !!(t.steps[i] && t.steps[i].settle), end: i >= t.steps.length ? endText(t) : '' }; };
       var who4 = WHO;
       var payload = function(event, said){
-        return { screen_name: 'lite:' + PAGE.toLowerCase(), about: ABOUT, who: who4, event: event, said: said || '', task: task ? taskView(task, task.i) : null, screen: screenNow(), guide: guideNow(), facts: factsNow(), history: history };
+        return { screen_name: 'lite:' + PAGE.toLowerCase(), about: ABOUT, who: who4, event: event, said: said || '', task: task ? taskView(task, task.i) : null, screen: screenNow(), guide: guideNow(), not_now: notNow(), facts: factsNow(), history: history };
       };
       var join = function(a, b){ var c = new Uint8Array(a.length + b.length); c.set(a, 0); c.set(b, a.length); return c; };
       /* One call. The answer is a line of JSON (the words), then the voice as raw sound, which is kept as it arrives. */

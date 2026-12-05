@@ -108,7 +108,8 @@ HubHelpGuides.add('10_tutor_assignment_marking', function(h){
         ok: function(){ return !q('#saveBtn') || nameSheet(); } }
     ].concat(nameSteps('Press Save and return it. The trainee then sees the marks.')),
     end: function(){ return q('#saveBtn') ? 'It is not returned yet.' : 'It is returned. The outcome is ' + (outcome() || 'on the panel') + '.'; } },
-    return_unmarked: { for: 'Send the work back without marking it, with a reason (return unmarked, it is incomplete, missing a section).', avail: function(){ return !!q('[data-mknmenu="unmarked"]'); }, steps: [
+    return_unmarked: { for: 'Send the work back without marking it, with a reason (return unmarked, it is incomplete, missing a section).', avail: function(){ return !!q('[data-mknmenu="unmarked"]'); },
+      why_not: 'Return unmarked is offered only while the work is waiting to be marked, under More. This work is not waiting to be marked now.', steps: [
       moreStep,
       { text: 'Press Return unmarked, in the menu. The reason box opens holding your overall comment.', aim: '[data-mknmenu="unmarked"]', ok: function(){ return sheetOn('unmarked'); }, skip: function(){ return sheetOn('unmarked'); } },
       { text: 'Write the reason in the box. The trainee reads it.', aim: '#mknWhy', done: { typed: '#mknWhy', min: 10 }, settle: true,
@@ -134,7 +135,8 @@ HubHelpGuides.add('10_tutor_assignment_marking', function(h){
         ];
       },
       end: 'The new deadline is for this trainee only. Everyone else keeps theirs.' },
-    take_back: { for: 'Change the marking after it was returned (take it back, reopen it, unreturn, correct a mark).', avail: function(){ return !!q('#mknTakeBack'); }, steps: [
+    take_back: { for: 'Change the marking after it was returned (take it back, reopen it, unreturn, correct a mark).', avail: function(){ return !!q('#mknTakeBack'); },
+      why_not: function(){ return q('.mkn-takeback') ? 'The trainee has already opened the returned work, so it stays with them until they send it again. Then it comes back to marking.' : 'Take it back shows only on work that is marked and returned. This work is not returned yet, so the marking can still be changed.'; }, steps: [
       { text: 'Press Take it back, under the marks. A box asks first.', aim: '#mknTakeBack', ok: function(){ return !!dialog() || marking(); } },
       { text: 'Press Take it back in the box. The trainee stops seeing the feedback until you return it again.', aim: '.confirm-overlay .confirm-action',
         ok: function(){ return !dialog(); }, skip: function(){ return !dialog(); }, settle: 2500 }

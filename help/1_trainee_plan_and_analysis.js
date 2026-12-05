@@ -80,6 +80,7 @@ HubHelpGuides.add('1_trainee_plan_and_analysis', function(h){
         if (dialog()) return 'It is not turned in yet. The box on the page says why.';
         return turnedIn() ? 'It is turned in. Your tutor has it now. Take it back, at the top, makes it a draft again until teaching practice starts that day.' : 'It is not turned in. Nothing was sent.'; } },
     take_back: { for: 'Take back a plan you turned in, to change it (unsubmit, edit it again).', avail: turnedIn,
+      why_not: function(){ return tbLocked() ? 'The first teaching practice of that day has started, so the plan is locked. Ask your tutor to give it back to you.' : 'Take it back shows only on a plan that is turned in. This plan is not turned in, so it can be changed as it is.'; },
       steps: takeBackSteps, end: takeBackEnd },
     go_home: { for: 'Go back to your home page (leave the plan).', steps: [
       { text: 'Press Back, at the top left. Nothing is lost.', aim: '.board > a.back', done: { click: '.board > a.back' } }
