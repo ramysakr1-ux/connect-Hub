@@ -7079,7 +7079,8 @@ function exportTrainees_(courseId, opt) {
     var mats = [];
     Object.keys(hist).forEach(function (n) {
       if (!/^\d+$/.test(n) || !hist[n] || !hist[n].docHTML) return;
-      var pl = (hist[n].state && hist[n].state.doc && hist[n].state.doc.plan) || {};
+      /* v340 (6 Dec 2026): a returned TP too big to keep its plan keeps just the plan's materials, as state.mats */
+      var pl = (hist[n].state && hist[n].state.doc && hist[n].state.doc.plan) || (hist[n].state && hist[n].state.mats) || {};
       var fs = (Array.isArray(pl.matsFiles) && pl.matsFiles.length) ? pl.matsFiles : (pl.matsFile ? [pl.matsFile] : []);
       fs.forEach(function (f) { var id = f && (f.id || driveFileId_(f.url)); if (id && !mine['m' + id]) mats.push({ n: n, id: String(id), name: String(f.name || 'file') }); });
     });
@@ -7409,7 +7410,7 @@ function keptWanted_(courseId) {
     var p = r.plan || {};
     if (p.status && p.status !== 'draft' && p.state) add(keptOfPlan_(p.state.plan), who);          /* the current plan, once handed in */
     var fb = r.feedback || {}; if (fb.state && fb.state.doc) add(keptOfPlan_(fb.state.doc.plan), who);   /* the plan the tutor is writing on */
-    var h = r.tpHistory || {}; Object.keys(h).forEach(function (n) { var d = h[n] && h[n].state && h[n].state.doc; if (d) add(keptOfPlan_(d.plan), who); });
+    var h = r.tpHistory || {}; Object.keys(h).forEach(function (n) { var st = h[n] && h[n].state; if (st && st.doc) add(keptOfPlan_(st.doc.plan), who); else if (st && st.mats) add(keptOfPlan_(st.mats), who); });   /* v340: state.mats, below */
     var a = r.assignments || {}; Object.keys(a).forEach(function (k) { var s = a[k] || {}; if (s.stage && s.stage !== 'draft') { add(keptOfRound_(s.sub1), who); add(keptOfRound_(s.sub2), who); } });
   });
   return want;

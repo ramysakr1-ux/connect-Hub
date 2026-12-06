@@ -15,7 +15,7 @@
 <title>3 · TP Feedback — Tutor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612060958">
+<link rel="stylesheet" href="hub-tokens.css?v=202612061028">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink);
@@ -647,7 +647,7 @@
   .back:hover{text-decoration:underline;}
   .draftby{font-size:.78rem; color:var(--grey); margin-right:10px;}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612060958">
+<link rel="stylesheet" href="hub-house.css?v=202612061028">
 </head>
 <body>
 <div class="board">
@@ -842,14 +842,14 @@
   </div>
 </div>
 
-<script src="hub-exchange.js?v=202612060958"></script>
-<script src="hub-shared.js?v=202612060958"></script>
-<script src="hub-store.js?v=202612060958"></script>
-<script src="hub-say.js?v=202612060958"></script>
-<script src="hub-crit-learn.js?v=202612060958"></script>
-<script src="hub-crit-vocab.js?v=202612060958"></script>
-<script src="hub-sync.js?v=202612060958"></script>
-<script src="hub-notebook.js?v=202612060958"></script>
+<script src="hub-exchange.js?v=202612061028"></script>
+<script src="hub-shared.js?v=202612061028"></script>
+<script src="hub-store.js?v=202612061028"></script>
+<script src="hub-say.js?v=202612061028"></script>
+<script src="hub-crit-learn.js?v=202612061028"></script>
+<script src="hub-crit-vocab.js?v=202612061028"></script>
+<script src="hub-sync.js?v=202612061028"></script>
+<script src="hub-notebook.js?v=202612061028"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. A trainee or an
    assessor who reached this page got the whole editable feedback form, grade
@@ -2353,6 +2353,17 @@ function loadFeedbackRecord(){
   if (TRAINEE_ID) { const tr=loadRoster().trainees[TRAINEE_ID]; return (tr&&tr.tp&&tr.tp.feedback)||null; }
   if(!CAN_STORE) return null; try{ return JSON.parse(localStorage.getItem(FEEDBACK_KEY)||'null'); }catch(e){ return null; }
 }
+/* THE MATERIALS STAY WHEN THE PLAN GOES (Ramy, 6 Dec 2026: "I would like for them to be able to open their materials").
+   A returned record too big to keep its working copy of the plan (state.doc, below) keeps the plan's materials on their
+   own, as state.mats: the link box and the attached files, names and links only. The store files them into the
+   trainee's portfolio and keeps a copy of a linked file. */
+function slimMats(doc){
+  const p=(doc&&doc.plan)||{}, fs=(Array.isArray(p.matsFiles)&&p.matsFiles.length?p.matsFiles:(p.matsFile?[p.matsFile]:[]))
+    .filter(f=>f&&(f.url||f.id)).map(f=>({ name:String(f.name||''), url:String(f.url||''), id:String(f.id||'') }));
+  const link=String(p.matsLink||'').trim();
+  return (fs.length||link) ? { matsLink:link, matsFiles:fs } : null;
+}
+function dropDoc(st){ const out=Object.assign({}, st), m=slimMats(out.doc); delete out.doc; if (m) out.mats=m; return out; }
 function saveFeedbackRecord(patch){
   if (PAST_N) {
     if (patch.status==='draft') { PAST_EDITING=true; return; }      /* Reopen for edits: nothing is taken off the trainee */
@@ -2362,7 +2373,8 @@ function saveFeedbackRecord(patch){
       let me=''; try{ me=(localStorage.getItem('chub:tutorName')||'').trim(); }catch(e){}
       const cur=Object.assign({}, h, patch, { firstReturnedAt: h.firstReturnedAt||h.returnedAt, editedBy: me||'a tutor' }); delete cur.edit;
       if (cur.state && !cur.state.doc && h.state && h.state.doc) cur.state=Object.assign({}, cur.state, { doc: h.state.doc });
-      if (cur.state && cur.state.doc) { try { if (JSON.stringify(cur).length > 46000) { cur.state=Object.assign({}, cur.state); delete cur.state.doc; } } catch(e){} }
+      if (cur.state && !cur.state.doc && !cur.state.mats && h.state && h.state.mats) cur.state=Object.assign({}, cur.state, { mats: h.state.mats });
+      if (cur.state && cur.state.doc) { try { if (JSON.stringify(cur).length > 46000) cur.state=dropDoc(cur.state); } catch(e){} }
       roster.trainees[TRAINEE_ID].tp.history[PAST_N]=cur; PAST_EDITING=false;
     } else {
       const e=Object.assign({}, h.edit||{}, patch);
@@ -2381,7 +2393,7 @@ function saveFeedbackRecord(patch){
     /* ROOM IN THE RECORD (17 Nov 2026): a record holds 50,000 characters. A returned record carries the finished
        document, which already holds the plan as it was read; if the two together run close to the limit, the form's own
        working copy of the plan (state.doc) is left out of the returned record, and the document stays whole. */
-    if (cur.status==='returned' && cur.state && cur.state.doc) { try { if (JSON.stringify(cur).length > 46000) { cur.state=Object.assign({}, cur.state); delete cur.state.doc; } } catch(e){} }
+    if (cur.status==='returned' && cur.state && cur.state.doc) { try { if (JSON.stringify(cur).length > 46000) cur.state=dropDoc(cur.state); } catch(e){} }
     roster.trainees[TRAINEE_ID].tp.feedback=cur;
     // The tracker tab reads every returned TP, not just the latest one.
     if (cur.status==='returned') {
