@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612061243">
+<link rel="stylesheet" href="hub-tokens.css?v=202612061321">
 <style>
   /* design_handoff_candidate_tracker (Ramy, 20 Sep 2026), with the Hub's
      colour-coded chips in the cells -- "I like the chips that you created.
@@ -404,7 +404,7 @@
   @media (max-width:560px){ .asg{grid-template-columns:repeat(2, minmax(0,1fr));} }
   @media print{ .filters{display:none;} .t1-row{border:1px solid #ddd; break-inside:avoid;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612061243">
+<link rel="stylesheet" href="hub-house.css?v=202612061321">
 </head>
 <body>
 <div class="page">
@@ -434,15 +434,15 @@
   </div>
   <div id="detail"></div>
 </div>
-<script src="hub-due.js?v=202612061243"></script>
-<script src="hub-shared.js?v=202612061243"></script>
-<script src="hub-rotation.js?v=202612061243"></script>
-<script src="assignment-defaults.js?v=202612061243"></script>
-<script src="hub-tracker.js?v=202612061243"></script>
-<script src="hub-store.js?v=202612061243"></script>
-<script src="hub-say.js?v=202612061243"></script>
-<script src="hub-sync.js?v=202612061243"></script>
-<script src="hub-notebook.js?v=202612061243"></script>
+<script src="hub-due.js?v=202612061321"></script>
+<script src="hub-shared.js?v=202612061321"></script>
+<script src="hub-rotation.js?v=202612061321"></script>
+<script src="assignment-defaults.js?v=202612061321"></script>
+<script src="hub-tracker.js?v=202612061321"></script>
+<script src="hub-store.js?v=202612061321"></script>
+<script src="hub-say.js?v=202612061321"></script>
+<script src="hub-sync.js?v=202612061321"></script>
+<script src="hub-notebook.js?v=202612061321"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const ROSTER_KEY = 'connect_roster_v1';
@@ -828,7 +828,9 @@ function renderDetail(all){
        documents sat behind the page (trainee walk, 22 Sep 2026). The tutor's
        branch below keeps isCurrent, because its door goes to the feedback
        SHEET, which only ever holds the current one. */
-    if (ME) { if (t.g!=='nd' && t.g!=='un') actions.push(['Read the feedback', '4_feedback_returned.html', true]); }
+    /* THAT TP, NOT THE LATEST (Ramy, 6 Dec 2026): Read the feedback on TP1 opened the room on the newest TP with TP1 folded
+       below. The room now opens its fold at the TP named after the #. */
+    if (ME) { if (t.g!=='nd' && t.g!=='un') actions.push(['Read the feedback', '4_feedback_returned.html#tp-' + n, true]); }
     else if (ASSESSOR) { if (t.fb) actions.push(['Open the TP document', `12_assessor_pack.html?${q}#tp${n}`, true]); actions.push(['Open the trainee\u2019s pack', `12_assessor_pack.html?${q}`, false]); }
     else if (t.g==='un') actions.push(['Sign off the feedback', `3_tutor_feedback.html?${q}`, true]);
     else if (t.g!=='nd' && isCurrent) actions.push(['Open the TP record', `3_tutor_feedback.html?${q}`, true]);
@@ -930,7 +932,7 @@ function renderDetail(all){
         ${trail.length ? `<div class="trail">${trail.map(e=>`<div class="ev"><div class="w">${when(e[0])}</div><div class="t">${esc(e[1])}</div></div>`).join('')}</div>` : ''}
         ${prim.map(a=>`<a class="act primary" href="${a[1]}">${a[0]}</a>`).join('')}${more.map(a=>`<a class="act" href="${a[1]}">${a[0]}</a>`).join('')}
       </section>
-      <section class="dk-col"><h3>Where they stand</h3>
+      <section class="dk-col"><h3>${ME ? 'Where you stand' : 'Where they stand'}</h3>
         ${next ? `<div class="dk-next"><small>Next</small><b>${esc(next)}</b></div>` : ''}
         <div class="facts">${facts.slice(itemN).map(factRow).join('')}</div>
       </section>
