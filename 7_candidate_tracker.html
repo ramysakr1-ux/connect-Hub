@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612061131">
+<link rel="stylesheet" href="hub-tokens.css?v=202612061141">
 <style>
   /* design_handoff_candidate_tracker (Ramy, 20 Sep 2026), with the Hub's
      colour-coded chips in the cells -- "I like the chips that you created.
@@ -404,7 +404,7 @@
   @media (max-width:560px){ .asg{grid-template-columns:repeat(2, minmax(0,1fr));} }
   @media print{ .filters{display:none;} .t1-row{border:1px solid #ddd; break-inside:avoid;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612061131">
+<link rel="stylesheet" href="hub-house.css?v=202612061141">
 </head>
 <body>
 <div class="page">
@@ -434,15 +434,15 @@
   </div>
   <div id="detail"></div>
 </div>
-<script src="hub-due.js?v=202612061131"></script>
-<script src="hub-shared.js?v=202612061131"></script>
-<script src="hub-rotation.js?v=202612061131"></script>
-<script src="assignment-defaults.js?v=202612061131"></script>
-<script src="hub-tracker.js?v=202612061131"></script>
-<script src="hub-store.js?v=202612061131"></script>
-<script src="hub-say.js?v=202612061131"></script>
-<script src="hub-sync.js?v=202612061131"></script>
-<script src="hub-notebook.js?v=202612061131"></script>
+<script src="hub-due.js?v=202612061141"></script>
+<script src="hub-shared.js?v=202612061141"></script>
+<script src="hub-rotation.js?v=202612061141"></script>
+<script src="assignment-defaults.js?v=202612061141"></script>
+<script src="hub-tracker.js?v=202612061141"></script>
+<script src="hub-store.js?v=202612061141"></script>
+<script src="hub-say.js?v=202612061141"></script>
+<script src="hub-sync.js?v=202612061141"></script>
+<script src="hub-notebook.js?v=202612061141"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const ROSTER_KEY = 'connect_roster_v1';
@@ -714,9 +714,11 @@ function asgBox(p, a){
   /* TO RESUBMIT AND RESUB TO MARK (Ramy, 1 Dec 2026: "LSRT to mark second ... is cut because it's a long sentence ... we
      want to clarify the difference between that they should resubmit and that this is the resubmission"). His words: Resubmit stays (waiting for the trainee) and the resubmission that is in reads
      Resub to mark. A word that does not fit the box goes onto a second line, never cut off. */
-  const W = { PASS: ['Pass', 'pass'], RES: ['Pass, second try', 'pass'], WAIT: [ME ? 'Handed in' : 'To mark', 'mark'], WAIT2: [ME ? 'Handed in again' : 'Resub to mark', 'mark'],
+  /* ON RESUB (Ramy, 6 Dec 2026): "it should say pass on resub or fail on resub", not "second try". */
+  const W = { PASS: ['Pass', 'pass'], RES: ['Pass on resub', 'pass'], WAIT: [ME ? 'Handed in' : 'To mark', 'mark'], WAIT2: [ME ? 'Handed in again' : 'Resub to mark', 'mark'],
     FAILRES: ['Resubmit', 'resub'], UNMARKED: ['Sent back', 'resub'], FAIL: ['Fail', 'fail'] };
   let w = W[s.code];
+  if (s.code === 'FAIL' && s.round === 2) w = ['Fail on resub', 'fail'];
   if (st === A_STATE.RESLATE) w = ['Resubmit, late', 'late'];
   else if (st === A_STATE.MISSING) w = ['Late', 'late'];
   else if (st === A_STATE.DUE) w = ['Due soon', 'soon'];
@@ -967,7 +969,7 @@ function renderDetail(all){
 /* AT A GLANCE: the second view, read only (see .vsw in the styles). */
 let VIEW = !ME && location.hash === '#glance' ? 'g' : 't';
 const GL_LETTER = { STD: ['s', 'S'], ABOVE: ['a', 'S+'], NOTSTD: ['n', 'N'] };
-const GL_AW = { PASS: ['pass', 'Pass'], RES: ['pass', 'Pass, second try'], WAIT: ['mark', 'To mark'], WAIT2: ['mark', 'Resub to mark'], FAILRES: ['res', 'Resubmit'], UNMARKED: ['res', 'Sent back'], FAIL: ['fail', 'Fail'] };
+const GL_AW = { PASS: ['pass', 'Pass'], RES: ['pass', 'Pass on resub'], WAIT: ['mark', 'To mark'], WAIT2: ['mark', 'Resub to mark'], FAILRES: ['res', 'Resubmit'], UNMARKED: ['res', 'Sent back'], FAIL: ['fail', 'Fail'] };
 const GL_SW = { STD: ['pass', 'To standard'], ABOVE: ['ab', 'Above standard'], NOTSTD: ['fail', 'Not to standard'], GIVEN: ['given', 'Returned'] };
 function renderGlance(all){
   const box = $('glance');
@@ -980,7 +982,7 @@ function renderGlance(all){
     return `<span class="gtp" aria-label="TP${t.n}: ${esc(nm)}${word ? ', ' + esc(word) : ''}">${inner}</span>`;
   };
   const asCell = (p, a) => {
-    const s = p.asg[a.key], w = GL_AW[s.code]; if (!w) return `<span class="w none">Not yet</span>`;
+    const s = p.asg[a.key], w = s.code === 'FAIL' && s.round === 2 ? ['fail', 'Fail on resub'] : GL_AW[s.code]; if (!w) return `<span class="w none">Not yet</span>`;
     const inner = `${w[1]}${s.dm ? '<span class="dm">DM</span>' : ''}`;
     return `<span class="w ${w[0]}">${inner}</span>`;
   };

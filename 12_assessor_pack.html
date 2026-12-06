@@ -25,7 +25,7 @@
 <title>Connect Lite — Assessor pack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612061131">
+<link rel="stylesheet" href="hub-tokens.css?v=202612061141">
 <style>
   :root{
     /* the control fill, for the shared confirm modal's Cancel button */
@@ -541,7 +541,7 @@
   .jr-desk{padding-top:8px;}
   .jr-papers .pf-btn, .jr-desk .pf-all .pf-btn{background:none !important; border:0 !important; box-shadow:none !important; padding:0 0 1px !important; border-radius:0 !important; border-bottom:1.5px solid #D9B45A !important; font-size:.84rem; font-weight:700; color:var(--teal);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612061131">
+<link rel="stylesheet" href="hub-house.css?v=202612061141">
 </head>
 <body data-ink="doc" data-signout="float">
 <div class="board">
@@ -573,17 +573,17 @@
 
 </div>
 
-<script src="observation-defaults.js?v=202612061131"></script>
-<script src="hub-shared.js?v=202612061131"></script>
-<script src="fol-interview.js?v=202612061131"></script>
-<script src="gtky-bank.js?v=202612061131"></script>
-<script src="assignment-defaults.js?v=202612061131"></script>
-<script src="hub-tracker.js?v=202612061131"></script>
-<script src="hub-rotation.js?v=202612061131"></script>
-<script src="hub-attendance.js?v=202612061131"></script>
-<script src="hub-store.js?v=202612061131"></script>
-<script src="hub-say.js?v=202612061131"></script>
-<script src="hub-sync.js?v=202612061131"></script>
+<script src="observation-defaults.js?v=202612061141"></script>
+<script src="hub-shared.js?v=202612061141"></script>
+<script src="fol-interview.js?v=202612061141"></script>
+<script src="gtky-bank.js?v=202612061141"></script>
+<script src="assignment-defaults.js?v=202612061141"></script>
+<script src="hub-tracker.js?v=202612061141"></script>
+<script src="hub-rotation.js?v=202612061141"></script>
+<script src="hub-attendance.js?v=202612061141"></script>
+<script src="hub-store.js?v=202612061141"></script>
+<script src="hub-say.js?v=202612061141"></script>
+<script src="hub-sync.js?v=202612061141"></script>
 <script type="text/x-hub-app">
 const T = window.HubTracker;
 const $ = id => document.getElementById(id);
@@ -883,7 +883,7 @@ function doubleMarkingRows(){
          cohort. What is missing from the sample is the quota line above,
          which counts it. */
       if (!(m.doubleMarked || m.second)) return;
-      const st = T.assignmentState(sub); const a = A_STATE[st.code] || A_STATE[''];
+      const st = T.assignmentState(sub); const a = st.code === 'FAIL' && st.round === 2 ? { t:'fail on resubmission', cls:'wrong' } : A_STATE[st.code] || A_STATE[''];
       rows.push(`<tr><td class="name">${esc(tr.name)}</td><td>${esc(k.toUpperCase())}</td><td>${esc(m.first||'—')}</td><td>${esc(m.second||'—')}</td><td><span class="chip ${m.doubleMarked?'fine':'nd'}">${m.doubleMarked?'yes':'no'}</span></td><td><span class="chip ${a.cls}">${a.t}</span></td></tr>`);
     });
   });
@@ -1345,7 +1345,7 @@ function assignmentRows(tr, under){
   const keys = ORDER.filter(k => k !== 'a5' || a5InPlay(tr.assignments || {}));
   const extra = under || {};
   return keys.map(k => {
-    const w = WORDING && WORDING[k]; const sub = (tr.assignments||{})[k] || {}; const st = T.assignmentState(sub); const a = A_STATE[st.code] || A_STATE[''];
+    const w = WORDING && WORDING[k]; const sub = (tr.assignments||{})[k] || {}; const st = T.assignmentState(sub); const a = st.code === 'FAIL' && st.round === 2 ? { t:'fail on resubmission', cls:'wrong' } : A_STATE[st.code] || A_STATE[''];
     const m = sub.markers || {};
     const trail = [];
     /* the day is enough on this line; the record it opens keeps the hour (19 Nov 2026: the line ran to six short rows) */
@@ -1599,7 +1599,7 @@ function renderOne(tr){
     const label = k === 'a5' ? 'A5' : k.toUpperCase(), title = (w && w.title) || label, canOpen = !!(sub.stage && sub.stage !== 'draft');
     const cls = st.code === 'FAIL' ? 'n' : (st.code === 'WAIT' || st.code === 'WAIT2') ? 'w' : st.code === 'FAILRES' || st.code === 'UNMARKED' ? 'r' : st.code ? '' : 'e';
     if (st.code) { const d = ymdOf(sub.marked2At || sub.sub2At || sub.marked1At || sub.sub1At);
-      const line = [AW[st.code] || st.code, mk.second ? 'double-marked' : ''].filter(Boolean).join(' · ');
+      const line = [(st.code === 'FAIL' && st.round === 2 ? 'Fail on resubmission' : AW[st.code]) || st.code, mk.second ? 'double-marked' : ''].filter(Boolean).join(' · ');
       const inner = `<span class="jr-sheet ${cls}${label.length > 3 ? ' sm' : ''}">${esc(label)}</span><span><b>${esc(title)}</b><small>${esc(line)}</small></span>`;
       put(d, 2, canOpen ? `<a class="jr-ev" href="11_assignment_record.html?trainee=${pfId}&a=${k}">${inner}</a>` : `<div class="jr-ev">${inner}</div>`); }
     else { let due = ''; try { const base = window.hubDueFor ? hubDueFor(w, tr.id || tr.token, tr.group) : (w && w.dueAt), ext = ((tr.tracker || {}).extensions || {})['a:' + k];

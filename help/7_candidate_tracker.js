@@ -19,8 +19,8 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
   /* The box's class is not enough: .resub also draws Sent back (no marked record), and .late also draws Resubmit, late
      (no Give more time). So these boxes are picked by the word they show. */
   var boxSaying = function(re){ return function(){ return qa('.t1 .cell.as').filter(function(b){ return seen(b) && re.test(((q('em', b) || {}).textContent || '').trim()); }); }; };
-  var MARKED = boxSaying(/^(Pass|Pass, second try|Resubmit|Resubmit, late|Fail)$/);   /* tutor and assessor: a marked record */
-  var MINE_MARKED = boxSaying(/^(Pass|Pass, second try|Fail)$/);                     /* the trainee's Open the record */
+  var MARKED = boxSaying(/^(Pass|Pass on resub|Resubmit|Resubmit, late|Fail|Fail on resub)$/);   /* tutor and assessor: a marked record */
+  var MINE_MARKED = boxSaying(/^(Pass|Pass on resub|Fail|Fail on resub)$/);                     /* the trainee's Open the record */
   var EMPTY = boxSaying(/^(Not yet|Due .+|Due soon|Late)$/);                         /* nothing handed in: Give more time */
   var any = function(list){ return function(){ return list().length > 0; }; };
   var openBox = function(list, words, then){
@@ -149,7 +149,7 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
       'Not done on this page: feedback is written on the TP feedback page and assignments are marked on the mark sheet; a square or box opens each. Trainees are added on Course admin. The TP points and the timetable are on the tutor dashboard.',
       'Nothing on the tracker is typed in. Each square and box is filled by the work it comes from: the submission, the mark sheet, the feedback returned and the CELTA 5.',
       'A TP square with S is To standard, S+ is Above standard, and a red N is Not to standard. A dark blue square with its number was taught and its feedback is not returned yet. A dashed square was not taught yet.',
-      'The assignment boxes say Not yet, Due with its date, Due soon (inside three days), Late, To mark, Resub to mark (the resubmission is in and waits to be marked), Pass, Pass, second try, Resubmit (waiting for the trainee to resubmit), Resubmit, late (the resubmission window has closed), Sent back or Fail. DM on a box means it was double-marked.',
+      'The assignment boxes say Not yet, Due with its date, Due soon (inside three days), Late, To mark, Resub to mark (the resubmission is in and waits to be marked), Pass, Pass on resub, Resubmit (waiting for the trainee to resubmit), Resubmit, late (the resubmission window has closed), Sent back, Fail or Fail on resub. DM on a box means it was double-marked.',
       'A box that says To mark opens the mark sheet: click it, then Open the mark sheet in the strip. A box with nothing handed in offers Give more time, which opens the date box for that trainee.',
       'Dark blue means waiting for the tutor. Soft orange means waiting for the trainee. Red means not to standard, failed or late. Green and gold are fine.',
       'A red edge at the left of a row means the trainee needs a look: a possible Fail, a TP not to standard, or an assignment failed or late.',
@@ -220,7 +220,7 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
       'Each square is a TP. S is To standard, S+ is Above standard and N is Not to standard. A dashed square is a TP not taught yet.',
       'Your latest TP stays dark blue, with its number, until your tutor has returned the feedback and your self-evaluation for it is turned in. Then its grade shows.',
       'Dark blue means it is with your tutor. Soft orange means it is waiting for you. Red means not to standard, failed or late.',
-      'The assignment boxes say Not yet, Due with its date, Due soon, Late, Handed in, Handed in again, Pass, Pass, second try, Resubmit, Resubmit, late, Sent back or Fail. Due soon means the deadline is inside three days. Resubmit, late means the time for the resubmission has passed.',
+      'The assignment boxes say Not yet, Due with its date, Due soon, Late, Handed in, Handed in again, Pass, Pass on resub, Resubmit, Resubmit, late, Sent back, Fail or Fail on resub. Due soon means the deadline is inside three days. Resubmit, late means the time for the resubmission has passed.',
       'Under CELTA 5, With your tutor means your Stage 2 is handed in and your tutor writes it next. To sign means your tutor returned a stage and it waits for your signature. Signed means it is done.',
       'Clicking a square or a box opens a strip under your row, with the button that opens the work when there is one. Close, at its top right, closes it.',
       'The Stage records and your standing are your tutor\'s, as they recorded them on the CELTA 5.',
@@ -275,7 +275,7 @@ HubHelpGuides.add('7_candidate_tracker', function(h){
       'Not on this page: joining a lesson, and the agreed grades. Back to the assessor pack, at the top left, has the online rooms and the Grades report. Nothing is approved or sent to Cambridge from the tracker.',
       'Nothing here can be changed from the assessor\'s link. The tracker is read from what the tutors returned and marked.',
       'A TP square with S is To standard, S+ is Above standard and a red N is Not to standard. Dark blue with its number was taught, with the feedback not returned yet. Dashed was not taught yet.',
-      'The assignment boxes say Not yet, Due with its date, Due soon, Late, To mark, Resub to mark (the resubmission is in and waits to be marked), Pass, Pass, second try, Resubmit (waiting for the trainee to resubmit), Resubmit, late (the resubmission window has closed), Sent back or Fail. DM on a box means it was double-marked.',
+      'The assignment boxes say Not yet, Due with its date, Due soon, Late, To mark, Resub to mark (the resubmission is in and waits to be marked), Pass, Pass on resub, Resubmit (waiting for the trainee to resubmit), Resubmit, late (the resubmission window has closed), Sent back, Fail or Fail on resub. DM on a box means it was double-marked.',
       'Under CELTA 5, Signed means the trainee signed the returned stage, and To sign means it was returned and waits for their signature.',
       'Clicking a square or a box opens a strip under the tracker, with the doors to the TP document, the marked record and the trainee\'s pack. Close, at its top right, closes it.',
       'Double marking, at the foot, counts each assignment\'s double-marked scripts against the sample in Handbook 9.2.3, and says how many tutors have marked.',
