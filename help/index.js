@@ -31,7 +31,7 @@ HubHelpGuides.add('index', function(h){
     plan: card('roomPlan', 'Lesson plan and language analysis', 'Open the lesson plan and language analysis, where a TP is planned and turned in (how do I write my lesson plan, where do I plan my lesson, submit or turn in my plan, LA sheet, procedure).', function(){ return inFrame + (narrow() ? ', the first card in it' : ', on the left'); }, 'The lesson plan is open.'),
     self_evaluation: card('roomSelf', 'Self-evaluation', 'Open the self-evaluation, written and turned in after teaching (how do I write my self-evaluation, submit it, reflection, how my lesson went).', function(){ return inFrame + (narrow() ? ', under the lesson plan' : ', in the middle'); }, 'The self-evaluation is open.'),
     feedback: card('roomFeedback', 'Teaching practice feedback', 'Read my tutor\'s feedback on a TP (how do I see my feedback, my grade, did I pass the lesson, my action points, earlier feedback).', function(){ return inFrame + (narrow() ? ', under the self-evaluation' : ', on the right'); }, 'The feedback is open.'),
-    progress: card('roomProgress', 'Your progress', 'See my progress: every TP and assignment on one grid (my grades so far, the tracker).', below, 'Your progress is open.'),
+    progress: card('roomProgress', 'Your progress', 'See my progress: every TP, assignment and CELTA 5 stage at a glance (my grades so far).', below, 'Your progress is open.'),
     assignments: card('roomAssign', 'Written assignments', 'Open the written assignments, where each one is written and submitted (how do I submit an assignment, where do I write it, attach my work, FOL, LRT, LSRT, LFC, my assignment feedback).', below, 'The written assignments are open.'),
     observation: card('roomObs', 'Observation tasks', 'Do the observation tasks (watching other teachers, peer observation, the filmed lessons).', below, 'The observation tasks are open.'),
     tp_points: card('roomPoints', 'TP points', 'See what I am teaching: my TP point for each TP (what am I teaching next time, my next lesson, what do I teach, the pages and the audio).', below, 'The TP points are open.'),
@@ -85,7 +85,7 @@ HubHelpGuides.add('index', function(h){
     'Shared by your tutors, near the top, shows what the tutors shared today and yesterday. Everything shared is in the Shared materials card.',
     'Email your tutor opens the mail app with the tutor\'s address. Tutors read mail in working hours.',
     'An online room, near the top, opens that room\'s video call in a new tab.',
-    'Your progress shows every TP and every assignment on one grid, the same view the tutor has.',
+    'Your progress shows your TPs, assignments and CELTA 5 stages at a glance.',
     'The TP7 and TP8 planning card appears once a tutor opens the grid to the group.',
     'Course resources and Course documents, near the foot, hold the center\'s files and the candidate agreement. A file kept outside Lite opens in a new tab.',
     'The name at the top is the trainee\'s first name. Sign out, beside it, makes this device forget the link. The link still works.',
@@ -97,7 +97,7 @@ HubHelpGuides.add('index', function(h){
     { id: 'h-games', when: { shown: '#doorGames' }, text: 'Feedback games, at the top, can be played on any day, not only after a feedback session.' },
     { id: 'h-signout', after: 'sign_out', text: 'On a shared computer, Sign out before leaving. Your work is on the course, not on the computer.' },
     { id: 'h-more', when: { shown: '#heroTodo details' }, text: 'The fold at the end of the list on the card at the top holds the rest of what is waiting.' },
-    { id: 'h-progress', after: 'feedback', text: 'Your progress shows every TP grade and assignment result on one grid.' }
+    { id: 'h-progress', after: 'feedback', text: 'Your progress shows every TP grade and assignment result at a glance.' }
   ];
   var screen = {
     today_lines: function(){ return qa('#heroTodo a').length; }, today_button: { shown: '#heroGo' },
