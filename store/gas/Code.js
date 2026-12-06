@@ -1277,6 +1277,12 @@ case 'inbox': {
        a demo or scratch, read-only: where it is, who is on it, what is waiting
        for a tutor, when the assessor comes, when it last changed. Names of
        trainees never leave here; counts do. */
+    /* v341 (6 Dec 2026): each trainee's kept linked files into a Materials folder in their own portfolio, once, on the
+       owner's word. dry: true answers with the plan and copies nothing. */
+    case 'copyKeptMaterials': {
+      requireOwner_(owner);
+      return copyKeptMaterials_(String(req.course || ''), !!req.dry);
+    }
     case 'ownerPulse': {
       requireOwner_(owner);
       var pulse = [];
@@ -7108,6 +7114,59 @@ function exportTrainees_(courseId, opt) {
   var hand = { copied: 0, waiting: 0 };
   if (opt.handouts) { try { hand = exportHandouts_(courseId, root, state, opt.handouts, opt.handoutsFrom); } catch (e) {} }
   return { folder: root.getName(), exported: out, waiting: waiting + hand.waiting, handouts: hand.copied, onRoster: people.length, state: state };
+}
+/* THE KEPT LINKED FILES, INTO EACH PORTFOLIO (v341, 6 Dec 2026). Ramy: "I would like for them to be able to open their
+   materials", and of the list of what goes where: "do it". Most of C/21's returned TPs had lost the list of their
+   materials (the feedback page dropped the plan copy from a record near its size limit; fixed in v340), so they cannot
+   be filed TP by TP. What Lite kept of the files trainees linked from their own Drive ("Linked files, kept", each named
+   "<first name> · <its name>") is copied into a Materials folder in that trainee's portfolio folder, their own folder
+   names kept. Coursebook pages, coursebook audio and whole published books are left out. A file already there by that
+   name is not copied again. Nothing is moved, renamed or deleted, and no record of the course is written. */
+var KEPT_LEAVE_OUT_ = /(Student.?s Book|Student%E2%80%99s|Workbook|Teacher.?s Book|\btrack \d|\.mp3$|Scrivener|Grammar[_ ]in[_ ]Use|Pronunciation[_ ]in[_ ]Use|pronunciation_in_use|Learner English)/i;
+function copyKeptMaterials_(courseId, dry) {
+  var course = courseById_(courseId); if (!course) throw new Error('No such course');
+  var set = courseRead_(courseId, 'settings') || {};
+  var fid = driveFolderId_(set.exportFolder); if (!fid) throw new Error('This course has no center folder yet');
+  var root = DriveApp.getFolderById(fid), tops = root.getFoldersByName('Portfolios');
+  if (!tops.hasNext()) throw new Error('No Portfolios folder yet');
+  var top = tops.next();
+  var keptIt = materialsFolder_(course).getFoldersByName('Linked files, kept');
+  if (!keptIt.hasNext()) return { plan: [], note: 'Nothing kept' };
+  var kept = keptIt.next();
+  var people = rosterWithRecords_(courseId, { agreement: true }), byFirst = {}, twice = {};
+  people.forEach(function (t) { if (!t || t.template) return; var f = String(t.name || '').trim().split(/\s+/)[0]; if (!f) return; if (byFirst[f]) twice[f] = 1; byFirst[f] = t; });
+  var items = [], it = kept.getFolders();
+  while (it.hasNext()) { var fo = it.next(); items.push({ kind: 'folder', obj: fo, name: fo.getName() }); }
+  it = kept.getFiles();
+  while (it.hasNext()) { var fi = it.next(); items.push({ kind: 'file', obj: fi, name: fi.getName() }); }
+  var plan = [], copied = 0, started = Date.now(), waiting = 0, mats = {};
+  var dest = function (t) { var k = t.token; if (!mats[k]) { var pf = top.getFoldersByName(folderNameOf_(t.certName, t.name)); if (!pf.hasNext()) return null; mats[k] = childFolder_(pf.next(), 'Materials'); } return mats[k]; };
+  var copyInto = function (file, folder, name) {
+    if (folder.getFilesByName(name).hasNext()) return 'there';
+    if (Date.now() - started > 300000) { waiting++; return 'waiting'; }
+    file.makeCopy(name, folder); copied++; return 'copied';
+  };
+  items.forEach(function (x) {
+    var m = /^(.*?) · (.*)$/.exec(x.name); if (!m) { plan.push({ who: '', item: x.name, what: 'not named for a trainee: left' }); return; }
+    var first = m[1], rest = m[2].trim(), t = byFirst[first];
+    if (!t || twice[first]) { plan.push({ who: first, item: rest, what: twice[first] ? 'two trainees share this first name: left' : 'no such trainee: left' }); return; }
+    if (x.kind === 'file') {
+      if (KEPT_LEAVE_OUT_.test(rest)) { plan.push({ who: first, item: rest, what: 'left out' }); return; }
+      var d = dry ? null : dest(t);
+      if (!dry && !d) { plan.push({ who: first, item: rest, what: 'no portfolio folder: left' }); return; }
+      plan.push({ who: first, item: rest, what: dry ? 'to copy' : copyInto(x.obj, d, rest) });
+      return;
+    }
+    var files = [], fit = x.obj.getFiles();
+    while (fit.hasNext()) { var f = fit.next(); files.push(f); }
+    var keep = files.filter(function (f) { return !KEPT_LEAVE_OUT_.test(f.getName()); });
+    if (!keep.length) { plan.push({ who: first, item: rest + '/', what: files.length ? 'only coursebook pages, audio or books: left out' : 'empty: left' }); return; }
+    var sub = null;
+    if (!dry) { var d2 = dest(t); if (!d2) { plan.push({ who: first, item: rest + '/', what: 'no portfolio folder: left' }); return; } sub = childFolder_(d2, rest); }
+    keep.forEach(function (f) { plan.push({ who: first, item: rest + '/' + f.getName(), what: dry ? 'to copy' : copyInto(f, sub, f.getName()) }); });
+    files.filter(function (f) { return KEPT_LEAVE_OUT_.test(f.getName()); }).forEach(function (f) { plan.push({ who: first, item: rest + '/' + f.getName(), what: 'left out' }); });
+  });
+  return { dry: dry, copied: copied, waiting: waiting, plan: plan };
 }
 /* THE COURSE'S UPLOADED FILES, COPIED BESIDE THE PORTFOLIOS (v277, 21 Nov 2026). Ramy: handouts are "separate" from the
    portfolios; Lite keeps its own files and the center's folder gets a copy. Every file uploaded on the course (the
