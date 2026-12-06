@@ -38,7 +38,7 @@
 <meta name="twitter:image" content="https://lite.celtaconnect.com/brand/share-card.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612060108">
+<link rel="stylesheet" href="hub-tokens.css?v=202612060958">
 <style>
   :root{
     /* The pane. A card on this page is a sheet of glass lying on the paper,
@@ -500,7 +500,7 @@
   .newnote.cover .nfoot span{font-size:.95rem; color:var(--grey);}
   @media (max-width:700px){ .newnote.cover{padding:22px 18px; gap:16px;} .newnote.cover h2{font-size:1.6rem;} .newnote.cover .nnotes{grid-template-columns:1fr;} .newnote.cover .ngot{width:100%;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612060108">
+<link rel="stylesheet" href="hub-house.css?v=202612060958">
 </head>
 <body>
 <div class="board">
@@ -724,20 +724,20 @@
   <footer class="foot"><span class="foot-mark"><svg viewBox="8 28 104 64" width="12" height="7" fill="none"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="var(--gold-lifted)" stroke-width="13" stroke-linecap="round"></path><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="var(--paper)" stroke-width="13" stroke-linecap="round"></path></svg></span><span class="hub-credit">designed and built by <b>Ramy</b></span></footer>
 
 </div>
-<script src="hub-due.js?v=202612060108"></script>
-<script src="observation-defaults.js?v=202612060108"></script>
-<script src="hub-shared.js?v=202612060108"></script>
-<script src="hub-hand.js?v=202612060108"></script>
-<script src="hub-ink.js?v=202612060108"></script>
+<script src="hub-due.js?v=202612060958"></script>
+<script src="observation-defaults.js?v=202612060958"></script>
+<script src="hub-shared.js?v=202612060958"></script>
+<script src="hub-hand.js?v=202612060958"></script>
+<script src="hub-ink.js?v=202612060958"></script>
 <script src="input-sessions/library.js?v=202611221105"></script>
-<script src="hub-store.js?v=202612060108"></script>
-<script src="hub-say.js?v=202612060108"></script>
-<script src="hub-shelf.js?v=202612060108"></script>
-<script src="hub-front.js?v=202612060108"></script>
-<script src="hub-sync.js?v=202612060108"></script>
-<script src="hub-notebook.js?v=202612060108"></script>
-<script src="hub-feedback.js?v=202612060108"></script>
-<script src="hub-about.js?v=202612060108"></script>
+<script src="hub-store.js?v=202612060958"></script>
+<script src="hub-say.js?v=202612060958"></script>
+<script src="hub-shelf.js?v=202612060958"></script>
+<script src="hub-front.js?v=202612060958"></script>
+<script src="hub-sync.js?v=202612060958"></script>
+<script src="hub-notebook.js?v=202612060958"></script>
+<script src="hub-feedback.js?v=202612060958"></script>
+<script src="hub-about.js?v=202612060958"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTraineeRoomOnly in hub-shared.js. These are the
    trainee's own screens; nothing in the tutor or assessor flow links to them,
@@ -2122,6 +2122,14 @@ if (fbBack){
 
   /* the portfolio's link is a line on the card, first so it is never folded away, and never the card's headline */
   if (window.__portfolioLine && !ASK_NAME && !window.NEEDS_SIGN) { list = [window.__portfolioLine].concat(list); hubPortfolioNote(window.__portfolioLine.href, window.__portfolioLine.ends || ''); }
+  /* THE COURSE FEEDBACK, ON THE CARD (Ramy, 6 Dec 2026: "I thought it would appear on their cards"). From the moment a
+     tutor opens it (Release, or its Open at time has come) until the trainee has sent it, a line on the card opens the
+     form. The last page keeps its own card for it. */
+  (function(){ const cf = CS.courseFeedback || {}; if (ASK_NAME || window.NEEDS_SIGN || cf.form === 'none' || (!cf.form && !cf.released && !cf.openAt)) return;
+    const t = cf.openAt ? Date.parse(cf.openAt) : NaN, open = !!cf.released || (!isNaN(t) && Date.now() >= t);
+    if (!open || rec('chub:courseFeedbackSent') || rec('chub:courseFeedbackSentHere')) return;
+    const line = { text: 'Course feedback is open. Tell us how the course went.', href: '33_course_feedback.html', tone: 'cf' };
+    list = window.__portfolioLine && list[0] === window.__portfolioLine ? [list[0], line].concat(list.slice(1)) : [line].concat(list); })();
   k.textContent = kind;
   h.textContent = title;
   w.innerHTML = when;
@@ -2133,8 +2141,9 @@ if (fbBack){
   const ranked = () => {
     const fold = ul.querySelector('li.todo-more'); if (fold) { fold.querySelectorAll(':scope > ul > li').forEach(li => ul.appendChild(li)); fold.remove(); }
     const items = [...ul.querySelectorAll(':scope > li')];
-    /* the portfolio's line stays first, ahead of the red ones, so it is never folded under And N more */
-    const rk = li => li.classList.contains('pf') ? 2 : li.classList.contains('red') ? 1 : 0;
+    /* the portfolio's line stays first and the course feedback's second, ahead of the red ones, so neither is ever
+       folded under And N more */
+    const rk = li => li.classList.contains('pf') ? 3 : li.classList.contains('cf') ? 2 : li.classList.contains('red') ? 1 : 0;
     items.sort((a, b) => rk(b) - rk(a)).forEach(li => ul.appendChild(li));
     const rest = [...ul.querySelectorAll(':scope > li')].slice(2);
     if (rest.length) {
