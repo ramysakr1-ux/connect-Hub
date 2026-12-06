@@ -31,7 +31,7 @@
 <title>Course feedback</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612061028">
+<link rel="stylesheet" href="hub-tokens.css?v=202612061037">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:linear-gradient(180deg,var(--paper) 0,var(--sand) 380px);}
@@ -85,21 +85,23 @@
   .tally div{display:grid; grid-template-columns:140px minmax(0,1fr) 30px; gap:10px; align-items:center; font-size:.9rem;}
   .tally i{display:block; height:10px; border-radius:999px; background:var(--teal);}
   .tally .bar{background:#EEF0F3; border-radius:999px;}
+  .qline{padding:9px 0;border-bottom:1px solid var(--sand-line);display:flex;flex-direction:column;gap:2px}
+  .qline small{color:#4A4843;font-size:.85rem}
   .held{margin:10px 0 0; padding:10px 14px; border-radius:10px; background:var(--box); font-size:.9rem; line-height:1.5;}
   .quote{margin:10px 0 0; padding:12px 14px; border-radius:10px; background:#F7F7FA; font-size:.95rem; line-height:1.5;}
   .quote small{display:block; margin-top:4px; color:var(--grey); font-size:.78rem;}
   @media print{ body{background:#fff;} .back, .noprint, #formCard{display:none !important;} .card{box-shadow:none; border:1px solid var(--sand-line); break-inside:avoid;} }
   @media (max-width:560px){ .tally div{grid-template-columns:110px minmax(0,1fr) 26px;} .card{padding:22px 16px;} .scale{gap:6px;} .scale span{padding:0 12px; font-size:.88rem;} .cbtn{margin-left:0;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612061028">
+<link rel="stylesheet" href="hub-house.css?v=202612061037">
 </head>
 <body>
 <div class="wrap"><a class="back" id="back" href="index.html">Back</a><div id="app"></div></div>
-<script src="hub-shared.js?v=202612061028"></script>
-<script src="hub-store.js?v=202612061028"></script>
-<script src="hub-say.js?v=202612061028"></script>
-<script src="hub-sync.js?v=202612061028"></script>
-<script src="hub-notebook.js?v=202612061028"></script>
+<script src="hub-shared.js?v=202612061037"></script>
+<script src="hub-store.js?v=202612061037"></script>
+<script src="hub-say.js?v=202612061037"></script>
+<script src="hub-sync.js?v=202612061037"></script>
+<script src="hub-notebook.js?v=202612061037"></script>
 <script type="text/x-hub-app">
 if (window.hubNotVolunteerRoom && hubNotVolunteerRoom())
   throw new Error('Connect Lite: stopping this page on purpose — this is one of the course’s own pages.');
@@ -243,6 +245,15 @@ function staff(){
       + '<div class="row"><button type="button" class="' + (list.length ? 'line' : 'gold') + '" id="save">Save</button>'
       + (open ? '<button type="button" class="line" id="close">Close it again</button>' : '<button type="button" class="line" id="release">Release it now</button>')
       + '<span class="status" id="status" role="status"></span></div>') + '</div>'
+    /* THE QUESTIONS, ON THE PAGE (Ramy, 6 Dec 2026: "How do I see the course feedback questions?" ... "inside course
+       feedback ... not too many tabs"; "We'll keep the button"). Before any answer came in, the tutors had no way to read the
+       form. A button on this page opens each question, with the answers a trainee can tap. */
+    + (form === 'lite' ? '<div class="card noprint" id="qsCard"><h2 style="margin:0 0 4px;font:700 1.3rem Newsreader,serif;color:var(--teal)">The questions</h2>'
+      + '<p style="margin:0;color:#4A4843">What the trainees answer. Each one-tap question can take a comment too.</p>'
+      + '<div class="row"><button type="button" class="line" id="seeQs" aria-expanded="false" aria-controls="qsList">See the questions</button></div>'
+      + '<div id="qsList" hidden>' + QS.map(x => (x.sec ? '<p class="k" style="margin:20px 0 4px">' + esc(x.sec) + '</p>' : '')
+        + '<div class="qline"><b>' + esc(x.q) + '</b>' + (x.scale ? '<small>' + x.scale.map(esc).join(' · ') + '</small>' : '<small>' + (x.note ? 'Written answer' : '') + '</small>') + '</div>').join('')
+      + '</div></div>' : '')
     + '<div class="card"><h2 style="margin:0 0 4px;font:700 1.3rem Newsreader,serif;color:var(--teal)">The answers</h2>'
       + '<p style="margin:0;color:#4A4843">' + (list.length ? list.length + (list.length === 1 ? ' trainee has' : ' trainees have') + ' answered.' : (form === 'own' ? 'The answers are on your own form.' : 'No answers yet.')) + '</p>'
       + (list.length && below ? '<p class="held">' + (heldCount ? heldCount + (heldCount === 1 ? ' comment' : ' comments') + ' from anonymous answers ' + (heldCount === 1 ? 'is' : 'are') + ' held' : 'Comments from anonymous answers are held') + ' until ' + MIN + ' trainees have answered. With fewer, a comment can show whose it is. The taps show now, and so do comments from trainees who added their name.</p>' : '')
@@ -279,6 +290,8 @@ function staff(){
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
   if ($('print')) $('print').addEventListener('click', () => window.print());
+  if ($('seeQs')) $('seeQs').addEventListener('click', () => { const l = $('qsList'), show = l.hidden;
+    l.hidden = !show; $('seeQs').setAttribute('aria-expanded', String(show)); $('seeQs').textContent = show ? 'Hide the questions' : 'See the questions'; });
   if ($('mail')) $('mail').addEventListener('click', async () => {
     const to = $('sendTo').value.trim();
     if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) { $('mailStatus').textContent = 'Type the center\u2019s email address first.'; return; }
