@@ -2501,7 +2501,16 @@ window.hubNoticeCurrent = function(p){
 /* THE DAY WORDS FOLLOW THE CALENDAR (Ramy, 23 Nov 2026: "Something was announced yesterday and it says tomorrow. Then we can
    either say like on Monday or the date, or it will change from tomorrow to today"). A notice's "today", "tonight",
    "tomorrow" and "yesterday" are read from the day it went out: on a later day "tomorrow" reads "today" when that is
-   today, and the date when it has gone. Only the screen changes; the words in the course stay as they were written. */
+   today, and the date when it has gone. Only the screen changes; the words in the course stay as they were written.
+   THE NEXT MORNING READS AS ENGLISH (7 Dec 2026, from the readers of the cover, which reads its words from here since
+   that morning; Ramy: "fix them"). "Tomorrow morning", read the next day, says "this morning", and "tomorrow night"
+   says "tonight", not "today morning" or "today night". The part of the day counts only after a plain space: a tab is
+   a pasted table's next cell and a line break is the tutor's own. On a day that has gone the words read as they did
+   before ("on Tuesday 8 December morning"). A possessive takes no "on", with a curly apostrophe as with a straight
+   one, and after the part of the day too ("Monday 7 December’s TP", "Tuesday 8 December morning’s session"). An
+   address that starts with https:// or www. is left as written, up to a space, a closing bracket or a dash. The words
+   after which no "on" is added stay as they were. "For", "to" and "at" cannot join them: after a verb they need the
+   "on" ("the slides we looked at on Monday 7 December"). */
 window.hubNoticeText = function(p){
   var text = String((p && p.text) || '');
   try {
@@ -2518,12 +2527,17 @@ window.hubNoticeText = function(p){
     var base = dayNo(outDay), nowNo = dayNo(today);
     var name = function(n){ return new Date(n * 86400000).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }); };
     var cap = function(w, src){ return /^[A-Z]/.test(src) ? w.charAt(0).toUpperCase() + w.slice(1) : w; };
-    return text.replace(/(\b(?:by|until|till|from|before|after|since|on)\s+)?\b(today|tonight|tomorrow|yesterday)\b('s)?/gi, function(all, prep, w, poss){
-      var off = { today: 0, tonight: 0, tomorrow: 1, yesterday: -1 }[w.toLowerCase()], n = base + off;
-      if (n === nowNo) return (prep || '') + cap(w.toLowerCase() === 'tonight' ? 'tonight' : 'today', w) + (poss || '');
-      var on = (prep || poss) ? '' : 'on ';
-      return (prep || '') + cap(on + name(n), w) + (poss || '');
-    });
+    var OFF = { today: 0, tonight: 0, tomorrow: 1, yesterday: -1 };
+    var swap = function(s){
+      /* sp is the part of the day as typed, after plain spaces only; on a day that has gone it is put back as it was */
+      return s.replace(new RegExp("(\\b(?:by|until|till|from|before|after|since|on)\\s+)?\\b(today|tonight|tomorrow|yesterday)\\b([ \\u00a0]+(morning|afternoon|evening|night)\\b)?(['\u2019]s)?", 'gi'), function(all, prep, w, sp, part, poss){
+        var lw = w.toLowerCase(), pt = part ? part.toLowerCase() : '', n = base + OFF[lw];
+        if (n === nowNo) return (prep || '') + cap(pt === 'night' || lw === 'tonight' ? 'tonight' : pt ? 'this ' + pt : 'today', w) + (poss || '');
+        return (prep || '') + cap(((prep || poss) ? '' : 'on ') + name(n), w) + (sp || '') + (poss || '');
+      });
+    };
+    /* an address that starts with https:// or www. is never rewritten: only the words between addresses are */
+    return text.split(/(https?:\/\/[^\s<)\u2014]+|\bwww\.[^\s<)\u2014]+)/i).map(function(part, i){ return i % 2 ? part : swap(part); }).join('');
   } catch (e) { return text; }
 };
 
