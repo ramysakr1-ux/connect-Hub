@@ -14,8 +14,8 @@
  *
  * NO ANSWER ON THE PAGE, SO NONE IS PRINTED: 1 So, where next? (pair talk); 3 the trainee's own CELTA line (the key is
  * a model, printed); 5 Questions to ask them (the trainee ticks the ones that matter; no right ones); 9 Your first-year
- * plan (the trainee's own). Parts 4, 6, 7 and 8 are to read. What happened to the old list (part 8) is information,
- * not an answer, and prints in both prints as before.
+ * plan (the trainee's own). Parts 4, 6, 7 and 8 are to read. (What happened to the old list came off part 8 on
+ * 8 Dec 2026, Ramy: "They don't need to know about the old list. They never saw the old list.")
  *
  * Nothing is copied into this file. Nothing the trainee did is touched: the ticks, the typed boxes and the plan stay as
  * they are, and nothing is opened or shut on the screen.
