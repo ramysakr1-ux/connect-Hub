@@ -91,10 +91,12 @@ const ROOMS = {
   '26_volunteer.html':               { trainee:'refuse', tutor:'refuse', assessor:'refuse', volunteer:'open'   },
   '27_volunteer_certificate.html':   { trainee:'refuse', tutor:'open',   assessor:'refuse', volunteer:'open'   },
 };
+/* a tutor's and an assessor's copy holds the roster once the course has loaded, even an empty one; a copy without it is
+   not taken as loaded and the page waits for the store (hub-sync.js, 8 Dec 2026), so the seeds carry an empty roster */
 const MODES = [
   { name:'trainee',  seed:{ 'hub:t':'check-t', 'hub:booted':'trainee:check-t' },  q:'?t=check-t' },
-  { name:'tutor',    seed:{ 'hub:k':'check-k', 'hub:booted':'tutor:check-k' },    q:'?k=check-k' },
-  { name:'assessor', seed:{ 'hub:a':'check-a', 'hub:booted':'assessor:check-a' }, q:'?ak=check-a' },
+  { name:'tutor',    seed:{ 'hub:k':'check-k', 'hub:booted':'tutor:check-k', connect_roster_v1:'{"trainees":{}}' },    q:'?k=check-k' },
+  { name:'assessor', seed:{ 'hub:a':'check-a', 'hub:booted':'assessor:check-a', connect_roster_v1:'{"trainees":{}}' }, q:'?ak=check-a' },
   /* A volunteer student (30 Sep 2026): a member of the public on their own
      link. Their token carries its course, the way the store mints it. */
   { name:'volunteer', seed:{ 'hub:v':'check-volunteer', 'hub:booted':'volunteer:check-volunteer',

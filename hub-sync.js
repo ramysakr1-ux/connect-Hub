@@ -75,19 +75,90 @@
     var big = [];
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k === but || !/^(connect_|chub[:_]|hub:)/.test(k)) continue; var v = rawGet(k) || ''; if (v.length > 20000 && WIDE.test(v)) big.push([k, v]); } } catch (e) {}
     big.sort(function(a, b){ return b[1].length - a[1].length; });
-    big.forEach(function(kv){ var n = plain(kv[1]); if (!n) return; try { rawRemove(kv[0]); rawSet(kv[0], n); } catch (e) { MEM[kv[0]] = kv[1]; } });
+    big.forEach(function(kv){ var n = plain(kv[1]); if (!n) return; try { rawRemove(kv[0]); rawSet(kv[0], n); } catch (e) { MEM[kv[0]] = kv[1]; shelve(kv[0]); } });
     return big.length;
   };
   /* write k, whatever it takes: as it is, then in plain characters, then after making room, then in the page's memory */
   var keep = function(set, remove, k, v){
-    try { set(k, v); delete MEM[k]; return; } catch (e) { if (!full(e)) throw e; }
+    try { set(k, v); delete MEM[k]; if (k !== 'hub:mem') unshelve(k); return; } catch (e) { if (!full(e)) throw e; }
     var n = plain(v);
-    if (n) { try { set(k, n); delete MEM[k]; return; } catch (e1) { if (!full(e1)) throw e1; } }
-    if (makeRoom(k)) { try { set(k, n || v); delete MEM[k]; return; } catch (e2) { if (!full(e2)) throw e2; } }
+    if (n) { try { set(k, n); delete MEM[k]; unshelve(k); return; } catch (e1) { if (!full(e1)) throw e1; } }
+    if (makeRoom(k)) { try { set(k, n || v); delete MEM[k]; unshelve(k); return; } catch (e2) { if (!full(e2)) throw e2; } }
     MEM[k] = String(v); try { remove(k); } catch (e3) {}   /* never an older copy left to be read */
+    shelve(k);
   };
+  /* THE BIGGER SHELF (Ramy, 8 Dec 2026: on C/21 a tutor's feedback form for a trainee's TP7 opened empty; "do the proper
+     cure too"). What did not fit above lived only in this page's memory, so the next page opened without it: C/21's
+     trainees, and a feedback form that said "Nothing turned in yet". It is now also kept in the browser's other store
+     (IndexedDB), which holds far more, and the next page reads it back from there before it is drawn.
+     hub:mem lists each key kept there, with a stamp that changes on every write; the shelf keeps the same stamp beside the
+     value. A page takes the shelf's copy only when the two stamps agree, so a write that never reached the shelf (a tab
+     closed at once, another tab writing too) is never read as current: that page waits for the store, as on a first open. */
+  var SHELF_DB = 'lite-shelf', SHELF_WAIT = {}, shelfOpen = null, MY_STAMP = {};
+  function memMap(){ try { var m = JSON.parse(rawGet('hub:mem') || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (e) { return {}; } }
+  function memPut(k, st){ try { var m = memMap(); if (st == null) { if (!(k in m)) return false; delete m[k]; } else m[k] = st;
+    if (Object.keys(m).length) rawSet('hub:mem', JSON.stringify(m)); else rawRemove('hub:mem'); return true; } catch (e) { return false; } }
+  function shelf(){
+    if (!shelfOpen) shelfOpen = new Promise(function(res, rej){
+      try { var r = indexedDB.open(SHELF_DB, 1);
+        r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); };
+        r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; r.onblocked = function(){ rej(new Error('blocked')); };
+      } catch (e) { rej(e); }
+    });
+    return shelfOpen;
+  }
+  function shelfDo(mode, fn){ return shelf().then(function(db){ return new Promise(function(res, rej){
+    var t = db.transaction('kv', mode), q = fn(t.objectStore('kv'));
+    t.oncomplete = function(){ res(q && q.result); }; t.onerror = t.onabort = function(){ rej(t.error); };
+  }); }); }
+  /* the stamp first, then the value: until the value is on the shelf the two disagree, and nobody reads it */
+  function shelve(k){
+    var st = Date.now().toString(36) + '.' + Math.floor(Math.random() * 1e9).toString(36);
+    /* a stamp that cannot be noted leaves no list to trust: the next page waits for the store */
+    MY_STAMP[k] = st; if (!memPut(k, st)) { try { rawRemove('hub:mem'); } catch (e) {} } try { rawSet('lite-shelf', '1'); } catch (e) {}
+    clearTimeout(SHELF_WAIT[k]); SHELF_WAIT[k] = setTimeout(function(){ shelfFlush(k); }, 400);
+  }
+  function shelfFlush(k){
+    clearTimeout(SHELF_WAIT[k]); delete SHELF_WAIT[k];
+    if (!Object.prototype.hasOwnProperty.call(MEM, k)) return;
+    var v = MEM[k], st = MY_STAMP[k];
+    try { shelfDo('readwrite', function(o){ o.put({ v: v, st: st }, k); }).catch(function(){}); } catch (e) {}
+  }
+  function unshelve(k){
+    delete MY_STAMP[k]; clearTimeout(SHELF_WAIT[k]); delete SHELF_WAIT[k];
+    if (!memPut(k, null)) return;
+    try { shelfDo('readwrite', function(o){ o.delete(k); }).catch(function(){}); } catch (e) {}
+  }
+  /* read back into this page what is on the shelf; true only when every key came back with its stamp. An answer later
+     than four seconds is not used at all: by then the page is asking the store, and an old copy must not land over its answer. */
+  function shelfLoad(keys){
+    var m = memMap(), done = false;
+    return new Promise(function(res){
+      var finish = function(ok){ if (done) return; done = true; res(ok); };
+      setTimeout(function(){ finish(false); }, 4000);
+      shelfDo('readonly', function(o){ var out = {}; keys.forEach(function(k){ var q = o.get(k); q.onsuccess = function(){ out[k] = q.result; }; }); return { result: out }; })
+        .then(function(out){
+          if (done) return;
+          var ok = keys.every(function(k){ var r = out[k]; return !!r && r.st === m[k] && typeof r.v === 'string'; });
+          if (ok) keys.forEach(function(k){ MEM[k] = out[k].v; });
+          finish(ok);
+        }, function(){ finish(false); });
+    });
+  }
+  window.addEventListener('pagehide', function(){ Object.keys(SHELF_WAIT).forEach(shelfFlush); });
+  /* NOTHING LEFT BEHIND (Ramy, 8 Dec 2026: "yes, add that"). Signing out empties this browser's copy, and the shelf goes
+     with it, so a shared computer keeps no course. lite-shelf (outside the hub:, chub: and connect_ names that signing
+     out takes away) says the shelf has been used; a page that finds it set and nothing listed in hub:mem empties the
+     shelf, so a copy is never left there however the browser's copy was emptied. */
+  function shelfWipe(){
+    Object.keys(SHELF_WAIT).forEach(function(k){ clearTimeout(SHELF_WAIT[k]); delete SHELF_WAIT[k]; }); MY_STAMP = {};
+    try { rawRemove('hub:mem'); } catch (e) {}
+    var gone = function(){ try { rawRemove('lite-shelf'); } catch (e) {} };
+    try { shelfDo('readwrite', function(o){ o.clear(); }).then(gone, function(){}); } catch (e) {}
+  }
+  try { if (rawGet('lite-shelf') && !Object.keys(memMap()).length) shelfWipe(); } catch (e) {}
   origSet = function(k, v){ keep(rawSet, rawRemove, k, v); };
-  origRemove = function(k){ delete MEM[k]; rawRemove(k); };
+  origRemove = function(k){ delete MEM[k]; rawRemove(k); unshelve(k); };
   origGet = function(k){ return Object.prototype.hasOwnProperty.call(MEM, k) ? MEM[k] : rawGet(k); };
   (function(){
     var pGet0 = Storage.prototype.getItem;
@@ -502,7 +573,7 @@
   window.HubSync.whenFresh = function(){ return FRESH ? Promise.resolve(true) : new Promise(function(r){ FRESH_WAITERS.push(r); }); };
   window.HubSync.owe = function(){ MOVE_OWED = true; };
   /* signing out empties this browser's storage: those removals are not the trainee clearing her records (hub-shared.js) */
-  window.HubSync.forget = function(){ LEAVING = true; queue = {}; clearTimeout(timer); timer = null; };
+  window.HubSync.forget = function(){ LEAVING = true; queue = {}; clearTimeout(timer); timer = null; shelfWipe(); };
   /* A QUIET REFRESH (3 Nov 2026). A roster write (Add all, Remove, Rename) leaves this browser's copy behind, and the
      next page used to boot from scratch: it showed the old copy ("No trainees on the roster yet" on TP points), then
      reloaded itself a few seconds later, and a click made in between was lost (Ramy: "I have to click four or five
@@ -670,7 +741,7 @@
     keep(function(a, b){ pSet.call(localStorage, a, b); }, function(a){ pRemove.call(localStorage, a); }, k, v);   /* fits, or in plain characters, or in the page */
     route(k, v);
   };
-  Storage.prototype.removeItem = function(k){ if (this === localStorage) delete MEM[k]; pRemove.call(this, k); if (this === localStorage) route(k, null); };
+  Storage.prototype.removeItem = function(k){ if (this === localStorage) { delete MEM[k]; unshelve(k); } pRemove.call(this, k); if (this === localStorage) route(k, null); };
   try { ['setItem', 'removeItem'].forEach(function(k){ if (Object.prototype.hasOwnProperty.call(localStorage, k) || origGet(k) !== null) pRemove.call(localStorage, k); }); } catch (e) {}
 
   // ---- preload ------------------------------------------------------------------
@@ -746,6 +817,9 @@
   mayaSigned();
   var cached = false; try { cached = localStorage.getItem('hub:booted') === identity; } catch (e) {}
   if (DEMO && !demoSession()) cached = false;   /* a new visit: wait for the clean course, not last visit's copy */
+  /* what did not fit is read back from the shelf (THE BIGGER SHELF, above) before this page goes on: see go(), at the end */
+  var SHELF_NEED = [];
+  if (cached) SHELF_NEED = Object.keys(memMap()).filter(function(k){ return rawGet(k) == null && !Object.prototype.hasOwnProperty.call(MEM, k); });
   var dirty = {}, started = false;
   // Writes the store never confirmed: their keys are off-limits to the boot,
   // and they go out again now. A roster write is one trainee's one record,
@@ -1358,6 +1432,18 @@
   }
   function unanswered(){ if (WAIT && !started) drawStale(); }
 
+  /* A copy with a part missing is not a copy (8 Dec 2026): a key the shelf could not give back, or a tutor's or an
+     assessor's course with no trainees in it (a browser that lost them before the shelf). The page waits for the store,
+     as on a first open, so it is drawn whole. */
+  var whole = function(){ return !((mode === 'tutor' || mode === 'assessor') && current('connect_roster_v1') == null); };
+  if (cached && SHELF_NEED.length) shelfLoad(SHELF_NEED).then(function(all){
+    if (!all) { SHELF_NEED.forEach(function(k){ delete MEM[k]; }); cached = false; }
+    else Object.keys(REV).forEach(function(kind){ if (BASE[kind] == null) BASE[kind] = current(KEY_OF[kind]); });
+    if (cached && !whole()) cached = false;
+    go();
+  });
+  else { if (cached && !whole()) cached = false; go(); }
+  function go(){
   if (cached) {
     // Instant: the page runs from this browser's copy; the course is checked behind it.
     // (A page that waits for the store -- WAIT, above -- is drawn once the store has answered, or after eight seconds.)
@@ -1518,4 +1604,5 @@
     /* whatever went wrong after the answer came, the page is shown, never left under the cover (30 Nov 2026) */
     .catch(function(e){ try { status('Could not lay out the course \u2014 ' + (e && e.message || e), 'error'); } catch (e2) {} })
     .then(function(gated){ if (gated !== 'gated') { uncover(); start(); } });
+  }
 })();
