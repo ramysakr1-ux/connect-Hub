@@ -1668,7 +1668,9 @@ function renderOne(tr){
   /* The trainee page carries the stored documents, whose plan tables stack
      the same way (24 Sep 2026). */
   if (window.hubStackTables) hubStackTables($('app'));
-  /* One document open at a time, under the tiles, with a bar that names it, jumps to its parts, prints it alone and closes it. */
+  /* One document open at a time, under the tiles, with a bar that names it, jumps to its parts, prints it alone and closes it.
+     Its print button says Print / Save as PDF, as on every other page: "Print this document" left an assessor unsure
+     that it could also keep a file (Ramy, 8 Dec 2026: "make it a little bit clearer"). */
   const PARTS = [[/tutor.s feedback/i, 'Feedback'], [/^lesson plan/i, 'Lesson plan'], [/procedure/i, 'Procedure'], [/language analysis/i, 'Language analysis'], [/self.?evaluation/i, 'Self-evaluation']];
   let pfHeads = [];
   const pfClose = () => { const sheet = $('pfSheet'); if (!sheet) return;
@@ -1684,14 +1686,14 @@ function renderOne(tr){
     d.hidden = false; sheet.hidden = false; tile.classList.add('on'); tile.setAttribute('aria-expanded', 'true');
     const g = tile.querySelector('.go'); if (g) g.textContent = 'Close the document';
     if (d.dataset.src) { pfFrame(d); pfHeads = [];
-      $('pfBar').innerHTML = `<span class="t">${esc(d.dataset.title || 'The document')}</span><button type="button" data-pfprint="1">Print this document</button><button type="button" data-pfclose="1">Close</button>`; return; }
+      $('pfBar').innerHTML = `<span class="t">${esc(d.dataset.title || 'The document')}</span><button type="button" data-pfprint="1" title="To keep a file, choose Save as PDF in the print window.">Print / Save as PDF</button><button type="button" data-pfclose="1">Close</button>`; return; }
     /* THE DOCUMENT AS THE TRAINEE GOT IT (Ramy, 22 Nov 2026: "the TP feedback that the trainees get in the envelope ...
        is very clear. I think that's the one that we should use in the assessor pack and the portfolio ... use it exactly
        as it is"). The labelled fold-out parts of 21 Nov (hubTpParts) are no longer laid over it. */
     pfHeads = []; const seen = {};
     [...d.querySelectorAll('h1,h2,h3')].forEach(h => { const p = PARTS.find(x => x[0].test(h.textContent.trim())); if (p && !seen[p[1]]) { seen[p[1]] = 1; pfHeads.push([p[1], h]); } });
     $('pfBar').innerHTML = `<span class="t">${esc(d.dataset.title || 'The document')}</span>` + (pfHeads.length > 1 ? pfHeads.map((p, i) => `<button type="button" data-pfpart="${i}">${p[0]}</button>`).join('') : '')
-      + '<button type="button" data-pfprint="1">Print this document</button><button type="button" data-pfclose="1">Close</button>'; };
+      + '<button type="button" data-pfprint="1" title="To keep a file, choose Save as PDF in the print window.">Print / Save as PDF</button><button type="button" data-pfclose="1">Close</button>'; };
   $('app').addEventListener('click', e => {
     const part = e.target.closest('[data-pfpart]');
     if (part) { const h = pfHeads[+part.dataset.pfpart]; if (h) { const det = h[1].closest('details.tp-part'); if (det) det.open = true; hubScrollIntoView(h[1].offsetParent ? h[1] : (det || h[1]), 'start'); } return; }

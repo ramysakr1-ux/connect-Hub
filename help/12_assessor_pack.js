@@ -65,9 +65,9 @@ HubHelpGuides.add('12_assessor_pack', function(h){
     close_doc: { for: 'Close the document that is open.', avail: function(){ return one() && docOpen(); }, steps: [
       { text: 'Press Close, in the bar above the document.', aim: '[data-pfclose]', ok: function(){ return !docOpen(); } }
     ], end: 'It is closed.' },
-    print_doc: { for: 'Print only the document that is open (one TP\'s feedback).', avail: function(){ return one() && docOpen(); }, steps: [
-      { text: 'Press Print this document, in the bar above the document.', aim: '[data-pfprint]', done: { click: '[data-pfprint]' } }
-    ], end: 'Only that document goes to the printer.' },
+    print_doc: { for: 'Print only the document that is open, or save it as a PDF (download it, keep a copy or a file of one TP\'s feedback or plan).', avail: function(){ return one() && docOpen(); }, steps: [
+      { text: 'Press Print / Save as PDF, in the bar above the document.', aim: '[data-pfprint]', done: { click: '[data-pfprint]' } }
+    ], end: 'Only that document prints. In the print window, choose Save as PDF as the printer to keep a file.' },
     assignment: pfLinks('#pf-asg a.pf-pill', 'the status word beside the assignment', 'under Written work', 'Open a written assignment\'s record: the work, the marks and any resubmission.'),
     celta5: pfLinks('#pf-c5 a.pf-pill', 'the status word beside a line', 'under CELTA 5', 'Open the trainee\'s CELTA 5 record booklet.'),
     observations: pfLinks('#pf-obs a.pf-pill', 'the status word beside a line', 'under Observation', 'Open the trainee\'s observation sheets.'),
@@ -78,7 +78,7 @@ HubHelpGuides.add('12_assessor_pack', function(h){
     interview: { for: 'Show the student interview for Focus on the Learner.', avail: onOne('[data-doc="gtky"]'), steps: [
       { text: 'Press Show the interview, under the FOL line in Written work.', aim: '[data-doc="gtky"]', done: { click: '[data-doc="gtky"]' } }
     ], end: 'The interview shows under it. The same button hides it.' },
-    print: { for: 'Print this portfolio, or save it as a PDF.', avail: onOne('#toolbar .btn-print'), steps: [
+    print: { for: 'Print this whole portfolio, or save all of it as a PDF (download the whole portfolio).', avail: onOne('#toolbar .btn-print'), steps: [
       { text: { desktop: 'Press Print / Save as PDF, at the top right.', phone: 'Press Print / Save as PDF, at the top, under the logo.' }, aim: '#toolbar .btn-print', done: { click: '#toolbar .btn-print' } }
     ], end: 'In the print window, choose Save as PDF as the printer to keep a file.' }
   };
@@ -91,6 +91,8 @@ HubHelpGuides.add('12_assessor_pack', function(h){
     'Each trainee has Open portfolio, which opens their whole record on this page: the lessons, the CELTA 5, the written work and the observation sheets.',
     'In a portfolio, the course is a line of weeks. Each returned lesson is a round mark: S+ above standard, S to standard, N not to standard, and a dot when no grade was given. Pressing it opens the feedback exactly as the trainee received it. A lesson marked no document stored does not open.',
     'A lesson whose plan is turned in but not yet taught opens its plan.',
+    'To download one document, press Print / Save as PDF in the bar above it, then choose Save as PDF as the printer in the print window. Print / Save as PDF at the top of a portfolio does the same for the whole portfolio.',
+    'To keep a PDF on an iPhone or iPad, press the share button in the print window, then Save to Files. On an Android phone, choose Save as PDF as the printer, at the top of the print window.',
     'Under the line, the status word beside each line is the way in: an assignment\'s opens its record, a CELTA 5 line opens the CELTA 5, an observation line opens the sheets.',
     'The round stamp on the dark card of a portfolio is the trainee\'s standing from their latest returned CELTA 5 stage, never one lesson. Before Stage 2 it says Stage 1 returned, or nothing; for a trainee who withdrew it says Withdrawn.',
     'Next and Previous, on the dark card and again at the foot of the portfolio, go through the trainees in the course\'s letter order.',
