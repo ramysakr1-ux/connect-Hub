@@ -1988,7 +1988,16 @@ window.hubStackTables = function(root){
   var scope = root || document;
   [].forEach.call(scope.querySelectorAll('table'), function(t){
     if (t.getAttribute('data-stacked')) return;
-    var rows = t.rows; if (!rows || rows.length < 2) return;
+    var rows = t.rows;
+    /* THE DETAILS BAND (8 Dec 2026): the one-row strip across the top of a stored plan or feedback (Name, TP,
+       Level, Date, Length), each cell a small capital label over its value. Five cells side by side are wider than
+       a phone, and the last of them ran off the right edge of the plan in the assessor pack (Ramy, 8 Dec 2026:
+       "yes, fix the table"). It is marked here and hub-house.css wraps it into two columns under 640px; A4,
+       print and laptops keep the strip. It has no header row, so it is never stacked. */
+    if (rows && rows.length === 1 && rows[0].cells.length > 1 && [].every.call(rows[0].cells, function(c){
+      var k = c.children; return k.length === 2 && k[0].tagName === 'DIV' && /^[A-Z][A-Z .]*$/.test((k[0].textContent || '').trim());
+    })) { t.setAttribute('data-stacked', '1'); t.classList.add('hub-band'); return; }
+    if (!rows || rows.length < 2) return;
     var labels = [].map.call(rows[0].cells, function(c){
       return ((c.textContent || '').trim().split('\n')[0] || '').trim();
     });
