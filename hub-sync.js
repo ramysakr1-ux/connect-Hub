@@ -283,6 +283,40 @@
        STOPPED working carries a reason and always gets the plain refusal:
        that is news, not an invitation. */
     if (!reason && typeof window.hubNoLink === 'function') { window.hubNoLink(); return; }
+    /* A COURSE THAT HAS ENDED IS NOT A BROKEN LINK (Ramy, 9 Dec 2026: "I also want to see like whether everyone gets
+       the message or something when they try to log into Light after they've lost access"; shown this card, "yes,
+       build both and show me"). The store's refusals for a finished course ("This course has ended. Its links stopped
+       working when the course finished.", "This course has ended and is closed.", "This assessor link expired on
+       <date>") got the broken-link card: a heading that read as a fault, and two lines ("Open the page from that link
+       and everything appears", "Lost it? ...") that stop being true once a course is over. Now the card says the
+       course has ended, and where to go next. A trainee goes to their portfolio, by the link this browser already
+       holds: the trainee's read carries it for the course's last three days (settings.portfolio), and "I've kept the
+       link" keeps it (chub:pfKept). A browser without it points to the email the center sent when the course ended.
+       A tutor goes to the course owner, who can open the course again. Only a copy that belongs to this very link is
+       read (hub:booted), so nobody is handed somebody else's folder. */
+    var ended = !!reason && /has ended|expired on/i.test(String(reason));
+    var x = function(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var folder = '', centre = '';
+    if (ended && mode === 'trainee') {
+      var mine = false; try { mine = localStorage.getItem('hub:booted') === identity; } catch (e0) {}
+      if (mine) {
+        try { var kraw = localStorage.getItem('chub:pfKept') || '', kv = kraw; try { kv = JSON.parse(kraw); } catch (e1) {}
+          folder = (kv && typeof kv === 'object') ? String(kv.href || '') : String(kv || ''); } catch (e2) {}
+        try { var ecs = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {};
+          if (!folder) folder = String(ecs.portfolio || ''); centre = String(ecs.centreName || '').trim(); } catch (e3) {}
+      }
+      if (!/^https:\/\/(drive|docs)\.google\.com\//.test(folder)) folder = '';
+    }
+    var P = 'font-size:0.92rem;line-height:1.65;color:#55524c;margin:0;';
+    var head = !reason ? 'Open your course link' : !ended ? 'The course could not be opened from this link' : mode === 'trainee' ? 'Your course has ended' : 'This course has ended';
+    var next = !ended
+      ? '<p style="' + P + '">This page reads one course, through the link your center sent you. Trainees have their own personal link, tutors share the tutor link, and an assessor has a read-only one. Open the page from that link and everything appears.</p>'
+        + '<p style="' + P + 'margin-top:14px;">Lost it? Your course admin can send it again from the Roster and links tab.</p>'
+      : mode === 'trainee'
+        ? '<p style="' + P + '">Your teaching practices and assignments are in your portfolio.' + (folder ? '' : ' The link to it is in the email from ' + x(centre || 'your center') + '.') + '</p>'
+          + (folder ? '<p style="margin:20px 0 0;"><a href="' + x(folder) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 22px;border-radius:10px;background:var(--teal,#1f5f5b);color:#fff;font-family:Karla,Helvetica,sans-serif;font-weight:700;font-size:0.95rem;text-decoration:none;">Open your portfolio</a></p>' : '')
+      : mode === 'tutor' ? '<p style="' + P + '">Ask the course owner to open it again.</p>'
+      : '';
     /* In the notebook (Ramy, 21 Oct 2026: it "doesn't match what we have now"): the Bright White page,
        a white card with the shadow, ink text, the cream mark. It used to be the old beige. */
     document.documentElement.style.background = '#F3F3F7';
@@ -299,10 +333,9 @@
       + '<span style="font-family:Instrument Serif,Georgia,serif;font-style:italic;font-size:21px;line-height:0.85;color:#a8803f;">Connect</span>'
       + '<span style="position:absolute;left:1px;top:100%;margin-top:2px;font-family:Instrument Sans,Karla,sans-serif;font-weight:600;font-size:8px;line-height:1;letter-spacing:0.24em;text-transform:uppercase;">Lite</span>'
       + '</span></div>'
-      + '<h1 style="font-family:Newsreader,Georgia,serif;font-weight:400;font-size:2rem;line-height:1.2;margin:0 0 12px;color:#232220;">' + (reason ? 'The course could not be opened from this link' : 'Open your course link') + '</h1>'
+      + '<h1 style="font-family:Newsreader,Georgia,serif;font-weight:400;font-size:2rem;line-height:1.2;margin:0 0 12px;color:#232220;">' + head + '</h1>'
       + (reason ? '<p style="font-size:0.92rem;line-height:1.65;color:#7A2E2E;font-weight:700;margin:0 0 14px;">' + String(reason).replace(/[<&]/g, ' ') + '</p>' : '')
-      + '<p style="font-size:0.92rem;line-height:1.65;color:#55524c;margin:0;">This page reads one course, through the link your center sent you. Trainees have their own personal link, tutors share the tutor link, and an assessor has a read-only one. Open the page from that link and everything appears.</p>'
-      + '<p style="font-size:0.92rem;line-height:1.65;color:#55524c;margin:14px 0 0;">Lost it? Your course admin can send it again from the Roster and links tab.</p>'
+      + next
       + '</div>';
     /* This page has just been wiped. If anything of this person's is unsaved,
        that is the single most important thing on the screen. */
