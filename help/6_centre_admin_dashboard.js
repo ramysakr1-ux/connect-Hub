@@ -173,6 +173,12 @@ HubHelpGuides.add('6_centre_admin_dashboard', function(h){
       { text: 'Press Rotate, beside Tutor link.', aim: '#storeRotateKey', done: isDialog },
       confirmStep('Every tutor link in circulation stops working, and the new one shows here. Trainees\' links are not affected. Press Rotate in the box, or Cancel.')
     ], end: 'If you pressed Rotate, the new tutor link shows under Course links. Send it to the tutors. With a Course admin PIN set, Lite asks for it first.' },
+    /* Course admin's switch for the other tutors (9 Dec 2026): shows with a Course admin PIN set, from the course's last day */
+    close_tutors: { for: 'Close Lite for the other tutors once the course is over, and keep it yourself to file the final reports (the other tutors lose access, only the course admin keeps the course).',
+      avail: function(){ var b = q('#storeTutorsClosed'); return !!b && /^Close/.test((b.textContent || '').trim()); }, steps: [tab('roster'),
+      { text: 'Press Close Lite for the other tutors, beside The other tutors, under Course links.', aim: '#storeTutorsClosed', done: isDialog },
+      confirmStep('The tutor link will open only with the Course admin PIN, so only you can get in. Press Close it in the box, or Cancel.')
+    ], end: 'If you pressed Close it, the row says since when. Open it again for the tutors, in the same place, undoes it.' },
     appian_names: { for: 'Copy the trainees\' names for the Appian entry form.', avail: { exists: '#copyAppianNames' }, steps: [tab('roster'),
       { text: 'Press Copy the names for Appian, above the list.', aim: '#copyAppianNames', done: { click: '#copyAppianNames' } }
     ], end: 'The names are copied. A name not confirmed yet says so beside it.' }
@@ -209,6 +215,7 @@ HubHelpGuides.add('6_centre_admin_dashboard', function(h){
     'Who they will watch, at the foot of Settings, is two trainees teaching and two portfolios read in full. The assessor\'s pack opens with the ones ticked. Choose the assessor\'s rooms, under it, goes to Online rooms: switch on Assessor beside each room the assessor joins.',
     'The tutor link and the assessor link are on Roster and links, under Course links, each with Copy link. Every tutor uses the same tutor link. The assessor link only reads, and stops at the end of the course. Rotate gives a new one.',
     'A Course admin PIN, set on Roster and links, keeps this room locked: each device types the four numbers once. Removing a trainee, a new link and rotating a link ask for it too. A forgotten one is cleared by the course\'s owner.',
+    'Once the course is over, Close Lite for the other tutors, beside The other tutors on Roster and links, shuts the tutor link to everyone without the Course admin PIN. The course admin keeps it, to file the final reports. Open it again for the tutors undoes it. It shows only with a Course admin PIN set.',
     'Before the links go out, on Roster and links, is advice only. Nothing on it stops a link being sent.',
     'Send it emails a trainee their own link from lite@ in the center\'s name. It is grey until their email is on the row. An email typed on a row saves when the box is left.',
     'Remove takes a trainee off the course: their link stops working and their records stay. Rotate gives the tutors a new link, and every old copy stops working.',

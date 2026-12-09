@@ -657,6 +657,8 @@ function handle_(req) {
   /* v270: the course's links end with the course (assertCourseOpen_). Not the owner, not a volunteer student's own link,
      and never a ping. The trainee view (Maya) is a tutor's tool and follows the tutors' rule. */
   if (course && !owner && !vol && op !== 'ping') assertCourseOpen_(course, tutor || !!(me && me.template));
+  /* ...and Course admin can close the course for the other tutors (9 Dec 2026): see assertTutorsOpen_ */
+  if (course && tutor && !owner && op !== 'ping') assertTutorsOpen_(course, req);
 
   /* A DATED PASS (v132, 25 Oct 2026; Ramy: "a dated pass per person... I like this idea"). A link sent to a
      named person from the console carries a pass (&p=), minted for a number of days; the browser sends it
@@ -1790,6 +1792,16 @@ case 'inbox': {
       courseWrite_(course.id, 'pins', apw);
       return { saved: true, set: apw.admin.set };
     }
+    /* Course admin's switch (9 Dec 2026): closes the course for the other tutors, or opens it for them again. See
+       assertTutorsOpen_. It takes the Course admin PIN, and there has to be one, or nobody could be told apart. */
+    case 'setTutorsClosed': {
+      requireTutor_(tutor); requireAdminPin_(course, req, owner);
+      if (!(courseRead_(course.id, 'pins') || {}).admin) throw new Error('Set a Course admin PIN first');
+      var tcNow = courseUpdateObj_(course.id, 'settings', function (st) {
+        if (req.closed) st.tutorsClosedAt = st.tutorsClosedAt || new Date().toISOString(); else delete st.tutorsClosedAt;
+        return st; });
+      return { tutorsClosed: tcNow.tutorsClosedAt || '' };
+    }
     case 'clearAdminPin': {
       requireOwner_(owner);
       var apc = courseById_(String(req.course || ''));
@@ -1798,6 +1810,9 @@ case 'inbox': {
       var had = !!apx.admin; delete apx.admin;
       if (had) courseWrite_(apc.id, 'pins', apx);
       PropertiesService.getScriptProperties().deleteProperty('admintries:' + apc.id);
+      /* a course closed for the other tutors opens again with it: without the PIN nobody can be told apart, and a new PIN
+         must not close it again by surprise (9 Dec 2026) */
+      if ((courseRead_(apc.id, 'settings') || {}).tutorsClosedAt) courseUpdateObj_(apc.id, 'settings', function (st) { delete st.tutorsClosedAt; return st; });
       return { cleared: had };
     }
     case 'reissueTrainee': {
@@ -1834,7 +1849,9 @@ case 'inbox': {
       var tp3 = courseRead_(course.id, 'pins') || {};
       var tr = {};
       Object.keys(tp3.trainees || {}).forEach(function (k) { tr[k] = tp3.trainees[k].set || true; });
-      return { on: !!((courseRead_(course.id, 'settings') || {}).pinLinks), tutor: tp3.tutor ? (tp3.tutor.set || true) : false, admin: tp3.admin ? (tp3.admin.set || true) : false, trainees: tr };
+      var tp3set = courseRead_(course.id, 'settings') || {};
+      return { on: !!tp3set.pinLinks, tutor: tp3.tutor ? (tp3.tutor.set || true) : false, admin: tp3.admin ? (tp3.admin.set || true) : false, trainees: tr,
+        tutorsClosed: tp3set.tutorsClosedAt || '' };   /* Course admin's switch (9 Dec 2026), read fresh */
     }
 
     // ---- one call per page load: the course plus the caller's own records ----
@@ -2214,6 +2231,8 @@ case 'inbox': {
         if (data && typeof data === 'object') {
           if (was.presentToday && !data.presentToday) data.presentToday = was.presentToday;
           if (was.demoExpires && !owner) data.demoExpires = was.demoExpires;
+          /* Course admin's switch is setTutorsClosed's alone (9 Dec 2026): a page's copy never sets it or takes it off */
+          if (was.tutorsClosedAt) data.tutorsClosedAt = was.tutorsClosedAt; else delete data.tutorsClosedAt;
         }
       }
       /* ONE COPY DOES NOT UNDO ANOTHER (v205, 8 Nov 2026). These are written whole (v208: the TP points and the volunteer register too), and a page open since before
@@ -7634,6 +7653,23 @@ function assertCourseOpen_(course, tutor) {
   if (tutor) return;
   var at = courseEndsAt_(course.id, set);
   if (at && new Date() > at) throw new Error('This course has ended. Its links stopped working when the course finished.');
+}
+/* THE COURSE ADMIN CLOSES LITE FOR THE OTHER TUTORS (Ramy, 9 Dec 2026: "I don't think the tutor should automatically
+   lose access after 5 p.m. on Friday. I think the tutor will lose access when the course admin chooses that they lose
+   access, but the course admin will continue to access the course so they can file the final reports when the time
+   comes"). The tutors share one link, so the Course admin PIN is what tells the course admin apart. Once Course admin
+   has closed the course for the tutors (settings.tutorsClosedAt, written only by setTutorsClosed), every call on the
+   tutor link needs that PIN. The course admin's device asks for it once, remembers it and goes on working; anyone
+   else is refused with TUTORS_CLOSED_, which the pages key on. A course with no Course admin PIN cannot tell anyone
+   apart, so it is never closed this way: Course admin offers the switch only once a PIN is set. The course still
+   closes for everyone once the last report is filed (autoClose_), and the owner always passes. */
+var TUTORS_CLOSED_ = 'The course admin has closed this course for the tutors.';
+function assertTutorsOpen_(course, req) {
+  var set = courseRead_(course.id, 'settings') || {};
+  if (!set.tutorsClosedAt) return;
+  if (!(courseRead_(course.id, 'pins') || {}).admin) return;
+  if (!String(req.adminPin || '').replace(/\s+/g, '')) throw new Error(TUTORS_CLOSED_);
+  requireAdminPin_(course, req, false);   // 'Wrong admin PIN', or the ten-minute wait after five wrong
 }
 function assertAssessorInDate_(course) {
   var exp = assessorExpiry_(course.id);

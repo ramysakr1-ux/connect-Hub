@@ -294,7 +294,8 @@
        link" keeps it (chub:pfKept). A browser without it points to the email the center sent when the course ended.
        A tutor goes to the course owner, who can open the course again. Only a copy that belongs to this very link is
        read (hub:booted), so nobody is handed somebody else's folder. */
-    var ended = !!reason && /has ended|expired on/i.test(String(reason));
+    var tutorsClosed = !!reason && /closed this course for the tutors/i.test(String(reason));   /* Course admin's switch (9 Dec 2026) */
+    var ended = !!reason && (/has ended|expired on/i.test(String(reason)) || tutorsClosed);
     var x = function(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
     var folder = '', centre = '';
     if (ended && mode === 'trainee') {
@@ -308,14 +309,14 @@
       if (!/^https:\/\/(drive|docs)\.google\.com\//.test(folder)) folder = '';
     }
     var P = 'font-size:0.92rem;line-height:1.65;color:#55524c;margin:0;';
-    var head = !reason ? 'Open your course link' : !ended ? 'The course could not be opened from this link' : mode === 'trainee' ? 'Your course has ended' : 'This course has ended';
+    var head = !reason ? 'Open your course link' : !ended ? 'The course could not be opened from this link' : mode === 'trainee' ? 'Your course has ended' : tutorsClosed ? 'This course is closed' : 'This course has ended';
     var next = !ended
       ? '<p style="' + P + '">This page reads one course, through the link your center sent you. Trainees have their own personal link, tutors share the tutor link, and an assessor has a read-only one. Open the page from that link and everything appears.</p>'
         + '<p style="' + P + 'margin-top:14px;">Lost it? Your course admin can send it again from the Roster and links tab.</p>'
       : mode === 'trainee'
         ? '<p style="' + P + '">Your teaching practices and assignments are in your portfolio.' + (folder ? '' : ' The link to it is in the email from ' + x(centre || 'your center') + '.') + '</p>'
           + (folder ? '<p style="margin:20px 0 0;"><a href="' + x(folder) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 22px;border-radius:10px;background:var(--teal,#1f5f5b);color:#fff;font-family:Karla,Helvetica,sans-serif;font-weight:700;font-size:0.95rem;text-decoration:none;">Open your portfolio</a></p>' : '')
-      : mode === 'tutor' ? '<p style="' + P + '">Ask the course owner to open it again.</p>'
+      : mode === 'tutor' ? '<p style="' + P + '">' + (tutorsClosed ? 'Ask the course admin to open it again.' : 'Ask the course owner to open it again.') + '</p>'
       : '';
     /* In the notebook (Ramy, 21 Oct 2026: it "doesn't match what we have now"): the Bright White page,
        a white card with the shadow, ink text, the cream mark. It used to be the old beige. */
@@ -494,7 +495,9 @@
   }
 
   function safeLedgerForm(job){ try { return ledgerForm(job); } catch (e) { return job; } }
-  function payloadFor(job){ var pl = Object.assign({}, job); if (key()) pl.key = key(); return pl; }
+  /* ...and the Course admin PIN, as hub-store's calls carry it: once Course admin has closed the course for the other
+     tutors (9 Dec 2026), the store takes nothing on the tutor link without it */
+  function payloadFor(job){ var pl = Object.assign({}, job); if (key()) { pl.key = key(); try { var ap = localStorage.getItem('hub:apin'); if (ap && pl.adminPin == null) pl.adminPin = ap; } catch (e) {} } return pl; }
   function key(){ return S.key(); }
   function schedule(id, job){
     /* R1 (1 Nov 2026): a page whose link has been replaced in this browser saves nothing, not even into its ledger */

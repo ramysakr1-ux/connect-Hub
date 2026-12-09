@@ -55,7 +55,7 @@
       var veil = document.createElement('div'); veil.className = 'hub-pin-veil';
       var tutor = opts.who === 'tutor', admin = opts.who === 'admin', choose = !!opts.choose;
       /* the Course admin PIN (10 Nov 2026): four numbers, and the sheet says what it opens */
-      var head = admin ? (choose ? (opts.change ? 'Choose a new Course admin PIN' : 'Choose the Course admin PIN') : 'Course admin’s PIN') : choose
+      var head = admin ? (choose ? (opts.change ? 'Choose a new Course admin PIN' : 'Choose the Course admin PIN') : opts.closed ? 'Closed for the tutors' : 'Course admin’s PIN') : choose
         ? (tutor ? 'Choose the training team’s PIN' : 'Choose a PIN for your link')
         : (tutor ? 'The training team’s PIN' : 'This link has a PIN');
       var line = choose
@@ -65,7 +65,9 @@
         : 'Type it once; this device remembers it.';
       if (admin) line = choose
         ? 'Four numbers, typed twice. Course admin asks for it, and so does removing a trainee or changing the course’s links. Give it only to whoever runs the course with you.'
-        : 'Four numbers, chosen by whoever set the course up. Type it once; this device remembers it.';
+        : opts.closed   /* Course admin has closed the course for the other tutors (9 Dec 2026) */
+          ? 'The course admin has closed this course for the tutors. If you are the course admin, type the Course admin PIN. This device will remember it.'
+          : 'Four numbers, chosen by whoever set the course up. Type it once; this device remembers it.';
       veil.innerHTML =
         '<div class="hub-pin' + (opts.wrong ? ' wrong' : '') + '" role="dialog" aria-modal="true" aria-labelledby="hub-pin-h">' +
         '<div class="brand">' + lockup() + '<span class="lock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span></div>' +

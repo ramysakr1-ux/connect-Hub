@@ -17,7 +17,7 @@
 <title>Connect Lite — Course admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612090614">
+<link rel="stylesheet" href="hub-tokens.css?v=202612090651">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand);
@@ -731,7 +731,7 @@
   @media (max-width:560px){ .readylist li{grid-template-columns:1fr auto;} .readylist .rk{grid-column:1 / -1;} }
   .datewarn{color:var(--brick); font-weight:600;} .datewarn a{color:var(--brick);}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612090614">
+<link rel="stylesheet" href="hub-house.css?v=202612090651">
 </head>
 <body>
 <div class="board">
@@ -1372,20 +1372,20 @@
 
 </div>
 
-<script src="assignment-defaults.js?v=202612090614"></script>
-<script src="hub-store.js?v=202612090614"></script>
-<script src="hub-xlsx.js?v=202612090614"></script>
-<script src="hub-say.js?v=202612090614"></script>
-<script src="agreement-defaults.js?v=202612090614"></script>
-<script src="observation-defaults.js?v=202612090614"></script>
-<script src="hub-shared.js?v=202612090614"></script>
+<script src="assignment-defaults.js?v=202612090651"></script>
+<script src="hub-store.js?v=202612090651"></script>
+<script src="hub-xlsx.js?v=202612090651"></script>
+<script src="hub-say.js?v=202612090651"></script>
+<script src="agreement-defaults.js?v=202612090651"></script>
+<script src="observation-defaults.js?v=202612090651"></script>
+<script src="hub-shared.js?v=202612090651"></script>
 <script src="hub-notes.js?v=202611101919"></script>
-<script src="hub-rotation.js?v=202612090614"></script>
-<script src="hub-due.js?v=202612090614"></script>
-<script src="hub-sync.js?v=202612090614"></script>
-<script src="hub-notebook.js?v=202612090614"></script>
-<script src="hub-hand.js?v=202612090614"></script>
-<script src="hub-ink.js?v=202612090614"></script>
+<script src="hub-rotation.js?v=202612090651"></script>
+<script src="hub-due.js?v=202612090651"></script>
+<script src="hub-sync.js?v=202612090651"></script>
+<script src="hub-notebook.js?v=202612090651"></script>
+<script src="hub-hand.js?v=202612090651"></script>
+<script src="hub-ink.js?v=202612090651"></script>
 <script>window.INPUTLIB_ONLY = true;</script>
 <script src="input-sessions/library.js?v=202610281502"></script>
 <script type="text/x-hub-app">
@@ -1429,7 +1429,7 @@ function esc(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&
     }
   }
   async function type(){
-    const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612090614'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
+    const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612090651'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
     if (!sheet) return;
     const given = await sheet.ask({ who: 'admin' }); if (!given) return;
     S.adminEnter(given);
@@ -2921,6 +2921,15 @@ function rosterList(trainees){
   return ['Name\tEmail\tLink'].concat(trainees.map(t => [t.name || '', t.email || '', S.inviteFor('trainee', t.token)].join('\t'))).join('\n');
 }
 let FRESH_PINS = null;
+/* the course's last day has come (9 Dec 2026, for the switch for the other tutors); a demo course goes by its own day */
+function courseOverForTutors(){
+  try { const cs = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(cs.end || ''))) return false;
+    const today = window.hubToday ? hubToday() : new Date().toISOString().slice(0, 10);
+    return today >= cs.end; } catch (e) { return false; }
+}
+function dayOf(iso){ try { const cs = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {};
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: cs.timeZone || undefined }); } catch (e) { return ''; } }
 async function renderStoreRoster(next){
   const box = document.getElementById('storeRoster'); if (!box) return;
   const S = window.HubStore;
@@ -3012,6 +3021,24 @@ async function renderStoreRoster(next){
         <div class="acts">
           <button class="btn quiet small" type="button" id="storeAdminPin">${PINS.admin ? 'Change it' : 'Set a PIN'}</button>
         </div>
+      </div>` : ''}
+      <!-- CLOSED FOR THE OTHER TUTORS (Ramy, 9 Dec 2026: "the tutor will lose access when the course admin chooses that they
+           lose access, but the course admin will continue to access the course so they can file the final reports"). The
+           tutors share one link, so the Course admin PIN tells the course admin apart: the switch needs one set. The row
+           shows once the store knows of the switch, from the course's last day on (a course closed earlier keeps the row,
+           to open it again). -->
+      ${'tutorsClosed' in PINS && (PINS.tutorsClosed || courseOverForTutors()) ? `<div class="linkrow" id="tutorsClosedRow">
+        <div class="body">
+          <b>The other tutors</b>
+          <p>${PINS.tutorsClosed
+            ? 'Closed for the other tutors on ' + esc(dayOf(PINS.tutorsClosed)) + '. The tutor link opens only with the Course admin PIN, so only you can get in.'
+            : !PINS.admin
+              ? 'To close Lite for the other tutors once the course is over, first set a Course admin PIN, above. It is what tells you apart from them.'
+              : 'The tutor link still opens for every tutor. Once the course is over and they no longer need Lite, close it for them. You keep it, with the Course admin PIN, to file the final reports.'}</p>
+        </div>
+        ${PINS.admin || PINS.tutorsClosed ? `<div class="acts">
+          <button class="btn quiet small" type="button" id="storeTutorsClosed">${PINS.tutorsClosed ? 'Open it again for the tutors' : 'Close Lite for the other tutors'}</button>
+        </div>` : ''}
       </div>` : ''}
       <div id="assessorBlock" class="linkrow"><div class="body"><b>Assessor link</b><p class="hub-wait">Loading…</p></div></div>
     </div>
@@ -3177,11 +3204,20 @@ async function renderStoreRoster(next){
   const admBtn = document.getElementById('storeAdminPin');
   if (admBtn) admBtn.addEventListener('click', async () => {
     try {
-      const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612090614'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
+      const sheet = window.hubPin || await new Promise(res => { const sc = document.createElement('script'); sc.src = 'hub-pin.js?v=202612090651'; sc.onload = () => res(window.hubPin); sc.onerror = () => res(null); document.head.appendChild(sc); });
       if (!sheet) return;
       const pin = await sheet.ask({ who: 'admin', choose: true, change: !!PINS.admin }); if (!pin) return;
       await S.setAdminPin(pin); PINS = await S.pins().catch(() => PINS); renderStoreRoster();
     } catch (err) { alert(err.message); }
+  });
+  /* Course admin's switch for the other tutors (9 Dec 2026). Closing asks first; opening again is the undo, and does not. */
+  const tcBtn = document.getElementById('storeTutorsClosed');
+  if (tcBtn) tcBtn.addEventListener('click', async () => {
+    const closing = !PINS.tutorsClosed;
+    if (closing && !(await confirmModal('Close Lite for the other tutors? The tutor link will open only with the Course admin PIN, so only you can get in. You can open it again here.', 'Close it'))) return;
+    tcBtn.disabled = true;
+    try { const r = await S.setTutorsClosed(closing); PINS = Object.assign({}, PINS, { tutorsClosed: (r && r.tutorsClosed) || '' }); renderStoreRoster(); }
+    catch (err) { tcBtn.disabled = false; alert(err.message); }
   });
 
   document.getElementById('storeRotateKey').addEventListener('click', async ()=>{

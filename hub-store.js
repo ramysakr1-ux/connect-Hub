@@ -133,6 +133,33 @@ window.HubStore = (function(){
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', strip); else strip();
   })();
   function isDemo(){ if (isTemplate()) return true; if (window.HUB_DEMO != null) return !!window.HUB_DEMO; try { var c = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}; return !!c.demoToday; } catch (e) { return false; } }
+  /* CLOSED FOR THE TUTORS (store, 9 Dec 2026). Once Course admin has closed the course for the other tutors, the store
+     refuses the tutor link without the Course admin PIN (TUTORS_CLOSED_ there). A page sends several calls at once;
+     each asking would carry a mistyped PIN to the store several times over, and the store counts every wrong try (five,
+     and the course admin waits ten minutes). So the first refused call asks, and checks what was typed with one call of
+     its own; the others wait for that. The course admin types it once on this device and goes on. Not now, or three
+     wrong, and this page stops asking: every call then says the course is closed, and the page shows it. */
+  var CLOSED_FOR_TUTORS = 'The course admin has closed this course for the tutors.';
+  var closedAsk = null, closedGaveUp = false;
+  function askClosed(payload, timeoutMs){
+    if (closedAsk) return closedAsk;
+    closedAsk = (async function(){
+      var wrong = false;
+      for (var i = 0; i < 3; i++) {
+        var sheet = await pinSheet(); if (!sheet) return null;
+        var given = await sheet.ask({ who: 'admin', wrong: wrong, closed: true });
+        if (!given) return null;
+        var chk = null;
+        try { chk = await once({ op: 'adminPin', key: payload.key, pin: payload.pin, pass: payload.pass, adminPin: given }, timeoutMs); } catch (e) { return null; }
+        if (chk && chk.ok) { pinSet('hub:apin', given); return { pin: given }; }
+        if (String((chk && chk.error) || '') !== 'Wrong admin PIN') return { error: String((chk && chk.error) || '') };
+        wrong = true;
+      }
+      return null;
+    })();
+    closedAsk.then(function(r){ if (r && r.pin) closedAsk = null; else closedGaveUp = true; });
+    return closedAsk;
+  }
   function cred(){ return key() || akey() || vtoken() || token() || ''; }
   function verGet(){ try { return JSON.parse(localStorage.getItem('hub:ver') || 'null'); } catch (e) { return null; } }
   function verPut(o){ try { localStorage.setItem('hub:ver', JSON.stringify(o)); } catch (e) {} }
@@ -158,7 +185,7 @@ window.HubStore = (function(){
        sends it with the tutor's calls; the store asks for it only on Course admin's door and on the acts that cannot be
        undone, and this asks the person when the store does. */
     if (payload.key && !payload.owner && payload.adminPin == null && pinGet('hub:apin')) payload.adminPin = pinGet('hub:apin');
-    var askedAdmin = 0;
+    var askedAdmin = 0, closedTries = 0;
     var out, tries = 0, waits = [900, 1800], asked = 0;
     /* A delete or a restore is never sent twice (24 Oct 2026): a request that
        timed out may still be running on the store, and a second one alongside
@@ -194,6 +221,13 @@ window.HubStore = (function(){
           if (!setOut.ok) { out = setOut; break; }
         }
         pinSet(pn, given); payload.pin = given; asked++; continue;
+      }
+      /* closed for the tutors (9 Dec 2026): the page asks once, whichever of its calls was refused first (askClosed) */
+      if (!out.ok && out.error === CLOSED_FOR_TUTORS && payload.key && !payload.owner && !window.HUB_NO_PIN_PROMPT && closedTries++ < 2) {
+        var closedAns = closedGaveUp ? null : await askClosed(payload, timeoutMs);
+        if (closedAns && closedAns.pin) { payload.adminPin = closedAns.pin; continue; }
+        if (closedAns && closedAns.error) out = { ok: false, error: closedAns.error };
+        break;
       }
       if (!out.ok && payload.key && /^(Admin PIN required|Wrong admin PIN)$/.test(String(out.error || '')) && !window.HUB_NO_PIN_PROMPT) {
         var wrongA = out.error === 'Wrong admin PIN'; if (wrongA) { pinSet('hub:apin', ''); delete payload.adminPin; }
@@ -273,6 +307,8 @@ window.HubStore = (function(){
        choose flow above). Course admin sees who has one and gives a trainee
        who lost theirs a NEW link; the old token dies with its PIN. */
     pins: function(){ return call({ op: 'pins' }); },
+    /* Course admin's switch (9 Dec 2026): closed = true closes the course for the other tutors, false opens it again */
+    setTutorsClosed: function(closed){ return call({ op: 'setTutorsClosed', closed: !!closed }); },
     /* The Course admin PIN (v210). adminPin asks the store whether one is set and whether this device's opens it;
        adminKnown is what this device last heard ('1' set, '0' none, '' not heard); setAdminPin chooses or changes it
        (the store wants the current one first, and the sheet asks for it). Clearing a forgotten one is the owner's, on the console. */
