@@ -55,6 +55,14 @@
   .hero > .confetti{position:absolute !important; inset:0; pointer-events:none; overflow:hidden;}
   .confetti i{position:absolute; top:-20px; border-radius:2px; opacity:0; animation:lpFall linear infinite;}
   @keyframes lpFall{0%{transform:translateY(-40px) rotate(0);opacity:0}8%{opacity:1}100%{transform:translateY(620px) rotate(540deg);opacity:0}}
+  /* THE CONFETTI FALLS DOWN THE WHOLE PAGE (Ramy, 9 Dec 2026: "make the confetti fall down the whole last page"). On a
+     trainee's page it is one layer over the whole screen, fixed, so it keeps falling past the cards wherever the page is
+     scrolled. It never takes a tap, Help stays above it, and a phone gets two pieces in three. The tutors' side keeps it
+     in the hero. */
+  .confetti.page{position:fixed !important; inset:0; z-index:2; pointer-events:none; overflow:hidden;}
+  .confetti.page i{animation-name:lpFallPage;}
+  @keyframes lpFallPage{0%{transform:translateY(-40px) rotate(0);opacity:0}5%{opacity:1}88%{opacity:1}100%{transform:translateY(calc(100vh + 40px)) rotate(720deg);opacity:0}}
+  @media (max-width:720px){ .confetti.page i:nth-child(3n){display:none;} }
   @keyframes lpDrift{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(-4deg) scale(1.04)}}
   @media (prefers-reduced-motion: reduce){ .confetti{display:none;} .hero .mk{animation:none;} }
   .top{position:relative; display:flex; justify-content:space-between; align-items:center; margin-bottom:40px;}
@@ -245,13 +253,18 @@ const listItems = (fb, ids, keep) => { const L = (fb && fb.state && fb.state.lis
 /* The course feedback is open: released by a tutor, or its time has come (33_course_feedback.html). */
 function feedbackOpen(){ const cf = S().courseFeedback || {}; if (cf.form === 'none') return false; if (cf.released) return true; const t = cf.openAt ? Date.parse(cf.openAt) : NaN; return !isNaN(t) && Date.now() >= t; }
 /* ---- the trainee's page ------------------------------------------------- */
-/* the hero's falling confetti and drifting mark, the same on both sides */
-function heroMark(){ return confetti() + '<div class="mk">' + MARK(620, 9, '#E6B66A', '#F3EEE4'); }
-function confetti(){
-  const C = ['#CC9140', '#F3EEE4', '#7FA392', '#E6DCA6'];
+/* the hero's drifting mark, and its falling confetti on the tutors' side; a trainee's page has the confetti over the
+   whole page instead (9 Dec 2026), so its hero leaves its own out */
+function heroMark(noConfetti){ return (noConfetti ? '' : confetti()) + '<div class="mk">' + MARK(620, 9, '#E6B66A', '#F3EEE4'); }
+function confetti(page){
+  /* the whole-page layer adds a deep green, which shows on the white cards as well as the forest; its pieces start part
+     way down (a delay below zero), so the screen is full of confetti the moment the page opens */
+  const C = page ? ['#CC9140', '#F3EEE4', '#7FA392', '#E6DCA6', '#2F6B57'] : ['#CC9140', '#F3EEE4', '#7FA392', '#E6DCA6'];
+  const n = page ? 34 : 26;
   let h = '';
-  for (let i = 0; i < 26; i++) h += '<i style="left:' + ((i * 37) % 100) + '%;width:' + (i % 3 ? 7 : 10) + 'px;height:' + (i % 3 ? 14 : 6) + 'px;background:' + C[i % 4] + ';animation-duration:' + (4.6 + (i % 5) * .55).toFixed(2) + 's;animation-delay:' + ((i * .37) % 4).toFixed(2) + 's"></i>';
-  return '<div class="confetti" aria-hidden="true">' + h + '</div>';
+  for (let i = 0; i < n; i++) h += '<i style="left:' + ((i * 37) % 100) + '%;width:' + (i % 3 ? 7 : 10) + 'px;height:' + (i % 3 ? 14 : 6) + 'px;background:' + C[i % C.length]
+    + ';animation-duration:' + (page ? 7 + (i % 5) * .8 : 4.6 + (i % 5) * .55).toFixed(2) + 's;animation-delay:' + (page ? -((i * .43) % 7) : (i * .37) % 4).toFixed(2) + 's"></i>';
+  return '<div class="confetti' + (page ? ' page' : '') + '" aria-hidden="true">' + h + '</div>';
 }
 function framed(cs, R){
   const ph = cs.classPhoto && cs.classPhoto.src;
@@ -368,8 +381,8 @@ function trainee(R){
   const lastBits = [lastF.fLevel, lastF.fMain && String(lastF.fMain).split(/[.,(]/)[0].toLowerCase(), lastF.fTime && lastF.fTime + ' minutes', lastF.fStudents && lastF.fStudents + ' students'].filter(Boolean);
   const back = IS_TRAINEE ? 'index.html' + (KEYQ ? '?' + KEYQ : '') : '32_last_page.html' + (KEYQ ? '?' + KEYQ : '');
 
-  $('app').innerHTML =
-    '<section class="hero">' + heroMark() + '</div><div class="wrap" style="position:relative">'
+  $('app').innerHTML = confetti(true)
+    + '<section class="hero">' + heroMark(true) + '</div><div class="wrap" style="position:relative">'
       + '<div class="top"><a href="' + esc(back) + '">' + (IS_TRAINEE ? 'Your course' : 'Back to the tutors’ side') + '</a></div>'
       + '<p class="k">The last day · ' + esc([cs.courseName, cs.centreName].filter(Boolean).join(' · ')) + '</p>'
       + '<h1>Congratulations' + (first ? ', ' + esc(first) : '') + '.</h1>'
