@@ -7449,7 +7449,7 @@ function autoClose_(courseId, set, props, why) {
   /* NO TWO QUIET DAYS ANY MORE (v337, Ramy, 5 Dec 2026: "everything is in the center's folder, the reports are submitted,
      it's all done ... regardless of the forty-eight-hour thing"). The last report filed is the end: the course closes for
      the tutors at the next half-hourly run once everything above holds and nothing waits to be filed. */
-  if (driveFolderId_(set.exportFolder) && props.getProperty('EXPORT_SEEN_' + courseId) !== ver + '|2') miss.push('something is waiting to be filed');
+  if (driveFolderId_(set.exportFolder) && props.getProperty('EXPORT_SEEN_' + courseId) !== ver + EXPORT_DONE_) miss.push('something is waiting to be filed');
   if (why) return miss;
   if (miss.length) return false;
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -7561,6 +7561,14 @@ function keptFor_(courseId) {
   Object.keys(st).forEach(function (id) { if (st[id] && st[id].url) { out[id] = st[id].url; any = true; } });
   return any ? out : null;
 }
+/* WHAT "ALL FILED" IS WRITTEN AS (9 Dec 2026). The export marks a course it has caught up with as the course's version
+   plus a generation, and a new generation makes every course file again once: be498d0d8 (6 Dec 2026) moved it from '|2'
+   to '|3' so that each trainee's own materials went in. autoClose_ asks the same question and was left reading '|2',
+   which nothing writes any more. So a course with a center folder always had "something is waiting to be filed", and
+   none could close for its tutors by itself. Found answering Ramy, 9 Dec 2026 ("Will she automatically lose access like
+   the assessor, or do I have to do something?"); "yes, build both and show me". One name for it now, so the two cannot
+   drift apart again. */
+var EXPORT_DONE_ = '|3';
 function exportTick_() {
   var started = Date.now(), props = PropertiesService.getScriptProperties();
   courses_().forEach(function (c) {
@@ -7574,12 +7582,12 @@ function exportTick_() {
         if (!kVer || props.getProperty(kKey) !== kVer) { var kr = keepLinked_(c.id, 10); if (!kr.waiting) props.setProperty(kKey, props.getProperty(verKey_(String(c.id))) || kVer); } } } catch (eK) {}
       if (set.demoToday || set.presentToday || !driveFolderId_(set.exportFolder)) return;
       var ver = props.getProperty(verKey_(String(c.id))) || '', seenKey = 'EXPORT_SEEN_' + c.id;
-      if (ver && props.getProperty(seenKey) === ver + '|3') return;
+      if (ver && props.getProperty(seenKey) === ver + EXPORT_DONE_) return;
       var state = courseRead_(c.id, 'exported') || {};
       var r = exportTrainees_(c.id, { state: state, max: 8, handouts: 15 });
       var mailed = 0; if (!r.waiting) { try { mailed = portfolioMails_(c.id, set, r.state); } catch (e2) {} }
       if (r.exported.length || r.handouts || mailed) courseWrite_(c.id, 'exported', r.state);
-      if (!r.waiting) props.setProperty(seenKey, (props.getProperty(verKey_(String(c.id))) || ver) + '|3');   /* all filed: nothing to do until the course moves again */
+      if (!r.waiting) props.setProperty(seenKey, (props.getProperty(verKey_(String(c.id))) || ver) + EXPORT_DONE_);   /* all filed: nothing to do until the course moves again */
     } catch (e) {}
   });
 }
