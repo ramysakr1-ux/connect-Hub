@@ -7246,8 +7246,10 @@ function portfolioMailFor_(set, name, url) {
          tutor presses "File it in <name>'s folder" on the final report, which asks for the grade to be confirmed first, and
          the course stays open for its tutors until every report is filed (v337). The email that says it is there is
          portfolioReportMailFor_, below. No number of weeks: Cambridge's own page gives no time for confirming grades, only
-         that certificates are "usually despatched up to eight weeks after the completion of the course". */
-      + '<p>Inside are your teaching practices, with your plans, materials, self-evaluations and feedback, and your assignments. Your end-of-course report will go in the same folder once Cambridge has confirmed your grade. We will email you when it is there.</p>'
+         that certificates are "usually despatched up to eight weeks after the completion of the course". The line names no
+         one who confirms (Ramy, 9 Dec 2026: "yes, change it to once your grade has been confirmed"): the tutors file the
+         report once the assessor has confirmed the grade, ahead of Cambridge. */
+      + '<p>Inside are your teaching practices, with your plans, materials, self-evaluations and feedback, and your assignments. Your end-of-course report will go in the same folder once your grade has been confirmed. We will email you when it is there.</p>'
       + '<p>The link is yours. It will stay open for six months, so download anything you want to keep.</p>'
       + '<p>It was a real pleasure working with you. We wish you all the best with your teaching, and we would love to hear how you get on.</p>'
       + (from ? '<p>' + esc(from) + '</p>' : '') + '</div>' };
