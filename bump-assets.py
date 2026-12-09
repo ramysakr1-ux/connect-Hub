@@ -27,6 +27,8 @@ assets = ["hub-shared.js", "hub-store.js", "hub-sync.js", "hub-tracker.js", "hub
           "hub-say.js", "readings.js", "hub-peers.js", "celta5-appendix.js", "hub-card-mail.js", "hub-feedback.js", "hub-front.js", "hub-shelf.js", "hub-marking.js", "hub-notebook.js", "hub-rec.js", "hub-ask.js", "hub-about.js",
           # added 29 Nov 2026: Help, the voice guide (does nothing without a Help pass in the browser)
           "hub-help.js",
+          # added 10 Dec 2026: the reader, where every material opens (TP points first)
+          "hub-reader.js",
           # added 9 Dec 2026: the final report, drawn once for the final report page and for File all reports
           "hub-final-report.js",
           # added 9 Dec 2026: the overall comment Lite drafts on the grades report

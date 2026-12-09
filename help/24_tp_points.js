@@ -10,15 +10,15 @@ HubHelpGuides.add('24_tp_points', function(h){
 
   /* ---- the trainee ---- */
   var openDay = function(){ return firstSeen('section.day:not(.past) .mine-block'); };
-  var matOpen = function(){ return !!firstSeen('#lsSheet .ls-panel'); };
+  var matOpen = function(){ return !!firstSeen('#hubReader'); };
   var printBtn = function(){ return firstSeen('section.day:not(.past) .ls-primary.printme') || firstSeen('.printme[onclick^="printTP"]'); };
   var traineeGuide = {
     /* the whole job (30 Nov 2026): read the lesson, open a material, print it */
     read_tp: { for: 'Read your TP point from start to finish: what you teach, when, the aims, the procedure and the materials, then print it (how do I see my lesson, what am I teaching, where do I start, what do I do here).',
       avail: function(){ return !!openDay() && !!printBtn(); },
       steps: [
-        { text: 'Your lesson is the open card. Read When, the aims, the procedure and Before you teach. Then press a card under Your materials, at the right, to open a page.', aim: '.ls-mat', done: { shown: '#lsSheet .ls-panel' }, skip: function(){ return matOpen() || !firstSeen('.ls-mat'); } },
-        { text: 'Press Close, at the top of the page, when you have read it. The other cards open the same way.', aim: '#lsSheet .ls-close', done: { hidden: '#lsSheet .ls-panel' }, skip: function(){ return !matOpen(); } },
+        { text: 'Your lesson is the open card. Read When, the aims, the procedure and Before you teach. Then press a card under Your materials, at the right, to open a page.', aim: '.ls-mat', done: { shown: '#hubReader' }, skip: function(){ return matOpen() || !firstSeen('.ls-mat'); } },
+        { text: 'Press Close, at the top, when you have read it. The other materials are under this one.', aim: '#hubReader .rd-close', done: { hidden: '#hubReader' }, skip: function(){ return !matOpen(); } },
         { text: function(){ return firstSeen('.ls-mat') ? 'Press Print my TP point, at the top right of your lesson, to print it or keep it as a PDF.' : 'Your lesson is the open card: When, the aims, the procedure and Before you teach. To print it, press Print my TP point, at the top right.'; },
           aim: printBtn, done: { click: '.printme[onclick^="printTP"]' } }
       ], end: 'That is your TP point. Before you teach, on the card, says what to write for it. The lesson plan is on its own page: press Back, then open it from your home.' },
@@ -30,8 +30,8 @@ HubHelpGuides.add('24_tp_points', function(h){
       end: 'The pages print one to a sheet. If the button said Getting your pages, it waits for them first.' },
     open_material: { for: 'Open one of the materials for the lesson: a page of the Student\'s Book, the Teacher\'s Book, a copy (your materials).', avail: function(){ return !!firstSeen('.ls-mat'); },
       steps: [
-        { text: 'Press a card under Your materials, at the right of your lesson.', aim: '.ls-mat', done: { shown: '#lsSheet .ls-panel' }, skip: { shown: '#lsSheet .ls-panel' } },
-        { text: 'Press Close, at the top of the page, when you have finished. The arrows beside it go to the next material.', aim: '#lsSheet .ls-close', done: { hidden: '#lsSheet .ls-panel' } }
+        { text: 'Press a card under Your materials, at the right of your lesson.', aim: '.ls-mat', done: { shown: '#hubReader' }, skip: { shown: '#hubReader' } },
+        { text: 'Press Close, at the top, when you have finished. The other materials are under this one.', aim: '#hubReader .rd-close', done: { hidden: '#hubReader' } }
       ], end: 'The page is closed.' },
     same_afternoon: { for: 'See what the others teaching on the same day are teaching (the other lessons, what they teach).', avail: function(){ return !!firstSeen('.ls-aft > summary'); },
       steps: [{ text: 'Press What they teach, beside one of the other lessons under The same afternoon.', aim: '.ls-aft > summary', done: function(){ return qa('details.ls-aft').some(function(d){ return d.open; }); } }],
@@ -56,7 +56,9 @@ HubHelpGuides.add('24_tp_points', function(h){
     'If the page says the tutor has not released the teaching practice points yet, the tutor releases them for the group first.',
     'Before you teach says what to write for this TP, a lesson plan and a language analysis or nothing, and by when.',
     'When says the time of the lesson, and which slot it is, for example Slot 1 of 3.',
-    'Your materials are the pages and copies the lesson uses. Pressing one opens it at the side. A card that says no scan has been added means use it from the coursebook.',
+    'Your materials are the pages and copies the lesson uses. Pressing one opens it over the whole window, with the lesson\'s other materials under it. A card that says no scan has been added means use it from the coursebook.',
+    'To zoom a page, press plus or minus at the top. On a laptop each press, each notch of the wheel with Ctrl, or each pinch on the trackpad moves one step: Fit, 125%, 150%, 200%, 300%. On a phone two fingers pinch. A double click, or a double tap, zooms into the spot and a second one fits it back. Close, or Esc, goes back to the lesson.',
+    'On a laptop, Side by side, at the top of an open material, puts it at the right so the lesson can be read beside it. Whole window takes it back. Lite remembers which one you chose.',
     'The same afternoon lists the other lessons on that day. What they teach opens one. Those lessons are not yours.',
     'Where two trainees are on the same page, the card says so and names each one\'s exercises.',
     'You write the main aim in full in your plan, on the cards for TP3 and TP4, means the card gives the aim in a word and the plan says it in full. Yours to choose means the sub aim is the trainee\'s own.',
@@ -225,7 +227,7 @@ HubHelpGuides.add('24_tp_points', function(h){
     choosing_lessons: { shown: '.tchoice' }, pool_open: { shown: '#poolin' }, deal_ready: function(){ var b = q('#build'); return !!(b && seen(b) && !b.disabled); },
     materials_open: { shown: '.mats' }, seeing_as_a_trainee: function(){ var s = q('#viewas'); return !!(s && s.value); }, warnings: { count: 'section.group .warn' },
     not_released_to_me: { text: '.empty', has: 'not released' }, my_lesson_on_screen: function(){ return !!openDay(); }, earlier_tps: { count: 'section.day.past' },
-    material_cards: { count: '.ls-mat' }, page_open_at_the_side: { shown: '#lsSheet .ls-panel' }
+    material_cards: { count: '.ls-mat' }, material_open: { shown: '#hubReader' }, material_side_by_side: { exists: 'html.rd-docked #hubReader' }
   };
   var names = function(){ return qa('#viewas option, .vnote b, .gchip, details.letters label, .mats h4, [data-unwho] option').map(function(e){ return e.getAttribute('title') || e.textContent || ''; }); };
   return {

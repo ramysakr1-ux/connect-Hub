@@ -36,7 +36,7 @@
 <title>Connect Lite — TP points</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612092227">
+<link rel="stylesheet" href="hub-tokens.css?v=202612100112">
 <style>
   /* the start, in two steps (28 Oct 2026) */
   .tstep{margin:18px 0 0; padding:16px 18px 18px; border-radius:16px; background:var(--paper); box-shadow:var(--nb-shadow, 0 8px 24px -16px rgba(0,0,0,.3)); border-top:3px solid var(--a-forest, var(--teal));}
@@ -288,7 +288,11 @@
   .lessonline{margin:0 0 4px;}
   .others{margin:20px 0 0; padding:14px 0 0; border-top:1px dashed var(--sand-line);}
   .pg .pgimg{display:block; width:100%; height:auto; border:1px solid var(--sand-line); border-radius:6px; background:var(--paper);}
-  .ls-page.ls-img{overflow:auto; height:auto;} .ls-page.ls-img img{display:block; width:100%; height:auto;}
+  /* a page on screen is its picture; pressing it opens the reader (hub-reader.js, 10 Dec 2026) */
+  .pgview{display:block; width:100%; padding:0; border:0; background:none; border-radius:8px; cursor:zoom-in; text-align:left;}
+  .pgview .pgimg{transition:box-shadow .15s ease;}
+  .pgview:hover .pgimg{box-shadow:0 2px 4px rgba(30,30,40,.08), 0 12px 24px -10px rgba(30,30,40,.24);}
+  .pgview:focus-visible{outline:2px solid var(--a-forest, var(--teal)); outline-offset:2px;}
   .others h3{font-family:'Newsreader',Georgia,serif; font-size:1.02rem; margin:0 0 3px;}
   .othersnote{margin:0 0 12px; font-size:0.78rem; color:var(--grey);}
   .other-block{background:var(--paper); border:1px solid var(--sand-line); border-radius:9px;
@@ -384,7 +388,7 @@
     /* 90vh, not 96: with its caption above it, a page at 96 spilled the last
        one onto an extra blank sheet */
     .pg img, .pg img.forprint{display:block; width:100%; max-height:90vh; object-fit:contain; border:0;}
-    .pg iframe{display:none !important;}
+    .pg iframe, .pgview:not(.pgkeep){display:none !important;}
     .pgs{display:block;}
     /* "Print the pages": the scans alone, one to a sheet, nothing else */
     body.printpages .lessonline,
@@ -736,7 +740,7 @@
   .tp-ro .cvpick::after{display:none;} .tp-ro .cv .cvpick select:disabled{border-color:transparent; background:transparent; padding-left:0;}
   .tp-ro .gchip, .tp-ro .gcard{cursor:default !important;}
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612092227">
+<link rel="stylesheet" href="hub-house.css?v=202612100112">
 <style>
 /* THE CARD A TRAINEE RECEIVES, IN COLOR (Ramy, 21 Oct 2026: "the card that
    the trainees receive ... could use a bit of color and distinction"). Each
@@ -849,52 +853,7 @@ body.hub-paper .day .mine-block.ls > *{margin-left:0; margin-right:0;}
 .ls-aft-body{margin:8px 0 2px; font-size:0.84rem;}
 .ls-aft-body .pg.ref{max-width:100%;}
 .ls-print{display:none;}
-/* the side sheet */
-.ls-ov{position:fixed; inset:0; z-index:900;}
-.ls-ov[hidden]{display:none;}
-.ls-dim{position:absolute; inset:0; border:0; padding:0; background:rgba(20,28,24,.42); cursor:pointer;}
-.ls-panel{position:absolute; top:0; right:0; bottom:0; width:min(680px, 100%); background:var(--sand); box-shadow:-24px 0 48px -24px rgba(10,20,15,.45); display:flex; flex-direction:column; animation:lsIn .22s ease-out;}
-@keyframes lsIn{from{transform:translateX(40px); opacity:0;} to{transform:none; opacity:1;}}
-@media (prefers-reduced-motion: reduce){ .ls-panel{animation:none;} .ls-mat{transition:none;} }
-.ls-phead{display:flex; align-items:center; gap:10px; padding:16px 20px; background:#fff; border-bottom:1px solid #ECECF1;}
-.ls-ptitle{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px;}
-.ls-ptitle .ls-eye{color:var(--a-red, var(--brick));}
-.ls-ptitle b{font-family:'Newsreader',Georgia,serif; font-size:1.35rem; font-weight:600; color:var(--a-forest, var(--teal)); line-height:1.2;}
-.ls-ico{width:44px; height:44px; flex:0 0 44px; border-radius:10px; border:1px solid #D9D9E0; background:#fff; color:var(--a-forest, var(--teal)); display:flex; align-items:center; justify-content:center; cursor:pointer;}
-.ls-ico:disabled{opacity:.35; cursor:default;}
-.ls-close{min-height:44px; padding:0 16px; border-radius:10px; border:0; background:var(--a-forest, var(--teal)); color:#fff; font:600 0.86rem 'Karla',sans-serif; cursor:pointer;}
-.ls-pbody{flex:1 1 auto; overflow:auto; padding:20px; display:flex; flex-direction:column; gap:16px;}
-.ls-page{background:#fff; border-radius:6px; box-shadow:0 1px 2px rgba(30,30,40,.08), 0 16px 32px -18px rgba(30,30,40,.35); overflow:hidden;}
-.ls-page iframe{display:block; width:100%; height:min(78vh, 860px); border:0;}
-/* the zoomable page (1 Dec 2026); flex:none, or the sheet squeezes the page and hides the zoom buttons on a phone */
-.ls-page.lz{flex:none;}
-.lz .lz-stage{height:min(78vh, 860px); overflow:auto; background:var(--paper); touch-action:pan-x pan-y; cursor:zoom-in; outline:none;}
-.lz .lz-stage:focus-visible{box-shadow:inset 0 0 0 2px var(--a-forest, var(--teal));}
-.lz .lz-img{display:block; width:100%; height:auto; max-width:none; user-select:none; -webkit-user-drag:none;}
-.lz .lz-stage.lz-drag{cursor:grabbing;}
-.lz-bar{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; padding:10px 12px; border-top:1px solid var(--row-line); background:var(--paper);}
-.lz-b{min-height:40px; padding:0 14px; border-radius:10px; border:1px solid var(--sand-line); background:var(--paper); color:var(--a-forest, var(--teal)); font:600 0.86rem 'Karla',sans-serif; cursor:pointer;}
-.lz-b:disabled{opacity:.4; cursor:default;}
-.lz-pc{min-width:52px; text-align:center; font:700 0.86rem 'Karla',sans-serif; color:var(--ink);}
-@media (max-width:560px){ .lz .lz-stage{height:62vh;} .lz-b{padding:0 11px;} }
-.ls-nopage{padding:28px 24px; text-align:center; color:#5B5B66; font-size:0.92rem; line-height:1.6;}
-.ls-nopage p{margin:0 0 4px;}
-.ls-nopage b{color:var(--ink, #1F1F24);}
-.ls-uses{background:#fff; border-radius:14px; padding:16px 18px; box-shadow:0 1px 2px rgba(30,30,40,.06), 0 8px 20px -10px rgba(30,30,40,.18); display:flex; flex-direction:column; gap:8px;}
-.ls-use{display:flex; justify-content:space-between; gap:14px; font-size:0.9rem; line-height:1.45; padding-top:8px; border-top:1px solid #ECECF1;}
-.ls-uses .ls-eye + .ls-use{border-top:0; padding-top:0;}
-.ls-use b{flex:0 0 auto; color:var(--a-red, var(--brick)); font-weight:600;}
-body.ls-open{overflow:hidden;}
-/* SIDE BY SIDE ON A LAPTOP (Ramy, 19 Nov 2026: "difficult to see the TP plans and the material at the same time").
-   Same sheet, same place. On a wide screen the lesson behind it is no longer dimmed or locked: it moves left to make
-   room, scrolls and can be read while the page is open. A phone keeps the sheet over the lesson, as before. */
-@media (min-width:1100px){
-  .ls-ov{left:auto; width:min(680px, 50vw); box-shadow:-24px 0 48px -24px rgba(10,20,15,.45);}
-  .ls-dim{display:none;}
-  .ls-panel{width:100%; box-shadow:none;}
-  body.ls-open{overflow:auto; padding-right:min(680px, 50vw);}
-}
-@media (max-width:560px){ .ls-title h3{font-size:1.6rem;} .ls-phead{flex-wrap:wrap;} .ls-ptitle{flex-basis:100%;} .ls-pbody{padding:14px;} }
+@media (max-width:560px){ .ls-title h3{font-size:1.6rem;} }
 @media print{
   .ls-ov, .ls-acts, .ls-afternoon, .ls-more{display:none !important;}
   .ls-grid{display:block;}
@@ -920,15 +879,16 @@ body.ls-open{overflow:hidden;}
   <a class="back" id="back" href="index.html">Back</a>
   <div id="app"></div>
 </div>
-<script src="hub-due.js?v=202612092227"></script>
-<script src="hub-tracker.js?v=202612092227"></script>
-<script src="hub-rotation.js?v=202612092227"></script>
-<script src="hub-shared.js?v=202612092227"></script>
+<script src="hub-due.js?v=202612100112"></script>
+<script src="hub-tracker.js?v=202612100112"></script>
+<script src="hub-rotation.js?v=202612100112"></script>
+<script src="hub-shared.js?v=202612100112"></script>
+<script src="hub-reader.js?v=202612100112"></script>
 <script src="hub-notes.js?v=202611101919"></script>
-<script src="hub-store.js?v=202612092227"></script>
-<script src="hub-say.js?v=202612092227"></script>
-<script src="hub-sync.js?v=202612092227"></script>
-<script src="hub-notebook.js?v=202612092227"></script>
+<script src="hub-store.js?v=202612100112"></script>
+<script src="hub-say.js?v=202612100112"></script>
+<script src="hub-sync.js?v=202612100112"></script>
+<script src="hub-notebook.js?v=202612100112"></script>
 <script type="text/x-hub-app">
 /* A set's credit as shown (Ramy, 5 Nov 2026: "change it to Lite's library"). Lite's own sets are stored with by: 'Connect',
    and courses keep copies that say so; the screen says Lite. */
@@ -1886,15 +1846,25 @@ const isFlexi = s => !!(s && (s.flexi || (/if.?time|flexi|spare|extra activity/i
    A file in the course's Drive folder previews in an iframe; anything that is
    not a Drive link is left as the link matsRead already prints. A classmate's
    page carries the watermark, so a shared page cannot be mistaken for yours. */
+let PG_N = 0;
 function pageFigures(c, mine){
   const files = (c.pages || []).filter(f => f && f.url);
   if (!files.length) return '';
+  /* THE PAGE ON SCREEN IS ITS PICTURE (10 Dec 2026): pressing it opens the reader (hub-reader.js) with every page of the
+     card, where it zooms in calm steps. Drive's own viewer, which sat here in a frame of its own, comes back only for a
+     page whose picture does not come. The printed page is unchanged. */
+  const pk = 'pg' + (++PG_N), shown = [];
+  window.__PG = window.__PG || {};
+  window.__PG[pk] = shown;
+  const label = mine ? 'Your pages' : 'Not yours';
+  const view = (page, img) => { const k = shown.length; shown.push(page);
+    return `<button type="button" class="pgview${page.drive ? '' : ' pgkeep'}" data-pg="${pk}" data-i="${k}" data-label="${esc(label)}" data-name="${esc(page.name)}"${page.drive ? ` data-drive="${esc(page.drive)}"` : ''} aria-label="${esc(page.name + '. Open it to read and zoom.')}">${img}</button>`; };
   const body = files.map(f => {
     const m = String(f.url).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^"' ]*?id=)([\w-]{20,})/);
     /* A PAGE THAT IS A PLAIN IMAGE (25 Oct 2026): the demo's own pages, or a scan a center keeps on the web
        rather than in Drive. It shows, prints and opens full size as itself. */
     if (!m && /\.(png|jpe?g|webp|gif)([?#]|$)/i.test(f.url)) return `<figure class="pg${mine ? '' : ' ref'}"><figcaption>${esc(f.name || 'Page')}${mine ? '' : ' — not yours'}</figcaption>
-      <img class="pgimg" src="${esc(f.url)}" alt="${esc(f.name || 'Page')}" loading="lazy">
+      ${view({ name: f.name || 'Page', eyebrow: label, src: f.url, open: f.url, openLabel: 'Open full size' }, `<img class="pgimg" src="${esc(f.url)}" alt="${esc(f.name || 'Page')}" loading="lazy">`)}
       <a class="pgopen" href="${esc(f.url)}" target="_blank" rel="noopener">Open full size</a></figure>`;
     if (!m) return '';
     /* AN IMAGE, NOT AN IFRAME. Ramy, 4 Oct 2026: the print button "doesn't
@@ -1918,9 +1888,12 @@ function pageFigures(c, mine){
        place, and the image for the printer, which never prints a frame. The
        image is not lazy: a hidden lazy image is never fetched, and would print
        blank. `hl=en`: signed out, Google labels its viewer in the language of
-       where you are, so in Istanbul its pop-out button spoke Turkish. */
+       where you are, so in Istanbul its pop-out button spoke Turkish.
+       10 Dec 2026: on screen the picture took the viewer's place and opens the
+       reader (above); the viewer is now only the fallback. */
     return `<figure class="pg${mine ? '' : ' ref'}"><figcaption>${esc(f.name || 'Page')}${mine ? '' : ' — not yours'}</figcaption>
-      <iframe src="https://drive.google.com/file/d/${id}/preview?hl=en" loading="lazy" title="${esc(f.name || 'Page')}"></iframe>
+      ${view({ name: f.name || 'Page', eyebrow: label, src: 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w2400', drive: m[1], open: 'https://drive.google.com/file/d/' + m[1] + '/view', openLabel: 'Open in Drive' },
+        `<img class="pgimg" src="${src}" alt="" loading="lazy" onerror="pgShowFrame(this)">`)}
       <img class="forprint" src="${src}" data-id="${id}" alt="${esc(f.name || 'Page')}" onerror="pgRetry(this)">
       <p class="pgnote">${esc(f.name || 'This page')} did not load. Print it from Drive: ${esc('drive.google.com/file/d/' + m[1] + '/view')}</p>
       <a class="pgopen" href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener">Open in Drive</a></figure>`;
@@ -2027,112 +2000,54 @@ function lsMaterials(c, key){
   return list;
 }
 function lsDriveId(u){ const m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^"' ]*?id=)([\w-]{20,})/); return m ? m[1] : ''; }
-/* The side sheet. One element for the page, filled when a card is pressed. */
-/* FULL SIZE OPENS IN ITS OWN TAB (Ramy, 19 Nov 2026, laptop, Lite installed as an app: after full screen "there is no
-   going back to the TP points"). Every material goes to one named tab, "lite-material", so pressing the next one
-   reuses that tab instead of piling up new ones, and the TP point stays open where it was. Drive's own full-screen
-   button works inside the sheet (allow="fullscreen"), so Esc comes straight back to the lesson. */
-function lsOpen(key, i, from){
-  const list = (window.__LS || {})[key] || []; const m = list[i]; if (!m) return;
-  let ov = document.getElementById('lsSheet');
-  if (!ov) { ov = document.createElement('div'); ov.id = 'lsSheet'; ov.className = 'ls-ov'; document.body.appendChild(ov); }
-  const id = lsDriveId(m.file);
-  const pageView = id
-    ? `${lzHTML('https://drive.google.com/thumbnail?id=' + id + '&sz=w2400', m.kind + ', ' + m.title, id, key + '|' + i)}
-       <a class="ls-btn" href="https://drive.google.com/file/d/${esc(id)}/view" target="lite-material">Open full size in a tab</a>`
-    : /\.(png|jpe?g|webp|gif)([?#]|$)/i.test(m.file || '')
-      ? `${lzHTML(m.file, m.kind + ', ' + m.title, '', key + '|' + i)}
-         <a class="ls-btn" href="${esc(m.file)}" target="lite-material">Open full size in a tab</a>`
-    : m.file
-      ? `<a class="ls-btn" href="${esc(m.file)}" target="lite-material">Open the page in a tab</a>`
-      : `<div class="ls-page ls-nopage"><p><b>${esc(m.kind)}, ${esc(m.title.toLowerCase())}</b></p><p>No scan of this page has been added yet. Use it from the coursebook.</p></div>`;
-  const uses = m.uses.filter(u => u.what);
-  ov.innerHTML = `<button type="button" class="ls-dim" aria-label="Close the page" data-ls-close></button>
-    <div class="ls-panel" role="dialog" aria-modal="${window.matchMedia && matchMedia('(min-width:1100px)').matches ? 'false' : 'true'}" aria-label="${esc(m.kind + ', ' + m.title)}">
-      <div class="ls-phead">
-        <div class="ls-ptitle"><span class="ls-eye">Your materials · ${i + 1} of ${list.length}</span><b>${esc(m.kind)}, ${esc(m.title.toLowerCase())}</b></div>
-        <button type="button" class="ls-ico" aria-label="Previous material" data-ls-go="${i - 1}"${i ? '' : ' disabled'}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="ls-ico" aria-label="Next material" data-ls-go="${i + 1}"${i < list.length - 1 ? '' : ' disabled'}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="ls-close" data-ls-close>Close</button>
-      </div>
-      <div class="ls-pbody">
-        ${pageView}
-        ${uses.length ? `<div class="ls-uses"><span class="ls-eye">What you use on this page</span>${uses.map(u => `<div class="ls-use"><span>${esc(u.what)}</span>${u.stages ? `<b>${esc(u.stages)}</b>` : ''}</div>`).join('')}</div>` : ''}
-      </div>
-    </div>`;
-  ov.dataset.key = key; ov.hidden = false; document.body.classList.add('ls-open');
-  lzWire(ov);
-  ov.__from = from || ov.__from || null;
-  const cl = ov.querySelector('.ls-close'); if (cl) cl.focus();
-}
-
-/* ZOOM ON THE PAGE (Ramy, 1 Dec 2026: "the main issue is like to zoom in on it as well, like zoom it in and out. That proves
-   to be difficult"). The page in the side sheet was Drive's own small viewer, whose zoom is a pair of tiny buttons and whose
-   full screen leaves the lesson. It is now the page itself as a picture (Drive's thumbnail at up to 2400 pixels, which is the
-   scan's own size), in a frame of its own: Zoom in, Zoom out and Fit to width under it; Ctrl or a trackpad pinch over it
-   zooms at the pointer; a drag moves around it; a double click zooms into the spot and a second one fits it back; two
-   fingers pinch on a phone. Each page keeps its zoom while the sheet is open. Drive's viewer comes back only if the
-   picture cannot be had. */
-const LZ_MAX = 3, LZ_STEP = 1.25, LZ_SEEN = {};
-function lzHTML(src, label, driveId, mem){
-  return `<div class="ls-page lz" data-lz="${esc(mem)}" data-drive="${esc(driveId || '')}">
-    <div class="lz-stage" tabindex="0" aria-label="${esc(label)}. Use plus and minus to zoom."><img class="lz-img" src="${esc(src)}" alt="${esc(label)}" draggable="false"></div>
-    <div class="lz-bar"><button type="button" class="lz-b" data-lz-do="out">Zoom out</button><span class="lz-pc" aria-live="polite">Fit</span><button type="button" class="lz-b" data-lz-do="in">Zoom in</button><button type="button" class="lz-b lz-fit" data-lz-do="fit">Fit to width</button></div>
-  </div>`;
-}
-function lzWire(root){
-  root.querySelectorAll('.lz').forEach(function(box){
-    const st = box.querySelector('.lz-stage'), img = box.querySelector('.lz-img'), pc = box.querySelector('.lz-pc');
-    let z = LZ_SEEN[box.dataset.lz] || 1;
-    const show = function(){ pc.textContent = z <= 1.001 ? 'Fit' : Math.round(z * 100) + '%';
-      box.querySelector('[data-lz-do="out"]').disabled = z <= 1.001; box.querySelector('[data-lz-do="in"]').disabled = z >= LZ_MAX - 0.001; };
-    /* zoom to n, keeping the point (px, py) of the stage where it is */
-    const to = function(n, px, py){
-      n = Math.max(1, Math.min(LZ_MAX, n)); if (Math.abs(n - z) < 0.001) return;
-      if (px == null) { px = st.clientWidth / 2; py = st.clientHeight / 2; }
-      const fx = (st.scrollLeft + px) / z, fy = (st.scrollTop + py) / z;
-      z = n; img.style.width = (z * 100) + '%';
-      st.scrollLeft = fx * z - px; st.scrollTop = fy * z - py;
-      LZ_SEEN[box.dataset.lz] = z; show();
+/* THE MATERIALS OPEN IN THE READER (Ramy, 10 Dec 2026: the pages "sit inside this kind of like a frame, and you try to
+   zoom in and zoom out ... they move very fast. So we need to come up with like a better design"). A card under Your
+   materials opens hub-reader.js over the whole window: every material of the lesson, one under the other, at the one
+   pressed, with what you use on each page under it; zoom in calm steps; one scrollbar; Close or Esc comes back here.
+   On a laptop "Side by side" puts it at the right with the lesson still readable beside it, as the side sheet did
+   (Ramy, 19 Nov 2026: "difficult to see the TP plans and the material at the same time"). Open in Drive still opens
+   one named tab, "lite-material" (19 Nov), reused material after material. The side sheet and the zoom frame inside
+   it (1 Dec) are gone. */
+function lsPagesFor(list){
+  return list.map((m, k) => {
+    const id = lsDriveId(m.file), img = /\.(png|jpe?g|webp|gif)([?#]|$)/i.test(m.file || '');
+    return {
+      eyebrow: 'Your materials · ' + (k + 1) + ' of ' + list.length,
+      name: m.kind + ', ' + String(m.title || '').toLowerCase(),
+      src: id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w2400' : img ? m.file : '',
+      drive: id,
+      open: id ? 'https://drive.google.com/file/d/' + id + '/view' : (m.file || ''),
+      openLabel: id ? 'Open in Drive' : img ? 'Open full size' : 'Open the page in a tab',
+      lines: (m.uses || []).filter(u => u.what).map(u => ({ text: u.what, b: u.stages || '' })),
+      note: m.file ? '' : 'No scan of this page has been added yet. Use it from the coursebook.',
     };
-    const at = function(e){ const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    img.style.width = (z * 100) + '%'; show();
-    /* the picture did not come: Drive's own viewer, as before */
-    img.addEventListener('error', function(){ if (!box.dataset.drive) return;
-      box.innerHTML = '<iframe src="https://drive.google.com/file/d/' + box.dataset.drive + '/preview?hl=en" title="' + esc(img.alt) + '" allow="fullscreen" allowfullscreen></iframe>'; box.classList.remove('lz'); });
-    box.addEventListener('click', function(e){ const b = e.target.closest('[data-lz-do]'); if (!b) return;
-      if (b.dataset.lzDo === 'in') to(z * LZ_STEP); else if (b.dataset.lzDo === 'out') to(z / LZ_STEP); else to(1); });
-    st.addEventListener('keydown', function(e){ if (e.key === '+' || e.key === '=') { e.preventDefault(); to(z * LZ_STEP); }
-      else if (e.key === '-') { e.preventDefault(); to(z / LZ_STEP); } else if (e.key === '0') { e.preventDefault(); to(1); } });
-    /* Ctrl and the wheel, and a trackpad pinch (which arrives as Ctrl and the wheel), zoom at the pointer */
-    st.addEventListener('wheel', function(e){ if (!e.ctrlKey && !e.metaKey) return; e.preventDefault();
-      const p = at(e); to(z * Math.exp(-e.deltaY * 0.01), p[0], p[1]); }, { passive: false });
-    st.addEventListener('dblclick', function(e){ const p = at(e); to(z > 1.001 ? 1 : 2, p[0], p[1]); });
-    /* a drag moves around a zoomed page; two fingers pinch */
-    const pts = new Map(); let drag = null, pinch = null;
-    st.addEventListener('pointerdown', function(e){ pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 2) { const a = [...pts.values()]; pinch = { d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), z: z }; drag = null; }
-      else if (e.pointerType === 'mouse' && z > 1.001) { drag = { x: e.clientX, y: e.clientY, l: st.scrollLeft, t: st.scrollTop }; st.setPointerCapture(e.pointerId); st.classList.add('lz-drag'); } });
-    st.addEventListener('pointermove', function(e){ if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pinch && pts.size === 2) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), r = st.getBoundingClientRect();
-        to(pinch.z * d / pinch.d, (a[0][0] + a[1][0]) / 2 - r.left, (a[0][1] + a[1][1]) / 2 - r.top); }
-      else if (drag) { st.scrollLeft = drag.l - (e.clientX - drag.x); st.scrollTop = drag.t - (e.clientY - drag.y); } });
-    const up = function(e){ pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (drag) { drag = null; st.classList.remove('lz-drag'); } };
-    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   });
 }
-function lsClose(){
-  const ov = document.getElementById('lsSheet'); if (!ov || ov.hidden) return;
-  ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('ls-open');
-  if (ov.__from && ov.__from.focus) ov.__from.focus(); ov.__from = null;
+function lsOpen(key, i, from){
+  const list = (window.__LS || {})[key] || []; if (!list[i] || !window.hubReader) return;
+  hubReader.open({ label: 'Your materials', pages: lsPagesFor(list), start: i, from: from, linesTitle: 'What you use on this page', side: true });
 }
+function lsClose(){ if (window.hubReader && hubReader.isOpen()) hubReader.close(); }
+/* a page in a lesson card (a classmate's lesson, an unassessed one) opens the same reader, with the card's other pages */
+function pgOpen(btn){
+  const pages = (window.__PG || {})[btn.dataset.pg]; if (!pages || !window.hubReader) return;
+  hubReader.open({ label: btn.dataset.label || 'The pages', pages: pages, start: +btn.dataset.i || 0, from: btn, side: true });
+}
+/* the picture of a page did not come: Drive's own viewer takes its place, as before */
+function pgShowFrame(img){
+  const b = img.closest('.pgview'); if (!b) return;
+  const id = b.dataset.drive;
+  if (!id) { b.classList.add('pgfail'); return; }
+  const f = document.createElement('iframe');
+  f.src = 'https://drive.google.com/file/d/' + id + '/preview?hl=en'; f.loading = 'lazy'; f.title = b.dataset.name || 'Page';
+  b.replaceWith(f);
+}
+window.pgShowFrame = pgShowFrame;
 document.addEventListener('click', function(e){
   const t = e.target.closest ? e.target : null; if (!t) return;
   const card = t.closest('.ls-mat'); if (card) { lsOpen(card.dataset.key, +card.dataset.i, card); return; }
-  if (t.closest('[data-ls-close]')) { lsClose(); return; }
-  const go = t.closest('[data-ls-go]'); if (go && !go.disabled) { const ov = document.getElementById('lsSheet'); lsOpen(ov.dataset.key, +go.dataset.lsGo); }
+  const pv = t.closest('.pgview'); if (pv) { pgOpen(pv); return; }
 });
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape') lsClose(); });
 
 /* The audio of a cell: players for the trainee whose lesson it is, links on a
    classmate's (lifted out of matsRead, 24 Oct 2026, so the lesson sheet can
