@@ -67,8 +67,8 @@
     adj: ['learner-centred', 'well-structured', 'confident', 'engaging']
   };
   var NUM = ['', 'one', 'two', 'three', 'all four'];
-  /* The closing. How strongly Lite recommends follows the final grade and never goes above it; the tutor can choose
-     another. Cambridge says nothing about references (Handbook June 2025, 7.11; syllabus; CELTA 5): the center's own
+  /* The closing. How strongly Lite recommends follows the final grade at first; the tutor can choose any of the three
+     (9 Dec 2026: it used to offer none above the grade, so a Pass had nothing to choose). Cambridge says nothing about references (Handbook June 2025, 7.11; syllabus; CELTA 5): the center's own
      templates close every comment with a recommendation and good wishes. */
   var RECOMMEND = [
     function (o) { return 'would be happy to recommend ' + o + ' to future employers'; },
@@ -216,7 +216,9 @@
     if (k === 'p') return Object.keys(PRON).map(function (x) { return { v: x, t: x }; });
     /* never above the final grade (the proposal Ramy said yes to: "From the final grade, and never above it"); one
        already chosen above it, before the grade went down, stays in the list so it can be moved down */
-    if (k === 'rec') return RECOMMEND.map(function (f, n) { return { v: n, t: f(P.obj) }; }).filter(function (o) { return o.v <= d.top || o.v === v.rec; });
+    /* every wording for every grade (Ramy, 9 Dec 2026: "this phrase should also have choices: would be happy to recommend
+       her to future employers"); Lite still starts with the one that follows the final grade */
+    if (k === 'rec') return RECOMMEND.map(function (f, n) { return { v: n, t: f(P.obj) }; });
     if (k === 'w') {
       if (!d.written || d.written.fail) return [];
       var rl = writtenLine(d.written, 'rec', P), pl = writtenLine(d.written, 'plain', P);
