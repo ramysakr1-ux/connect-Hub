@@ -67,6 +67,15 @@ const CLOSING = {
 
 /* The grades report stores FAIL / PASS / PASS B / PASS A; the syllabus writes
    them as Fail / Pass / Pass B / Pass A. */
+/* HOURS ATTENDED IS ONE NUMBER (Ramy, 9 Dec 2026: "the hours attended, are we supposed to enter that by hand? Why?").
+   The tutors' CELTA 5 attendance box first, then what the grades report held before the two were joined, then the
+   course's total hours: almost every trainee attends everything, so the box is changed only for one who missed time. */
+function hoursOf(tr, cs){
+  const t = (x) => String(x == null ? '' : x).trim();
+  return t((((tr && tr.celta5t) || {}).attendance || {}).attended)
+      || t((((tr && tr.tracker) || {}).grades || {}).hoursAttended)
+      || t((cs || {}).totalHours);
+}
 function gradeWord(g){ return ({ 'FAIL':'Fail', 'PASS':'Pass', 'PASS B':'Pass B', 'PASS A':'Pass A' })[g] || ''; }
 function gradeCls(g){ return g === 'FAIL' ? 'fail' : g === 'PASS A' ? 'top' : g ? 'set' : ''; }
 /* A date-only string, read as the calendar date it names -- never through a
@@ -104,7 +113,9 @@ function sheets(who, cs, SAMPLE){
     /* The center's sentence: "attended x hours of a y-hour initial [online]
        teacher training course". The mode is an adjective in it, and the
        teaching-practice paragraph names the mode again. */
-    const attended = g.hoursAttended !== '' && g.hoursAttended != null ? `attended ${esc(g.hoursAttended)} hours of a ${esc(totalHours)}-hour` : `attended a ${esc(totalHours)}-hour`;
+    /* one number for the hours (9 Dec 2026): the CELTA 5's attendance box, else the grades report's, else the course's own */
+    const hrs = hoursOf(who, cs);
+    const attended = hrs ? `attended ${esc(hrs)} hours of a ${esc(totalHours)}-hour` : `attended a ${esc(totalHours)}-hour`;
     const courseKind = cs.deliveryMode === 'online' ? 'initial online teacher training course' : 'initial teacher training course';
     const tpMode = cs.deliveryMode === 'online' ? 'online' : cs.deliveryMode === 'mixed' ? 'classroom-based and online' : 'classroom-based';
     /* This paragraph used to assert, for every trainee and without looking,
@@ -264,5 +275,5 @@ function plain(doc){
   return out.join('\n');
 }
 
-window.HubFinalReport = { sheets: sheets, plain: plain };
+window.HubFinalReport = { sheets: sheets, plain: plain, hoursOf: hoursOf };
 })();

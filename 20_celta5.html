@@ -776,6 +776,7 @@ function s2Split(v){
   return ok ? { s: out.s || '', a: out.a || '', o: out.o || '' } : null;
 }
 const s2Compose = p => S2_HEADS.filter(([k]) => String(p[k] || '').trim()).map(([k, h]) => h + ':\n' + String(p[k]).replace(/\s+$/, '')).join('\n\n');
+const hoursFallback = () => String((((who && who.tr && who.tr.tracker) || {}).grades || {}).hoursAttended || '').trim() || String(SETTINGS.totalHours || '');
 const field = (obj, key, label, opts) => {
   /* A stage's hours arrive filled in, unless somebody has already changed them
      or the stage has been returned and locked. */
@@ -787,7 +788,11 @@ const field = (obj, key, label, opts) => {
   }
   /* a Stage 1 nobody has touched is a fresh object here; keep what was filled in */
   if (opts.o === 's1' && opts.mine && !TT.stage1 && Object.keys(obj).length) TT.stage1 = obj;
-  let v = obj[key] || '';
+  /* HOURS ATTENDED IS ONE NUMBER (Ramy, 9 Dec 2026: "the hours attended, are we supposed to enter that by hand?"). It
+     starts as the course's hours, or what the grades report holds, and is changed only for a trainee who missed time;
+     the grades report writes the same box, so the two never disagree. */
+  if (key === 'attended' && opts.o === 'att' && !obj[key] && opts.mine && !opts.locked && hoursFallback()) obj[key] = hoursFallback();
+  let v = obj[key] || (key === 'attended' && opts.o === 'att' ? hoursFallback() : '');
   const mine = opts.mine;
   /* Stage 2's and Stage 3's summaries are shown filled in from their lessons; the record takes one only when the tutor
      writes in the box or returns the stage (STAGE 3 FILLS ITSELF IN and STAGE 2'S SUMMARY FILLS ITSELF IN TOO, above) */
@@ -1366,7 +1371,7 @@ function bookletInput(asTrainee){
     cover: { traineeName: who.name, centerName: SETTINGS.centreName || '', centerNumber: (SETTINGS.centreNumber || '').slice(0, 5), courseCode: SETTINGS.notificationRef || null,
              courseNumber: SETTINGS.courseNumber || null, uln: (TT.cover || {}).uln || null,
              courseDates: (SETTINGS.start && SETTINGS.end) ? shortDate(SETTINGS.start) + ' - ' + shortDate(SETTINGS.end) : '', tutorNames: String(SETTINGS.tutorNames || '').split(/,|\band\b/).map(x => x.trim()).filter(Boolean) },
-    attendance: { totalCourseHours: SETTINGS.totalHours ? Number(SETTINGS.totalHours) : null, totalHoursAttended: att.attended ? Number(att.attended) : null, unavoidableAbsences: abs, otherAbsences: other },
+    attendance: { totalCourseHours: SETTINGS.totalHours ? Number(SETTINGS.totalHours) : null, totalHoursAttended: (att.attended || hoursFallback()) ? Number(att.attended || hoursFallback()) : null, unavoidableAbsences: abs, otherAbsences: other },
     stage1: { tutorialGiven: s1.tutorialGiven === 'yes' || s1.tutorialGiven === true ? true : s1.tutorialGiven === 'no' ? false : null, hoursTaught: s1.hoursTaught ? Number(s1.hoursTaught) : null, strengths: s1.strengths || null, actionPlan: s1.actionPlan || null,
               candidateAgrees: choice(C.stage1, c1sig, 'agrees'),
               candidateSignatureName: sigName(c1sig), candidateSignedAt: sigAt(c1sig), candidateSignatureInk: sigInk(c1sig), tutorSignatureName: sigName(s1.signedBy), tutorSignedAt: sigAt(s1.signedBy), tutorSignatureInk: sigInk(s1.signedBy) },

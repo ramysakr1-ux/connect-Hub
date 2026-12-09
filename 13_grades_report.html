@@ -357,7 +357,7 @@
   .prosewrap .sec > .reuse{margin:0; padding:0 14px 8px; background:var(--sand);}
   .fsides{gap:16px;} .fside + .fside{border-left:0; padding-left:0;}
   .frwrap .frrow{padding:10px 14px; margin:0; border-bottom:1px solid var(--row-line);}
-  .cfoot{padding:8px 22px 18px; gap:8px;} .cfoot a.btn{text-decoration:none;}
+  .cfoot{padding:8px 22px 18px; gap:8px; align-items:center;} .cfoot a.btn{text-decoration:none;} .cfoot .btn{display:inline-flex; align-items:center; justify-content:center; line-height:1.2;}
   /* the assessor's view writes nothing but copies everything: each box keeps its copy button, for Appian */
   .ro .more, .ro .chip.none{display:none;} .ro .chip select{display:none;}
   .ro .seccopy{opacity:1;}
@@ -718,9 +718,11 @@ function takeNewer(){
     const saved = tr && tr.tracker && tr.tracker.grades;
     if (!saved || typeof saved !== 'object' || JSON.stringify(recOf(p.id)) !== WROTE[p.id]) return;
     const rec = foldEvidence({ ...blankRecord(p.name), ...saved, name: p.name }), x = Object.assign({}, rec); delete x.name;
-    const j = JSON.stringify(x);
-    if (j === WROTE[p.id]) return;
-    DATA[p.id] = rec; WROTE[p.id] = j; p.withdrawn = !!tr.tracker.withdrawn; took = true;
+    const was = DATA[p.id], wasTr = p.tr;
+    p.tr = tr; DATA[p.id] = rec; fillHours(p);
+    const j = JSON.stringify(recOf(p.id));
+    if (j === WROTE[p.id]) { DATA[p.id] = was; p.tr = wasTr; return; }
+    WROTE[p.id] = j; p.withdrawn = !!tr.tracker.withdrawn; took = true;
   });
   return took;
 }
@@ -785,6 +787,16 @@ function reportLabel(g){
 }
 
 function esc(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+/* HOURS ATTENDED IS ONE NUMBER (Ramy, 9 Dec 2026: "the hours attended, are we supposed to enter that by hand? Why?").
+   The box arrives filled: the CELTA 5's attendance box, else what was typed here before, else the course's hours, which
+   almost every trainee attends in full. A tutor changes it only for a trainee who missed time, and the change is written
+   to the CELTA 5's box too (persist), so the booklet and the report say the same number. Filling it is not a change:
+   nothing is written until someone types. */
+const HOURS_TYPED = new Set();
+function fillHours(p){
+  const d = DATA[p.id]; if (!d || !window.HubFinalReport || !HubFinalReport.hoursOf) return;
+  d.hoursAttended = HubFinalReport.hoursOf(p.tr, loadCourseSettings());
+}
 function blankRecord(name){ return {name, provisional:'', final:'', planS:[], planA:[], teachS:[], teachA:[], update:'', evidence:'', hoursAttended:'', overall:''}; }
 /* Anything written in the two old boxes moves into the one field, so no
    center loses what it recorded before today. */
@@ -827,6 +839,10 @@ function persist(auto){
     if (filedAt && !rec.reportFiledAt) { DATA[p.id].reportFiledAt = filedAt; rec = recOf(p.id); j = JSON.stringify(rec); }
     tr.tracker = tr.tracker || {};
     tr.tracker.grades = rec; WROTE[p.id] = j; wrote = true;
+    if (HOURS_TYPED.has(p.id)) {
+      const at = Object.assign({}, (tr.celta5t || {}).attendance || {}, { attended: String(rec.hoursAttended || '').trim() });
+      tr.celta5t = Object.assign({}, tr.celta5t || {}, { attendance: at }); HOURS_TYPED.delete(p.id);
+    }
   });
   if (wrote) localStorage.setItem('connect_roster_v1', JSON.stringify(roster));
   if (JSON.stringify(COURSE) !== WROTE_COURSE) { persistCourse(); WROTE_COURSE = JSON.stringify(COURSE); }
@@ -1002,6 +1018,9 @@ function paintCands(){
         <div class="band">With the final grade</div>
         <div class="fsides">${FIELDS.map(f => `<div class="fside">${proseSection(p, f)}</div>`).join('')}</div>
       </div>
+      <!-- The Appian part ends here, so its two buttons do (Ramy, 9 Dec 2026: "strange that Open Appian is right
+           underneath the overall comment"). The final course report is Lite's own and closes the card. -->
+      <div class="cfoot"><button type="button" class="btn" data-copyprofile="${esc(p.id)}">Copy this profile</button><a class="btn apl" href="${esc((document.getElementById('appianLink') || {}).href || '#')}" target="_blank" rel="noopener">Open Appian</a></div>
       <div class="prosewrap frwrap">
         <!-- What the final course report needs that the grade form does not:
              the hours this trainee attended and the overall comment that
@@ -1016,7 +1035,6 @@ function paintCands(){
           <div class="ococ" data-ocid="${esc(p.id)}">${overallHTML(p)}</div>
         </div>
       </div>
-      <div class="cfoot"><button type="button" class="btn" data-copyprofile="${esc(p.id)}">Copy this profile</button><a class="btn apl" href="${esc((document.getElementById('appianLink') || {}).href || '#')}" target="_blank" rel="noopener">Open Appian</a></div>
     </section>`;
   }).join('');
   document.querySelectorAll('.cand.open .pt textarea').forEach(fit);
@@ -1264,6 +1282,7 @@ cands.addEventListener('input', e => {
   const d = DATA[sec.dataset.id];
   if (e.target.matches('[data-text]')){ keepSuggestion(sec.dataset.id); d[sec.dataset.sec][+e.target.dataset.text].text = e.target.value; fit(e.target); touch(); return; }
   if (e.target.matches('[data-field]')){ const f = e.target.dataset.field, had = !!String(d[f] || '').trim(); d[f] = e.target.value;
+    if (f === 'hoursAttended') HOURS_TYPED.add(sec.dataset.id);
     /* the overall comment grows with its words; emptied, it lets the draft come back the next time the page opens. The
        count on the final reports card changes only when the box fills or empties. */
     if (f === 'overall') { const has = !!e.target.value.trim(); fit(e.target); if (!has) delete d.overallPicks; delete OCX.note[sec.dataset.id]; if (had !== has) paintFiling(); }
@@ -1516,7 +1535,7 @@ window.addEventListener('beforeprint', buildPrintable);
   ORDER=people;
   if (RO) people.forEach(p => OPEN.add(p.id));   /* the assessor reads the whole report; a tutor opens the one they are writing */
   DATA={};
-  people.forEach(p=>{ DATA[p.id] = foldEvidence(p.saved ? {...blankRecord(p.name), ...p.saved, name:p.name} : blankRecord(p.name)); });
+  people.forEach(p=>{ DATA[p.id] = foldEvidence(p.saved ? {...blankRecord(p.name), ...p.saved, name:p.name} : blankRecord(p.name)); fillHours(p); });
   people.forEach(p=>{ WROTE[p.id] = JSON.stringify(recOf(p.id)); }); WROTE_COURSE = JSON.stringify(COURSE);
 
   let cs=null; try{ cs=JSON.parse(localStorage.getItem('connect_course_settings')); }catch(e){}
