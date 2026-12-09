@@ -1,10 +1,9 @@
 /* Help on The last page (32_last_page.html), 30 Nov 2026. One file, two sides. A trainee's link, from the course's last
  * day, draws their own page: the class photo, framed, their last lesson, how far they came, the numbers, their
- * notebook, what people said about them, Tell us about the course while the course feedback is open, Yours to keep
+ * notebook, Tell us about the course while the course feedback is open, Yours to keep
  * (Download your course card, Print it, Your feedback record, Your notebook) and the present (Open Connect CV, Email it
  * to me, Share). Before the last day it says Not yet. A tutor's link with no trainee draws the tutors' side: the class
- * photo, and for each trainee the warm phrases to tick (three at most) or a line of their own, then Save the last
- * pages. A tutor's link with ?trainee=<id> shows that trainee's page as they will see it. The assessor sees a trainee's
+ * photo, See their page for each trainee, then Save the last pages. A tutor's link with ?trainee=<id> shows that trainee's page as they will see it. The assessor sees a trainee's
  * page only from the pack, read only. No grade, nothing about passing. */
 HubHelpGuides.add('32_last_page', function(h){
   var q = h.q, qa = h.qa;
@@ -13,7 +12,6 @@ HubHelpGuides.add('32_last_page', function(h){
   var traineePage = function(){ return !!q('#dl'); };
   var tutorSide = function(){ return !!q('#save') && !!q('#drop'); };
   var said = function(id){ var e = q(id); var t = e ? (e.textContent || '').trim() : ''; return !!t && !/^(Saving|Sending)/.test(t); };
-  var ticks = function(){ return qa('.who input[type=checkbox]:checked').length; };
   var back = { for: 'Leave this page and go back (home, return, exit).', avail: { any: [{ shown: top }, { shown: '[data-back]' }, { shown: '#hubAkBack' }] }, steps: [
     { text: function(){ if (h.firstSeen('#hubAkBack')) return 'Press Back to the assessor pack, the green button at the top left.'; var a = h.firstSeen(top + ', [data-back]'); return 'Press ' + (a ? (a.textContent || '').trim() : 'the link') + ', at the top left.'; },
       aim: '#hubAkBack, ' + top + ', [data-back]', done: { click: '#hubAkBack, ' + top + ', [data-back]' } }
@@ -55,9 +53,8 @@ HubHelpGuides.add('32_last_page', function(h){
     'There is no grade on this page and nothing about passing. The grade is Cambridge\'s and the center\'s.',
     'The class photo is the one a tutor put up. It is on the course card too.',
     'How far you came sets the first starred point to work on, from the first TP, beside the first strength from the last TP.',
-    'What people said about you is up to three short warm phrases, each from someone who wrote about the lessons: a tutor, or a classmate who watched. The tutors choose them; until they do, the page shows the best phrase from each writer.',
     'Yours to keep: Download your course card saves a picture, Print it prints one A4 page, and Your feedback record opens every TP\'s feedback.',
-    'The course card has the class photo, the name, the course and the first of the warm phrases.',
+    'The course card has the class photo, the name and the course.',
     'The present is Connect CV: a teaching CV and cover letter from the course record. Its link stays open after the course.',
     'Email it to me sends the card and the CV link to the email address the center has, or to one typed in the box beside it. Share opens the device\'s share menu, or copies the link where there is none.',
     'This page keeps working after the course: the link stays the same.',
@@ -82,26 +79,16 @@ HubHelpGuides.add('32_last_page', function(h){
 
   /* ---- the tutors' side ------------------------------------------------------------------------------------- */
   var staffGuide = {
-    prepare: { for: 'Get the last pages ready from start to finish (how do I set this up, what do I do here, where do I start: the class photo, the warm words for each trainee, then save).', avail: tutorSide, steps: [
+    prepare: { for: 'Get the last pages ready from start to finish (how do I set this up, what do I do here, where do I start: the class photo, then save).', avail: tutorSide, steps: [
       { text: 'Press the photo box, under The class photo, and choose one picture of everyone.', aim: '#drop', done: { click: '#drop' }, skip: { exists: '#drop img' } },
-      { text: 'Under a trainee\'s name, tick the phrases you want on their page. Three at most for each trainee.', aim: '.who input[type=checkbox]:not(:checked)', snap: ticks, ok: function(s){ return ticks() !== s; },
-        skip: { not: { exists: '.who input[type=checkbox]:not(:checked)' } } },
-      { text: 'Go down the list the same way for each trainee. Then press Save the last pages, at the bottom. Every trainee\'s last page then shows the photo and the words ticked.', aim: '#save',
+      { text: 'Press Save the last pages, at the bottom. Every trainee\'s last page then shows the photo.', aim: '#save',
         done: { all: [{ click: '#save' }, function(){ return /^(Saved|Not saved)/.test(((q('#status') || {}).textContent || '').trim()); }] } }
     ], end: function(){ return /^Saved/.test((q('#status') || {}).textContent || '') ? 'Saved. Each trainee finds their page on the last day of the course. See their page, beside a name, previews it.' : 'It is not saved. The line beside the button says why.'; } },
     photo: { for: 'Put up the class photo, or change it (upload the group picture, a Zoom screenshot).', avail: { exists: '#drop' }, steps: [
       { text: 'Press the photo box, under The class photo, and choose the picture.', aim: '#drop', done: { click: '#drop' } }
     ], end: 'Once it shows, press Save the last pages, at the bottom, to put it on every trainee\'s page.' },
-    pick_words: { for: 'Choose the warm words for a trainee\'s page (tick a phrase, what people said).', avail: { exists: '.who input[type=checkbox]' }, steps: [
-      { text: 'Tick a phrase under the trainee\'s name. Three at most for each trainee.', aim: '.who input[type=checkbox]:not(:checked)', snap: ticks, ok: function(s){ return ticks() !== s; } }
-    ], end: 'Ticked. Press Save the last pages, at the bottom, to put it on their page.' },
-    own_line: { for: 'Add a line of your own for a trainee (a quote from anyone, a peer or a volunteer).', avail: { exists: '.who [data-add=text]' }, steps: [
-      { text: 'Click Add a line from anyone, under the trainee\'s phrases.', aim: '.who [data-add=text]', done: { focus: '.who [data-add=text]' }, skip: { focus: '.who [data-add=text]' } },
-      { text: 'Write the line.', aim: function(){ var a = h.active(); return a && a.matches && a.matches('[data-add=text]') ? a : q('.who [data-add=text]'); }, done: { typed: '.who [data-add=text]', min: 6 }, settle: true },
-      { text: 'Write who said it in the box beside it, and where in the next one.', aim: function(){ var a = h.active(); var w = a && a.closest ? a.closest('.who') : null; return q('[data-add=by]', w || document); }, done: { typed: '.who [data-add=by]', min: 2 }, settle: true }
-    ], end: 'Press Save the last pages, at the bottom, to put it on their page.' },
-    save: { for: 'Save the last pages (put the photo and the words on every trainee\'s page, publish them).', avail: { exists: '#save' }, steps: [
-      { text: 'Press Save the last pages, at the bottom. Every trainee\'s last page then shows the photo and the words ticked.', aim: '#save', done: { all: [{ click: '#save' }, function(){ return /^(Saved|Not saved)/.test(((q('#status') || {}).textContent || '').trim()); }] } }
+    save: { for: 'Save the last pages (put the photo on every trainee\'s page, publish them).', avail: { exists: '#save' }, steps: [
+      { text: 'Press Save the last pages, at the bottom. Every trainee\'s last page then shows the photo.', aim: '#save', done: { all: [{ click: '#save' }, function(){ return /^(Saved|Not saved)/.test(((q('#status') || {}).textContent || '').trim()); }] } }
     ], end: function(){ return /^Saved/.test((q('#status') || {}).textContent || '') ? 'Saved. Every trainee\'s last page has it now.' : 'It is not saved. The line beside the button says why.'; } },
     see_page: { for: 'See a trainee\'s last page as they will see it (preview).', avail: { exists: '.who h3 a' }, steps: [
       { text: 'Press See their page, beside the trainee\'s name.', aim: '.who h3 a', done: { click: '.who h3 a' } }
@@ -109,46 +96,40 @@ HubHelpGuides.add('32_last_page', function(h){
     back: back
   };
   var staffFacts = [
-    'What to do here, in order: put up the class photo, tick up to three warm phrases for each trainee, then press Save the last pages, at the bottom. That is the whole job.',
+    'What to do here: put up the class photo, then press Save the last pages, at the bottom. That is the whole job.',
     'The last pages are not sent or released. Once saved, each trainee\'s page opens by itself on the last day of the course, from their home.',
-    'The last page is what each trainee finds on the last day: the class photo, framed, how far they came, and a few warm words. No grade, nothing about passing.',
+    'The last page is what each trainee finds on the last day: the class photo, framed, their last lesson and how far they came. No grade, nothing about passing.',
     'The trainees see their page from the last day of the course. Before that it says Not yet.',
     'The class photo is one picture of everyone, a Zoom screenshot or a photo from the room. It goes on every trainee\'s page and on their course card.',
     'A new photo is not saved until Save the last pages is pressed.',
-    'Under each trainee are the warm phrases found in what was written about them: TP feedback, the marked assignments and the classmates\' observation sheets, each under the name of whoever wrote it.',
-    'Tick up to three phrases for each trainee. A fourth is refused until one is unticked.',
-    'Until a tutor saves, each trainee\'s page shows the best phrase from each writer, three at most.',
-    'A line of your own goes in Add a line from anyone, with who said it and where. Without a name it is signed Your tutor.',
     'Nothing reaches the trainees until Save the last pages is pressed.',
     'See their page shows that trainee\'s last page as they will see it. Their course card is downloaded or printed from there.',
-    'A trainee with nothing warm in their records gets no What people said section, unless a line is added.',
     'Tutors\' home, at the top left, goes to the tutor dashboard.'
   ];
   var staffTips = [
     { id: 'lp-tu-zoom', when: { exists: '#drop' }, text: 'A Zoom screenshot on the last afternoon works as the class photo. An upright phone photo gets a narrower frame.' },
-    { id: 'lp-tu-save', after: 'pick_words', text: 'Ticks and photos wait for Save the last pages, at the bottom.' },
-    { id: 'lp-tu-see', when: { exists: '.who h3 a' }, text: 'See their page, beside each name, previews it exactly as the trainee will see it.' },
-    { id: 'lp-tu-card', text: 'Of the phrases ticked for a trainee, the one highest in their list is the line on the course card they download.' }
+    { id: 'lp-tu-save', after: 'photo', text: 'A new photo waits for Save the last pages, at the bottom.' },
+    { id: 'lp-tu-see', when: { exists: '.who h3 a' }, text: 'See their page, beside each name, previews it exactly as the trainee will see it.' }
   ];
   var viewFacts = [
     'This is one trainee\'s last page, as they will see it. Back to the tutors\' side, at the top left, goes back to the list.',
     'Their notebook is private, so it is not on this view.'
   ].concat(pageFacts);
   var traineeBlock = {
-    about: 'the trainee\'s "The last page": what a trainee finds at the end of the course, the class photo, their last lesson, how far they came, what people said about them, and things to keep',
+    about: 'the trainee\'s "The last page": what a trainee finds at the end of the course, the class photo, their last lesson, how far they came, and things to keep',
     guide: (function(){ var g = { back: back }; Object.keys(pageGuide).forEach(function(k){ g[k] = pageGuide[k]; }); return g; })(),
     facts: tFacts, tips: tTips,
-    screen: { not_open_yet: notYet, class_photo: { exists: '.photo img' }, what_people_said: { count: '.said .card' }, notebook_card: { exists: '#nbDl' }, course_feedback_open: { exists: '.keep a[href^="33_course_feedback"]' }, present_sent: { text: '#pMail', has: 'Sent' } },
-    names: function(){ var t = (q('.hero h1') || {}).textContent || ''; return [t.replace(/^Congratulations,?\s*/, '').replace(/\.$/, '')].concat(qa('.said .sig span').map(function(e){ return e.textContent || ''; })); }
+    screen: { not_open_yet: notYet, class_photo: { exists: '.photo img' }, notebook_card: { exists: '#nbDl' }, course_feedback_open: { exists: '.keep a[href^="33_course_feedback"]' }, present_sent: { text: '#pMail', has: 'Sent' } },
+    names: function(){ var t = (q('.hero h1') || {}).textContent || ''; return [t.replace(/^Congratulations,?\s*/, '').replace(/\.$/, '')]; }
   };
   var tutorBlock = {
-    about: 'the tutors\' side of "The last page": the class photo and, for each trainee, the warm words for the page they find at the end of the course; or, with a trainee named, that trainee\'s page as they will see it',
+    about: 'the tutors\' side of "The last page": the class photo and a way into each trainee\'s page, what they find at the end of the course; or, with a trainee named, that trainee\'s page as they will see it',
     guide: (function(){ var g = {}; Object.keys(staffGuide).forEach(function(k){ g[k] = staffGuide[k]; }); Object.keys(pageGuide).forEach(function(k){ if (!/^(email_present|notebook_download|notebook_page)$/.test(k)) g[k] = pageGuide[k]; }); return g; })(),
     facts: function(){ return []; }, tips: staffTips,
-    screen: { tutors_side: tutorSide, trainee_page: traineePage, trainees: { count: '.who' }, phrases_ticked: ticks, class_photo: { exists: '#drop img, .photo img' } },
-    names: function(){ return qa('.who h3 span, .said .sig span').map(function(e){ return e.textContent || ''; }).concat([((q('.hero h1') || {}).textContent || '').replace(/^Congratulations,?\s*/, '').replace(/\.$/, '')]); }
+    screen: { tutors_side: tutorSide, trainee_page: traineePage, trainees: { count: '.who' }, class_photo: { exists: '#drop img, .photo img' } },
+    names: function(){ return qa('.who h3 span').map(function(e){ return e.textContent || ''; }).concat([((q('.hero h1') || {}).textContent || '').replace(/^Congratulations,?\s*/, '').replace(/\.$/, '')]); }
   };
-  tutorBlock.facts = [function(){ return tutorSide() ? 'This is the tutors\' side. It is where the photo and the words are chosen.' : 'This is one trainee\'s page as they will see it.'; }]
+  tutorBlock.facts = [function(){ return tutorSide() ? 'This is the tutors\' side. It is where the class photo is put up.' : 'This is one trainee\'s page as they will see it.'; }]
     .concat(staffFacts.map(function(f){ return function(){ return tutorSide() ? f : ''; }; }))
     .concat(viewFacts.map(function(f){ return function(){ return traineePage() ? (typeof f === 'function' ? f() : f) : ''; }; }));
   var assessorBlock = {
@@ -159,9 +140,9 @@ HubHelpGuides.add('32_last_page', function(h){
       'The assessor\'s pack has no link to the last page. Each trainee\'s own record is in the pack.',
       'There is nothing for the assessor to do on this page. The last page is a keepsake for the trainee, with no grade on it, and it is not part of the assessment.',
       'There is no grade on this page and nothing about passing.',
-      'The class photo and the warm words were chosen by the tutors.',
+      'The class photo was put up by the tutors.',
       'Nothing on this page can be changed by the assessor.',
-      'A trainee\'s last page opens on the last day of the course. It has the class photo, their last lesson, how far they came and a few warm words.',
+      'A trainee\'s last page opens on the last day of the course. It has the class photo, their last lesson and how far they came.',
       'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.'
     ],
     tips: [{ id: 'lp-a-pack', text: 'Everything for the visit is in the assessor\'s pack, from the green button at the top left.' }, { id: 'lp-a-print', when: { exists: '#pr' }, text: 'Print it prints the trainee\'s course card on one A4 page.' }],

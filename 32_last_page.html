@@ -12,20 +12,19 @@
       framed, and on a card the trainee can download or print.
     - "How far you came": TP1's first point to work on beside what worked in
       the last TP.
-    - "What people said about you": ONE short warm phrase per person, half a
-      sentence is fine, from anything written on the course, signed by
-      whoever wrote it. Nothing positive found: the section is left out. No
-      generic line from Lite.
+    - "What people said about you" is TAKEN OUT (Ramy, 9 Dec 2026: "the whole
+      card thing. Just take it out."). Lite picked the phrases itself and too
+      many read badly. The line it put on the course card went with it.
 
   ONE FILE, TWO SIDES. A trainee's link draws their own page from their own
   records. A tutor's link with no trainee draws the tutor's side: the class
-  photo and, for each trainee, the phrases to choose from. A tutor's link with
+  photo and a way into each trainee's page. A tutor's link with
   ?trainee=<id> shows that trainee's page as they will see it.
 
   WHERE IT IS KEPT. The course settings, which every page already reads:
-  settings.classPhoto = { src: <jpeg data URI>, at } and
-  settings.lastWords = { <token>: [ { text, by, role, from } ] }. The store
-  splits a large settings record over several cells, so the photo fits.
+  settings.classPhoto = { src: <jpeg data URI>, at }. The store splits a large
+  settings record over several cells, so the photo fits. settings.lastWords
+  (the old picks) may still be there; nothing reads it now.
 -->
 <html lang="en">
 <head>
@@ -94,16 +93,6 @@
   .nums b{display:block; font:700 40px/1 'Newsreader',serif; color:var(--teal);}
   .nums span{font:500 13px/1.4 'Karla',sans-serif; color:#4A4843;}
 
-  .said{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:24px;}
-  .said .card:nth-child(odd){transform:rotate(-.6deg);} .said .card:nth-child(even){transform:rotate(.5deg);}
-  .said q{display:block; font:italic 32px/1.3 'Instrument Serif',serif; color:#2B2A27; quotes:"\201C" "\201D";}
-  .said .from{margin:10px 0 0; font:600 12px 'Karla',sans-serif; color:var(--grey);}
-  .said .sig{margin-top:22px; border-top:1px solid var(--sand-line); padding-top:12px; display:flex; justify-content:space-between; align-items:center; gap:10px;}
-  .said .sig .hand{max-height:46px; color:var(--teal);}
-  .said .sig .hand svg{max-height:46px; width:auto;}
-  .said .sig em{font:italic 28px 'Instrument Serif',serif; color:var(--teal);}
-  .said .sig span{font:600 12px 'Karla',sans-serif; color:var(--grey);}
-
   .keep{display:flex; flex-wrap:wrap; gap:20px; align-items:center; justify-content:space-between; margin:64px 0 0;}
   .keep h2{margin:0 0 8px; font:700 28px/1.15 'Newsreader',serif; color:var(--teal);}
   .keep p{margin:0; max-width:560px; font:500 16px/1.55 'Karla',sans-serif; color:#4A4843;}
@@ -131,20 +120,12 @@
   .drop b{color:var(--teal);} .drop span{color:var(--grey); font-size:.85rem;}
   .who{border-top:1px solid var(--row-line); padding:18px 0;}
   .who:first-of-type{border-top:0;}
-  .who h3{margin:0 0 10px; font:700 1.05rem 'Karla',sans-serif; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  .who h3{margin:0; font:700 1.05rem 'Karla',sans-serif; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
   .who h3 a{font-weight:600; font-size:.85rem;}
-  .opt{display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border-radius:8px; cursor:pointer;}
-  .opt:hover{background:var(--sand);}
-  .opt input{margin-top:5px;}
-  .opt q{font:italic 1.15rem/1.35 'Instrument Serif',serif; color:#2B2A27;}
-  .opt small{display:block; color:var(--grey); font-size:.78rem; margin-top:2px;}
-  .own{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:8px;}
-  .own input{font:inherit; font-size:.9rem; padding:9px 11px; border:1.5px solid var(--sand-line); border-radius:8px; background:var(--paper); min-width:0;}
-  .none{color:var(--grey); font-size:.9rem; font-style:italic;}
   .savebar{position:sticky; bottom:0; margin-top:24px; padding:14px 0; background:linear-gradient(180deg,rgba(243,243,247,0),var(--sand) 40%); display:flex; gap:14px; align-items:center;}
   .status{font-size:.9rem; color:#4A4843;}
 
-  @media (max-width:720px){ .two{grid-template-columns:minmax(0,1fr);} .frame{transform:none;} .own{grid-template-columns:minmax(0,1fr);} .hero{padding-top:40px;} }
+  @media (max-width:720px){ .two{grid-template-columns:minmax(0,1fr);} .frame{transform:none;} .hero{padding-top:40px;} }
 
   /* PRINT: one A4 page, the framed photo and the name, ready to frame */
   .printcard{display:none;}
@@ -238,90 +219,6 @@ function recordsOf(id){
 }
 const tpNums = H => Object.keys(H).map(Number).filter(n => H[n] && (H[n].docHTML || H[n].state)).sort((a, b) => a - b);
 const listItems = (fb, ids, keep) => { const L = (fb && fb.state && fb.state.lists) || {}; return ids.reduce((a, k) => a.concat((L[k] || []).filter(it => it && (!keep || keep(it)))), []); };
-
-/* ---- the warm phrases --------------------------------------------------- */
-/* ONE short phrase per person, from anything written on the course. Half a
-   sentence is fine. Never an action point, never a grade or a pass, never a
-   criterion code. Warm words count most; short beats long. */
-/* The people words (a smile, a joke, warmth) are what a trainee remembers; the
-   teaching words (engaged, clear) count, but less. */
-const HEART = /\b(smile|smiles|smiling|laugh|laughed|laughing|joke|jokes|fun|energy|energetic|rapport|lovely|love|loved|warm|warmth|enjoy|enjoyed|enjoying|kind|kindness|patient|patience|friendly|lively|brilliant|wonderful|beautiful|delight|charming)\b/i;
-const WARM = /\b(confident|confidence|relaxed|natural|engaging|engaged|positive|excellent|great|calm|clear|creative|encouraging|encouraged|praise|well done|good job|nicely|really well|impressive)\b/i;
-const LOOSE = /\b(a|an|the|to|of|and|or|with|for|has|have|it|is|was|that|this|in|on|at|by|as|be)$/i;
-const NOT = /\b(pass|passed|fail|grade|standard|next time|try to|try|remember|avoid|make sure|don'?t|need to|needs|should|could|instead|rather than|watch out|careful|keep your|reduce|less|more time|missing|but)\b/i;
-function phrasesFrom(text){
-  return String(text || '')
-    .replace(/\(\s*\d[a-n](\s*,\s*\d[a-n])*\s*\)/g, '').replace(/\[\s*\d[a-n]\s*\]/g, '').replace(/\b\d[a-n]\b/g, '')
-    .split(/[.;:!?—–]|\s-\s|,\s+|\band\b(?=\s+(?:you|the|your|everyone|they)\b)/i)
-    .map(s => s.replace(/^\s*(and|so|also|then)\s+/i, '').replace(/^[A-Z][a-z]+,\s+/, '').replace(/\s+/g, ' ').trim())
-    .filter(s => { const n = s.split(' ').length; return n >= 2 && n <= 10 && !NOT.test(s) && !LOOSE.test(s) && !/\d/.test(s); });
-}
-function scoreOf(p){ const n = p.split(' ').length; return (HEART.test(p) ? 16 : WARM.test(p) ? 8 : 0) + (/\b(you|your|everyone|the learners|the students|ss)\b/i.test(p) ? 2 : 0) - Math.abs(n - 6) * .4; }
-/* QUICKER (29 Oct 2026; the walk timed the tutors' side at 12 seconds). The peer sheets asked hubPeerTeachers who
-   taught for every classmate and sheet, about 2,400 times for a course of twelve, and each answer works out the whole
-   rotation again; and each trainee's phrases were found twice, once for the list and once for the picks. Both are now
-   worked out once per page. */
-const PEERS_MEMO = {};
-function peersOf(group, tp, sit){ const k = group + '|' + tp + '|' + sit; if (!(k in PEERS_MEMO)) PEERS_MEMO[k] = (window.hubPeerTeachers && hubPeerTeachers(group, tp, sit)) || []; return PEERS_MEMO[k]; }
-const SUG_MEMO = {};
-function suggestionsFor(R){ const k = R && R.token; if (k && SUG_MEMO[k]) return SUG_MEMO[k]; const out = suggestionsWork(R); if (k) SUG_MEMO[k] = out; return out; }
-/* Every candidate phrase about one trainee, best first, grouped by who wrote it. */
-function suggestionsWork(R){
-  const out = [];
-  const H = R.tp || {};
-  tpNums(H).forEach(n => {
-    const fb = H[n], f = (fb.state && fb.state.f) || {};
-    const by = String(f.fTutor || '').trim() || 'Your tutor';
-    const texts = listItems(fb, ['lSP', 'lST']).map(it => textOf(it.html)).concat([f.tOverall || '']);
-    texts.forEach(t => phrasesFrom(t).forEach(p => out.push({ text: p, by, role: 'Tutor', from: 'From TP ' + n, score: scoreOf(p) })));
-  });
-  /* The marked assignments: the general comment of each round and every
-     criterion's comment (10_tutor_assignment_marking.html). Lessons from the
-     Classroom, the last one, usually has the warmest. */
-  const ASG = { fol: 'Focus on the Learner', lrt: 'Language Related Tasks', lsrt: 'Language Skills Related Tasks', lfc: 'Lessons from the Classroom' };
-  Object.keys(R.subs || {}).forEach(k => {
-    const s = R.subs[k] || {}, fbk = s.feedback || {}, cc = s.criteriaComments || {};
-    const by = String((s.markers && s.markers.first) || '').trim() || 'Your tutor';
-    const texts = [fbk.generalComment1, fbk.generalComment2];
-    Object.keys(cc).forEach(r => { const o = cc[r] || {}; Object.keys(o).forEach(c => texts.push(o[c])); });
-    texts.forEach(t => phrasesFrom(t).forEach(p => out.push({ text: p, by, role: 'Tutor', from: 'From your ' + (ASG[k] || k.toUpperCase()) + ' assignment', score: scoreOf(p) - 1 })));
-  });
-  /* What the other trainees wrote while watching them (peer observation
-     sheets). Teacher 1, 2 and 3 on a sheet are known from the TP's order
-     (hub-peers.js), so a note in a column is about that column's trainee and
-     is signed by the trainee who wrote it. A tutor's browser has everyone's
-     sheets; a trainee's has only their own, so these reach a trainee's page
-     when a tutor saves the last pages. */
-  if (!IS_TRAINEE && window.hubPeerTeachers) {
-    let W = null; try { W = JSON.parse(localStorage.getItem('connect_observation_wording_v1')); } catch (e) {}
-    const TASKS = ((W && W.peer) ? W : (window.CONNECT_HUB_OBSERVATION_DEFAULTS || {})).peer || [];
-    const roster = ROSTER();
-    Object.keys(roster).forEach(oid => {
-      if (oid === R.token) return;
-      const o = roster[oid] || {}, obs = o.observations || {};
-      Object.keys(obs).forEach(key => {
-        const m = /^(.+)#([ab])$/.exec(key); if (!m) return;
-        const task = TASKS.find(t => t.id === m[1]); if (!task || !task.tp) return;
-        const order = peersOf(String(o.group || ''), task.tp, m[2]);
-        const c = order.findIndex(p => p && String(p.token) === String(R.token)); if (c < 0) return;
-        const a = (obs[key] || {}).a || {};
-        Object.keys(a).filter(f => new RegExp('^(r\\d+c' + c + '|f' + c + ')$').test(f)).forEach(f =>
-          phrasesFrom(a[f]).forEach(p => out.push({ text: p, by: o.name || 'A fellow trainee', role: 'Trainee', from: 'Watching your TP ' + task.tp, score: scoreOf(p) + 1 })));
-      });
-    });
-  }
-  const seen = {};
-  return out.filter(o => o.score > 0 && !seen[o.text.toLowerCase()] && (seen[o.text.toLowerCase()] = 1)).sort((a, b) => b.score - a.score);
-}
-const MAX_SAID = 3;
-/* The page's choice: the tutors' saved picks, else the best phrase per person. */
-function chosenFor(R){
-  const saved = (S().lastWords || {})[R.token];
-  if (Array.isArray(saved)) return saved.filter(x => x && x.text).slice(0, MAX_SAID);
-  const best = {};
-  suggestionsFor(R).forEach(o => { if (!best[o.by]) best[o.by] = o; });
-  return Object.keys(best).map(k => best[k]).slice(0, MAX_SAID);
-}
 
 /* The course feedback is open: released by a tutor, or its time has come (33_course_feedback.html). */
 function feedbackOpen(){ const cf = S().courseFeedback || {}; if (cf.form === 'none') return false; if (cf.released) return true; const t = cf.openAt ? Date.parse(cf.openAt) : NaN; return !isNaN(t) && Date.now() >= t; }
@@ -445,7 +342,6 @@ function trainee(R){
   const lastN = nums[nums.length - 1], lastF = lastN ? ((H[lastN].state && H[lastN].state.f) || {}) : {};
   const startP = nums.length ? listItems(H[nums[0]], ['lAP', 'lAT'], it => it.star).map(it => textOf(it.html)).filter(Boolean)[0] : '';
   const endP = lastN ? listItems(H[lastN], ['lSP', 'lST']).map(it => textOf(it.html)).filter(Boolean)[0] : '';
-  const said = chosenFor(R);
   const stats = [[days, 'days on the course'], [nums.length, nums.length === 1 ? 'teaching practice taught' : 'teaching practices taught'],
     [closed, closed === 1 ? 'assignment closed' : 'assignments closed'], [stars, stars === 1 ? 'action point worked on' : 'action points worked on']].filter(x => x[0]);
   const lastBits = [lastF.fLevel, lastF.fMain && String(lastF.fMain).split(/[.,(]/)[0].toLowerCase(), lastF.fTime && lastF.fTime + ' minutes', lastF.fStudents && lastF.fStudents + ' students'].filter(Boolean);
@@ -470,11 +366,6 @@ function trainee(R){
       + '</div>'
       + (stats.length ? '<div class="nums">' + stats.map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('') + '</div>' : '')
       + notebookCard(NB)
-      + (said.length ? '<section style="margin-top:64px"><p class="lbl">What people said about you</p><div class="said">' + said.map(o => {
-          const ink = (window.hubInk && hubInk.mine && hubHand) ? hubInk.mine(o.by) : '';
-          const hand = ink && window.hubHand ? '<span class="hand">' + hubHand.html(ink, o.by) + '</span>' : '<em>' + esc(o.by) + '</em>';
-          return '<div class="card"><q>' + esc(o.text) + '</q><p class="from">' + esc(o.from || '') + '</p><div class="sig">' + hand + '<span>' + esc(o.role || '') + (o.role ? ' · ' : '') + esc(o.by) + '</span></div></div>';
-        }).join('') + '</div></section>' : '')
       + (IS_TRAINEE && feedbackOpen() && !(rec('chub:courseFeedbackSent') || rec('chub:courseFeedbackSentHere')) ? '<div class="card keep" style="border-top:3px solid var(--last-gold)"><div><h2>Tell us about the course</h2><p>Sixteen short questions, one tap each. Your answers go to the center, without your name unless you choose to add it.</p></div><div class="btns"><a class="line" href="33_course_feedback.html' + (KEYQ ? '?' + KEYQ : '') + '">Give your feedback</a></div></div>' : '')
       + '<div class="card keep"><div><h2>Yours to keep</h2><p>Your course card, your feedback record and your notebook. Everything you wrote stays here, and this link keeps working.' + (cs.classPhoto && cs.classPhoto.src ? ' The card has the class photo, your name and the course, ready to frame or share.' : ' The card has your name and the course, ready to frame or share.') + '</p></div>'
         /* the three keeps, each named (the specification's R42: "make course card, notebook and feedback record explicit
@@ -504,21 +395,6 @@ async function card(R, cs){
   g.globalAlpha = .12; arcs(560, 760, 8.5, '#E6B66A', '#F3EEE4', 9); g.globalAlpha = 1;
   g.textAlign = 'center'; g.fillStyle = '#E6DCA6'; g.font = '600 18px Karla'; g.fillText('C E L T A   ·   ' + (dateOf(cs.end) ? dateOf(cs.end).getFullYear() : ''), 540, 120);
   let y = 170;
-  /* THE TUTOR'S LINE ON THE CARD (Ramy, 6 Nov 2026: "add my line to the card"): the first of the words chosen for
-     this trainee on the tutors' side, under the name, in the card's gold italic, with who said it. Two lines at most;
-     the photo gives up the room it needs. */
-  const line = chosenFor(R)[0] || null;
-  let quote = [], qSize = 38;
-  if (line) {
-    const words = ('“' + line.text.replace(/[\s.]+$/, '') + '.”').split(/\s+/);
-    const wrap = size => { g.font = 'italic ' + size + 'px "Instrument Serif"'; const out = []; let cur = '';
-      words.forEach(wd => { const t = cur ? cur + ' ' + wd : wd; if (g.measureText(t).width > 880 && cur) { out.push(cur); cur = wd; } else cur = t; });
-      if (cur) out.push(cur); return out; };
-    /* their words are never cut: a longer line is set smaller, down to four lines */
-    for (const size of [38, 34, 30, 27]) { qSize = size; quote = wrap(size); if (quote.length <= (size >= 34 ? 3 : 4)) break; }
-  }
-  const qLead = Math.round(qSize * 1.26);
-  const room = quote.length ? 46 + quote.length * qLead + 34 : 0;
   const ph = cs.classPhoto && cs.classPhoto.src;
   if (ph) {
     const im = new Image(); im.src = ph; await new Promise(r => { im.onload = r; im.onerror = r; });
@@ -526,7 +402,7 @@ async function card(R, cs){
        fit in"): fitted inside the room the card has, never stretched to it. A wide screenshot fills the width; a
        photo taken upright fills the height, in a frame of its own proportions. */
     const nw = im.naturalWidth || 16, nh = im.naturalHeight || 9;
-    const fit = Math.min(820 / nw, (620 - room) / nh);
+    const fit = Math.min(820 / nw, 620 / nh);
     const w = Math.round(nw * fit), h = Math.round(nh * fit);
     g.save(); g.translate(540, y + (h + 120) / 2); g.rotate(-1.5 * Math.PI / 180);
     g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 50; g.shadowOffsetY = 26;
@@ -536,16 +412,13 @@ async function card(R, cs){
     g.restore();
     y += h + 170;
   } else y += 220;
-  g.fillStyle = '#F3EEE4'; g.font = '700 84px Newsreader'; g.fillText(R.name || '', 540, y + 30);
+  /* A LONG NAME STAYS ON THE CARD (9 Dec 2026): set smaller, down to 52px, until it fits 920px of the 1080. */
+  g.fillStyle = '#F3EEE4'; let nSize = 84; g.font = '700 84px Newsreader';
+  while (nSize > 52 && g.measureText(R.name || '').width > 920) { nSize -= 4; g.font = '700 ' + nSize + 'px Newsreader'; }
+  g.fillText(R.name || '', 540, y + 30);
   g.fillStyle = '#E6DCA6'; g.font = 'italic 40px "Instrument Serif"'; g.fillText('finished the CELTA course', 540, y + 92);
   g.fillStyle = '#CC9140'; g.fillRect(470, y + 128, 140, 4);
   g.fillStyle = '#DCE6E0'; g.font = '600 24px Karla'; g.fillText([cs.centreName, span(cs)].filter(Boolean).join(' · '), 540, y + 182);
-  if (quote.length) {
-    g.fillStyle = '#E6DCA6'; g.font = 'italic ' + qSize + 'px "Instrument Serif"';
-    quote.forEach((q, i) => g.fillText(q, 540, y + 250 + i * qLead));
-    g.fillStyle = '#DCE6E0'; g.font = '600 22px Karla';
-    g.fillText([line.by, line.role].filter(Boolean).join(' · '), 540, y + 250 + quote.length * qLead + 10);
-  }
   g.fillStyle = '#F8F6F1'; g.beginPath(); g.roundRect ? g.roundRect(84, 1234, 52, 52, 12) : g.rect(84, 1234, 52, 52); g.fill();
   arcs(84, 1216, .62, '#a8803f', '#2b2218', 13);
   g.textAlign = 'left'; g.fillStyle = '#CC9140'; g.font = 'italic 34px "Instrument Serif"'; g.fillText('Connect', 150, 1272);
@@ -554,24 +427,12 @@ async function card(R, cs){
 }
 
 /* ---- the tutors' side --------------------------------------------------- */
-let PICKS = {};
 function staff(){
   const cs = S(), roster = ROSTER();
   const ids = Object.keys(roster).filter(id => !(roster[id] && roster[id].withdrawn)).sort((a, b) => String(roster[a].name).localeCompare(String(roster[b].name)));
-  const saved = cs.lastWords || {};
-  PICKS = {};
   const rows = ids.map(id => {
     const R = recordsOf(id); if (!R) return '';
-    const sug = suggestionsFor(R).slice(0, 6);
-    const cur = Array.isArray(saved[id]) ? saved[id] : chosenFor(R);
-    PICKS[id] = cur.slice();
-    const isOn = t => cur.some(x => x.text === t);
-    return '<div class="who" data-id="' + esc(id) + '"><h3><span>' + esc(R.name) + '</span><a href="32_last_page.html?' + esc(KEYQ) + '&amp;trainee=' + encodeURIComponent(id) + '">See their page</a></h3>'
-      + (sug.length ? sug.map((o, i) => '<label class="opt"><input type="checkbox" data-i="' + i + '"' + (isOn(o.text) ? ' checked' : '') + '><span><q>' + esc(o.text) + '</q><small>' + esc(o.by + ' · ' + o.from) + '</small></span></label>').join('')
-        : '<p class="none">Nothing warm found in their records yet. Add a line below, or leave it: the section is then left out of their page.</p>')
-      + cur.filter(x => !sug.some(o => o.text === x.text)).map(x => '<label class="opt"><input type="checkbox" checked data-own="' + esc(x.text) + '"><span><q>' + esc(x.text) + '</q><small>' + esc(x.by + ' · ' + (x.from || '')) + '</small></span></label>').join('')
-      + '<div class="own"><input type="text" placeholder="Add a line from anyone: a peer, a tutor, a volunteer" data-add="text"><input type="text" placeholder="Who said it" data-add="by"><input type="text" placeholder="Where (e.g. watching TP 5)" data-add="from"></div>'
-      + '</div>';
+    return '<div class="who" data-id="' + esc(id) + '"><h3><span>' + esc(R.name) + '</span><a href="32_last_page.html?' + esc(KEYQ) + '&amp;trainee=' + encodeURIComponent(id) + '">See their page</a></h3></div>';
   });
   /* The tutors' side wears the same forest, mark and confetti as the trainee's page, with the way home on top
      (Ramy, 28 Oct 2026: "it doesn't look very celebratory"; "the last page is like a dead end"). */
@@ -580,22 +441,17 @@ function staff(){
       + '<div class="top"><a href="' + esc(home) + '">Tutors’ home</a></div>'
       + '<p class="k">The last day · ' + esc([cs.courseName, cs.centreName].filter(Boolean).join(' · ')) + '</p>'
       + '<h1>The last page</h1>'
-      + '<p class="lede">What each trainee finds at the end of the course: the class photo, framed, how far they came, and a few warm words from the people who watched them teach. No grade, nothing about passing.</p>'
+      + '<p class="lede">What each trainee finds at the end of the course: the class photo, framed, their last lesson and how far they came. No grade, nothing about passing.</p>'
     + '</div></section>'
     + '<div class="wrap staff">'
     + '<div class="card"><h2>The class photo</h2><p class="hint">One photo of everyone. A Zoom screenshot on the last afternoon works, or a photo from the room. It goes on every trainee’s last page, framed, and on the card they keep.</p>'
       + '<label class="drop" id="drop">' + (cs.classPhoto && cs.classPhoto.src ? '<img src="' + esc(cs.classPhoto.src) + '" alt="The class photo"><span>Choose another to replace it</span>' : '<b>Choose the photo</b><span>JPG or PNG · a screenshot is fine</span>')
       + '<input type="file" id="file" accept="image/*" hidden></label></div>'
-    + '<div class="card"><h2>What people said about each trainee</h2><p class="hint">Short, warm phrases from anything written on the course, each under the name of whoever wrote it. Tick up to three for their page, or add your own. Never an action point or a grade.</p>' + rows.join('') + '</div>'
+    + '<div class="card"><h2>Each trainee’s page</h2>' + rows.join('') + '</div>'
     + '<div class="savebar"><button type="button" class="gold" id="save">Save the last pages</button><span class="status" id="status"></span></div>'
     + '</div>';
   $('file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) takePhoto(f); });
   $('save').addEventListener('click', saveAll);
-  /* three at most per trainee (Ramy, 23 Oct 2026: "cap this at like 3") */
-  document.querySelectorAll('.who').forEach(w => w.addEventListener('change', e => {
-    if (!e.target.matches('input[type=checkbox]') || !e.target.checked) return;
-    if (w.querySelectorAll('input[type=checkbox]:checked').length > MAX_SAID) { e.target.checked = false; $('status').textContent = 'Three at most for each trainee. Untick one first.'; }
-  }));
 }
 function takePhoto(f){
   const r = new FileReader();
@@ -612,17 +468,7 @@ function takePhoto(f){
   r.readAsDataURL(f);
 }
 async function saveAll(){
-  const cs = S(), words = {};
-  document.querySelectorAll('.who').forEach(w => {
-    const id = w.dataset.id, R = recordsOf(id), sug = suggestionsFor(R).slice(0, 6), list = [];
-    w.querySelectorAll('input[type=checkbox]').forEach(cb => { if (!cb.checked) return;
-      if (cb.dataset.i != null) { const o = sug[+cb.dataset.i]; if (o) list.push({ text: o.text, by: o.by, role: o.role, from: o.from }); }
-      else { const old = (PICKS[id] || []).find(x => x.text === cb.dataset.own); if (old) list.push(old); } });
-    const t = w.querySelector('[data-add=text]').value.trim();
-    if (t) list.push({ text: t.replace(/[.\s]+$/, ''), by: w.querySelector('[data-add=by]').value.trim() || 'Your tutor', role: '', from: w.querySelector('[data-add=from]').value.trim() });
-    words[id] = list.slice(0, MAX_SAID);
-  });
-  cs.lastWords = words;
+  const cs = S();
   $('save').disabled = true; $('status').textContent = 'Saving…';
   try {
     await HubStore.putCourse('settings', cs);
