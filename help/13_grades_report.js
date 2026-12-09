@@ -78,7 +78,7 @@ HubHelpGuides.add('13_grades_report', function(h){
     gradeStep('final', 'Final grade'),
     { text: 'Type the hours in Hours attended, under Final course report, near the foot of their profile.', aim: OPEN + ' input[data-field="hoursAttended"]', done: { edited: OPEN + ' input[data-field="hoursAttended"]' }, skip: function(){ return !!fieldVal('input[data-field="hoursAttended"]'); } },
     { text: 'Read Lite\'s draft of the overall comment, under Hours attended. Press an underlined word to choose another, then press Use this comment.', aim: OPEN + ' [data-ockeep]', ok: ocUsed, skip: ocUsed },
-    { text: 'Write the overall comment in the box under Hours attended. It is optional.', aim: OPEN + ' textarea[data-field="overall"]', done: { typed: OPEN + ' textarea[data-field="overall"]', min: 15 }, settle: true, skip: function(){ return !inOpen('textarea[data-field="overall"]') || !!fieldVal('textarea[data-field="overall"]'); } },
+    { text: 'Write the overall comment in the box under Hours attended.', aim: OPEN + ' textarea[data-field="overall"]', done: { typed: OPEN + ' textarea[data-field="overall"]', min: 15 }, settle: true, skip: function(){ return !inOpen('textarea[data-field="overall"]') || !!fieldVal('textarea[data-field="overall"]'); } },
     { text: function(){ return 'Press ' + finalLabel() + ', beside Hours attended.'; }, aim: OPEN + ' .frbtn', done: { click: OPEN + ' .frbtn' } }
   ], end: 'The final report opens. Help is on that page too.' };
   var printWalk = { for: 'Print the grades report, or save it as a PDF (every trainee, open or closed).', steps: [
@@ -115,7 +115,7 @@ HubHelpGuides.add('13_grades_report', function(h){
     'Copy this profile copies one trainee. Copy all, at the top, copies every trainee and the Centre Grade Form.',
     'Open Appian opens Cambridge\'s Appian in a new tab, so this page stays open behind it. A course can set its own address on Course admin.',
     'The Centre Grade Form, at the foot of the page, has the four boxes about the whole course that Cambridge asks for: Teaching Practice, Teaching Practice Supervision and Feedback, Tutorials, and Additional Comments.',
-    'Hours attended and the overall comment, under Final course report, go on the trainee\'s final report. The final report fills itself in once a final grade is chosen; until then its button says it needs a final grade.',
+    'Hours attended and the overall comment, under Final course report, go on the trainee\'s final report. The overall comment comes with the final grade, and so does the final report: until then there is no comment box, and the report\'s button says it needs a final grade.',
     'After the grading meeting, a copy of the agreed grades is kept with its date. A grade changed after that shows under Changed since the grade meeting, with the reason.',
     'Trainees cannot open this page.'
   ];
@@ -147,6 +147,7 @@ HubHelpGuides.add('13_grades_report', function(h){
         { text: 'Type the hours in Hours attended, under Final course report.', aim: OPEN + ' input[data-field="hoursAttended"]', done: { edited: OPEN + ' input[data-field="hoursAttended"]' } }
       ], end: 'The hours are saved. They go on the cover of the final report.' },
       overall_comment: { for: 'Write the overall comment for a trainee\'s final report (use Lite\'s draft of it, or write it).', steps: [openStep(),
+        gradeStep('final', 'Final grade'),
         { text: 'Read Lite\'s draft under Hours attended. Press an underlined word to choose another, then press Use this comment.', aim: OPEN + ' [data-ockeep]', ok: ocUsed, skip: ocUsed },
         { text: 'Write the comment in the box under Hours attended.', aim: OPEN + ' textarea[data-field="overall"]', done: { typed: OPEN + ' textarea[data-field="overall"]', min: 15 }, settle: true, skip: function(){ return !inOpen('textarea[data-field="overall"]'); } }
       ], end: function(){ return inOpen('.ocd.kept') ? 'It is on the report, under Overall Comment. Press an underlined word to change it, or Edit the text to change anything.' : 'It is saved. It closes the final report, under Overall Comment.'; } },

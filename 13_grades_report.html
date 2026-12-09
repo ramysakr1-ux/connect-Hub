@@ -23,7 +23,7 @@
 <title>Connect Lite — Grades report</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612090854">
+<link rel="stylesheet" href="hub-tokens.css?v=202612090945">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand); padding:0 20px 90px;}
@@ -356,7 +356,7 @@
   .prosewrap .sec .hint{padding:6px 14px 8px; margin:0; border-top:1px solid var(--row-line); background:var(--sand);}
   .prosewrap .sec > .reuse{margin:0; padding:0 14px 8px; background:var(--sand);}
   .fsides{gap:16px;} .fside + .fside{border-left:0; padding-left:0;}
-  .frwrap .frrow{padding:10px 14px; margin:0; border-bottom:1px solid var(--row-line);}
+  .frwrap .frrow{padding:10px 14px; margin:0;} .frwrap .ococ:not(:empty){border-top:1px solid var(--row-line);}
   .cfoot{padding:8px 22px 18px; gap:8px; align-items:center;} .cfoot a.btn{text-decoration:none;} .cfoot .btn{display:inline-flex; align-items:center; justify-content:center; line-height:1.2;}
   /* the assessor's view writes nothing but copies everything: each box keeps its copy button, for Appian */
   .ro .more, .ro .chip.none{display:none;} .ro .chip select{display:none;}
@@ -405,7 +405,7 @@
   .ococ .ocsay.ocover{margin:-2px 0 10px; font-size:.84rem; line-height:1.5; color:var(--brick); font-weight:700;}
   @media(max-width:560px){ .ocacts .btn, .ocacts .ocedit{min-height:44px;} .ocopts button{min-height:44px; width:100%;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612090854">
+<link rel="stylesheet" href="hub-house.css?v=202612090945">
 </head>
 <body data-ink="doc">
 <div class="board">
@@ -463,14 +463,14 @@
 
 </div>
 
-<script src="hub-tracker.js?v=202612090854"></script>
-<script src="hub-overall.js?v=202612090854"></script>
-<script src="hub-store.js?v=202612090854"></script>
-<script src="hub-say.js?v=202612090854"></script>
-<script src="hub-rotation.js?v=202612090854"></script>
-<script src="hub-shared.js?v=202612090854"></script>
-<script src="hub-final-report.js?v=202612090854"></script>
-<script src="hub-sync.js?v=202612090854"></script>
+<script src="hub-tracker.js?v=202612090945"></script>
+<script src="hub-overall.js?v=202612090945"></script>
+<script src="hub-store.js?v=202612090945"></script>
+<script src="hub-say.js?v=202612090945"></script>
+<script src="hub-rotation.js?v=202612090945"></script>
+<script src="hub-shared.js?v=202612090945"></script>
+<script src="hub-final-report.js?v=202612090945"></script>
+<script src="hub-sync.js?v=202612090945"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. Only tutor
    screens link here, but a trainee's link opened it and read the course and
@@ -1027,7 +1027,6 @@ function paintCands(){
              closes the report (Connect's final report, mirrored 25 Sep 2026). -->
         <div class="band">Final course report</div>
         <div class="sec fld" data-id="${esc(p.id)}" data-sec="overall">
-          <div class="head"><h3>Hours attended, and the overall comment</h3></div>
           <div class="frrow">
             <label>Hours attended <input type="number" min="0" max="999" step="0.5"${ro()} data-field="hoursAttended" value="${esc(d.hoursAttended)}" placeholder="e.g. 118"></label>
             <a class="btn frbtn" data-fr="${esc(p.id)}" href="16_final_report.html?id=${encodeURIComponent(p.id)}">${reportLabel(d.final)}</a>
@@ -1371,7 +1370,14 @@ function ocWords(st){
 function overallHTML(p){
   const d = DATA[p.id] || {}, st = OCX.edit.has(p.id) ? null : ocState(p);
   const note = OCX.note[p.id] ? `<p class="ocsay">${esc(OCX.note[p.id])}</p>` : '';
-  if (!st) return note + `<textarea class="prose"${ro()} data-field="overall" placeholder="The overall comment on the final report. Optional." style="min-height:110px">${esc(d.overall || '')}</textarea>`;
+  /* NOT BEFORE THE FINAL GRADE (Ramy, 9 Dec 2026: "that box shouldn't be there until it opens. Like it should just say
+     final report"; and of "Optional", "I think this is misleading"). An empty comment waits for the final grade that
+     opens the report; an outcome opens none, so it brings none. A comment already written always shows. The assessor
+     reads only a comment that is written. */
+  if (!st) {
+    if (!String(d.overall || '').trim() && (RO || !d.final || OUTCOMES.includes(d.final)) && !OCX.edit.has(p.id)) return note;
+    return note + `<textarea class="prose"${ro()} data-field="overall" placeholder="The overall comment on the final report." style="min-height:110px">${esc(d.overall || '')}</textarea>`;
+  }
   const first = st.dr.first || 'the trainee', v = st.dr.values.p;
   const from = v !== st.pro.p ? '' : st.pro.known ? 'From ' + first + '’s own answers' : 'Not in ' + first + '’s own answers';
   return `<div class="ocd${st.kept ? ' kept' : ''}">
