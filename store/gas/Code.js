@@ -7221,11 +7221,12 @@ function exportHandouts_(courseId, root, state, max, from) {
   state._mats = done;
   return { copied: copied + removed, waiting: waiting, removed: removed };
 }
-/* THE END-OF-COURSE EMAIL (v277, 21 Nov 2026; SWITCHED OFF). Ramy: an email at the end with the link to their portfolio,
-   open for six months. Built so the wording can be read as the real thing; nothing is sent until the course's settings
-   carry portfolioMail: true, which no page sets yet: the wording is Ramy's to approve first. When it is on: once the
-   trainees' links have ended and nothing is waiting to be filed, each trainee who has a folder and an address gets one
-   email, once (remembered on their line of the 'exported' record). It says nothing about Lite's links. */
+/* THE END-OF-COURSE EMAIL (v277, 21 Nov 2026). Ramy: an email at the end with the link to their portfolio, open for six
+   months. Off unless the course's settings carry portfolioMail: true. No page sets it: C/21's was set by the owner's
+   script on 21 Nov 2026, on Ramy's word ("turn on the end-of-course email"; then "make it a little bit warmer and then
+   keep it on"). When it is on: once the trainees' links have ended and nothing is waiting to be filed, each trainee who
+   has a folder and an address gets one email, once (remembered on their line of the 'exported' record). It says nothing
+   about Lite's links. */
 function portfolioMailFor_(set, name, url) {
   var esc = function (x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   var first = String(name || '').trim().split(/\s+/)[0] || 'there';
@@ -7238,7 +7239,12 @@ function portfolioMailFor_(set, name, url) {
       + '<p>Congratulations on finishing the course! It was an intense few weeks of planning, teaching and reflecting, and you saw it through. We hope you are proud of how far you have come.</p>'
       + '<p>Everything you made on the course is saved for you here:</p>'
       + '<p><a href="' + esc(url) + '" style="display:inline-block;padding:12px 20px;background:#1f5f5b;color:#fff;text-decoration:none;border-radius:8px;font:bold 15px Arial">Open your portfolio</a></p>'
-      + '<p>Inside are your teaching practices, with your plans, self-evaluations and feedback, and your assignments, all as PDFs. The link is yours. It will stay open for six months, so download anything you want to keep.</p>'
+      /* their materials, and the report to come (Ramy, 9 Dec 2026: "yes, add materials to the email And also let them know
+         that they will find their end of course reports there when they're ready"). The materials are kept as the files
+         they were, so the folder is no longer "all as PDFs". The report reaches the folder when a tutor presses "File it in
+         <name>'s folder" on the final report, and the course stays open for its tutors until every report is filed (v337). */
+      + '<p>Inside are your teaching practices, with your plans, materials, self-evaluations and feedback, and your assignments. You will find your end-of-course report there too when it is ready.</p>'
+      + '<p>The link is yours. It will stay open for six months, so download anything you want to keep.</p>'
       + '<p>It was a real pleasure working with you. We wish you all the best with your teaching, and we would love to hear how you get on.</p>'
       + (from ? '<p>' + esc(from) + '</p>' : '') + '</div>' };
 }
