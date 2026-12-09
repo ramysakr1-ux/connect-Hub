@@ -7240,12 +7240,32 @@ function portfolioMailFor_(set, name, url) {
       + '<p>Everything you made on the course is saved for you here:</p>'
       + '<p><a href="' + esc(url) + '" style="display:inline-block;padding:12px 20px;background:#1f5f5b;color:#fff;text-decoration:none;border-radius:8px;font:bold 15px Arial">Open your portfolio</a></p>'
       /* their materials, and the report to come (Ramy, 9 Dec 2026: "yes, add materials to the email And also let them know
-         that they will find their end of course reports there when they're ready"). The materials are kept as the files
-         they were, so the folder is no longer "all as PDFs". The report reaches the folder when a tutor presses "File it in
-         <name>'s folder" on the final report, and the course stays open for its tutors until every report is filed (v337). */
-      + '<p>Inside are your teaching practices, with your plans, materials, self-evaluations and feedback, and your assignments. You will find your end-of-course report there too when it is ready.</p>'
+         that they will find their end of course reports there when they're ready"; then "they'll receive an email to let
+         them know when the reports are in their portfolios. As soon as we get confirmation from Cambridge"). The materials
+         are kept as the files they were, so the folder is no longer "all as PDFs". The report reaches the folder when a
+         tutor presses "File it in <name>'s folder" on the final report, which asks for the grade to be confirmed first, and
+         the course stays open for its tutors until every report is filed (v337). The email that says it is there is
+         portfolioReportMailFor_, below. No number of weeks: Cambridge's own page gives no time for confirming grades, only
+         that certificates are "usually despatched up to eight weeks after the completion of the course". */
+      + '<p>Inside are your teaching practices, with your plans, materials, self-evaluations and feedback, and your assignments. Your end-of-course report will go in the same folder once Cambridge has confirmed your grade. We will email you when it is there.</p>'
       + '<p>The link is yours. It will stay open for six months, so download anything you want to keep.</p>'
       + '<p>It was a real pleasure working with you. We wish you all the best with your teaching, and we would love to hear how you get on.</p>'
+      + (from ? '<p>' + esc(from) + '</p>' : '') + '</div>' };
+}
+/* THE REPORT IS IN (Ramy, 9 Dec 2026: "they'll receive an email to let them know when the reports are in their
+   portfolios. As soon as we get confirmation from Cambridge"). The end-of-course email promises it. Same sender, same
+   sign-off, same folder: a trainee who kept the first link needs nothing new. */
+function portfolioReportMailFor_(set, name, url) {
+  var esc = function (x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  var tutors = String(set.tutorNames || '').split(/[,\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+  var from = tutors.length > 1 ? tutors.slice(0, -1).join(', ') + ' and ' + tutors[tutors.length - 1] : (tutors[0] || set.centreName || '');
+  return { subject: 'Your end-of-course report',
+    html: '<div style="font:16px/1.55 Arial,sans-serif;color:#222">'
+      + '<p>Dear ' + esc(first) + ',</p>'
+      + '<p>Your end-of-course report is now in your portfolio, with everything else from the course.</p>'
+      + '<p><a href="' + esc(url) + '" style="display:inline-block;padding:12px 20px;background:#1f5f5b;color:#fff;text-decoration:none;border-radius:8px;font:bold 15px Arial">Open your portfolio</a></p>'
+      + '<p>It is the same folder as before, so the link you saved still works.</p>'
       + (from ? '<p>' + esc(from) + '</p>' : '') + '</div>' };
 }
 function portfolioMails_(courseId, set, state) {
@@ -7254,12 +7274,23 @@ function portfolioMails_(courseId, set, state) {
   if (!at || new Date() < at) return 0;
   var sent = 0;
   rosterWithRecords_(courseId, { tracker: true }).forEach(function (t) {
-    var mine = t && state[t.token];
-    if (((t.records || {}).tracker || {}).withdrawn) return;   /* someone who left the course is not congratulated on finishing it */
-    if (!mine || !mine.folder || mine.mailed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(t.email || ''))) return;
-    var m = portfolioMailFor_(set, t.name, mine.folder);
-    sendAs_({ to: String(t.email), subject: m.subject, htmlBody: m.html, name: set.centreName || 'Connect Lite' });
-    mine.mailed = new Date().toISOString(); sent++;
+    var mine = t && state[t.token], tr = (t.records || {}).tracker || {};
+    if (tr.withdrawn) return;   /* someone who left the course is not congratulated on finishing it */
+    if (!mine || !mine.folder || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(t.email || ''))) return;
+    if (!mine.mailed) {
+      var m = portfolioMailFor_(set, t.name, mine.folder);
+      sendAs_({ to: String(t.email), subject: m.subject, htmlBody: m.html, name: set.centreName || 'Connect Lite' });
+      mine.mailed = new Date().toISOString(); sent++;
+    }
+    /* the report's email, once, and never before the end-of-course email that promises it (in the same run when the
+       report was already filed, right after it): when either note of the filing is there, the store's own
+       (doc:Final report, written by fileDoc) or the page's (tracker.grades.reportFiledAt), as the course's closing reads
+       them (v337). A filing moves the course's version, so the next run looks. */
+    if (!mine.reportMailed && (mine['doc:Final report'] || (tr.grades || {}).reportFiledAt)) {
+      var r = portfolioReportMailFor_(set, t.name, mine.folder);
+      sendAs_({ to: String(t.email), subject: r.subject, htmlBody: r.html, name: set.centreName || 'Connect Lite' });
+      mine.reportMailed = new Date().toISOString(); sent++;
+    }
   });
   return sent;
 }
