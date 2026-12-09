@@ -1,7 +1,7 @@
 /* Help on The last page (32_last_page.html), 30 Nov 2026. One file, two sides. A trainee's link, from the course's last
- * day, draws their own page: the class photo, framed, their last lesson, how far they came, the numbers, their
+ * day, draws their own page: the class photo, framed, their last lesson, the numbers, their
  * notebook, Tell us about the course while the course feedback is open, Yours to keep
- * (Download your course card, Print it, Your feedback record, Your notebook) and the present (Open Connect CV, Email it
+ * (Download your course card, Print it) and the present (Open Connect CV, Email it
  * to me, Share). Before the last day it says Not yet. A tutor's link with no trainee draws the tutors' side: the class
  * photo, See their page for each trainee, then Save the last pages. A tutor's link with ?trainee=<id> shows that trainee's page as they will see it. The assessor sees a trainee's
  * page only from the pack, read only. No grade, nothing about passing. */
@@ -25,11 +25,8 @@ HubHelpGuides.add('32_last_page', function(h){
     print_card: { for: 'Print the course card, or save it as a PDF (frame it).', avail: { exists: '#pr' }, steps: [
       { text: 'Press Print it, under Yours to keep.', aim: '#pr', done: { click: '#pr' } }
     ], end: function(){ return (window.hubDemoLocked && window.hubDemoLocked()) ? 'This is a demo course, so printing is turned off.' : 'One A4 page prints: the class photo, the name and the course. Choose Save as PDF as the printer to keep a file.'; } },
-    feedback_record: { for: 'Open the feedback record (all the TP feedback, the returned feedback).', avail: { exists: '.keep a[href^="4_feedback_returned"]' }, steps: [
-      { text: 'Press Your feedback record, under Yours to keep.', aim: '.keep a[href^="4_feedback_returned"]', done: { click: '.keep a[href^="4_feedback_returned"]' } }
-    ], end: 'The feedback record opens. Help is on that page too.' },
     notebook_page: { for: 'Open your notebook, to read your own notes.', avail: { exists: 'a[href^="37_notebook"]' }, steps: [
-      { text: 'Press Your notebook, under Yours to keep.', aim: '.keep a[href^="37_notebook"], a[href^="37_notebook"]', done: { click: 'a[href^="37_notebook"]' } }
+      { text: 'Press Read your notebook, in the notebook card.', aim: 'a[href^="37_notebook"]', done: { click: 'a[href^="37_notebook"]' } }
     ], end: 'The notebook opens. Help is on that page too.' },
     notebook_download: { for: 'Download the whole notebook as a page to keep (save my notes).', avail: { exists: '#nbDl' }, steps: [
       { text: 'Press Download your notebook, under In your own words.', aim: '#nbDl', done: { click: '#nbDl' } }
@@ -52,17 +49,15 @@ HubHelpGuides.add('32_last_page', function(h){
   var pageFacts = [
     'There is no grade on this page and nothing about passing. The grade is Cambridge\'s and the center\'s.',
     'The class photo is the one a tutor put up. It is on the course card too.',
-    'How far you came sets the first starred point to work on, from the first TP, beside the first strength from the last TP.',
-    'Yours to keep: Download your course card saves a picture, Print it prints one A4 page, and Your feedback record opens every TP\'s feedback.',
+    'Yours to keep: Download your course card saves a picture, and Print it prints one A4 page.',
     'The course card has the class photo, the name and the course.',
     'The present is Connect CV: a teaching CV and cover letter from the course record. Its link stays open after the course.',
     'Email it to me sends the card and the CV link to the email address the center has, or to one typed in the box beside it. Share opens the device\'s share menu, or copies the link where there is none.',
-    'This page keeps working after the course: the link stays the same.',
     'On a demo course, downloading and printing are turned off.'
   ];
   var tFacts = [
     function(){ return notYet() ? 'The last page is not open yet. It opens on the last day of the course, and the page says the date. There is nothing to do here until then.' : 'This is your last page. It is yours to keep.'; },
-    function(){ return notYet() ? 'On the last day this page shows the class photo, your last lesson, how far you came, and things to keep: a course card to download or print, your feedback record and your notebook.'
+    function(){ return notYet() ? 'On the last day this page shows the class photo, your last lesson, and a course card to download or print.'
       : 'What to do here: read down the page, then keep what you want under Yours to keep. Download your course card saves a picture, Print it prints it, and the gold card near the bottom is your present.'; },
     'There is nothing to write, submit or hand in on this page.',
     'Your CELTA certificate is not on this page. It comes from Cambridge, through your center, after the course.',
@@ -98,7 +93,7 @@ HubHelpGuides.add('32_last_page', function(h){
   var staffFacts = [
     'What to do here: put up the class photo, then press Save the last pages, at the bottom. That is the whole job.',
     'The last pages are not sent or released. Once saved, each trainee\'s page opens by itself on the last day of the course, from their home.',
-    'The last page is what each trainee finds on the last day: the class photo, framed, their last lesson and how far they came. No grade, nothing about passing.',
+    'The last page is what each trainee finds on the last day: the class photo, framed, their last lesson and their course card. No grade, nothing about passing.',
     'The trainees see their page from the last day of the course. Before that it says Not yet.',
     'The class photo is one picture of everyone, a Zoom screenshot or a photo from the room. It goes on every trainee\'s page and on their course card.',
     'A new photo is not saved until Save the last pages is pressed.',
@@ -116,7 +111,7 @@ HubHelpGuides.add('32_last_page', function(h){
     'Their notebook is private, so it is not on this view.'
   ].concat(pageFacts);
   var traineeBlock = {
-    about: 'the trainee\'s "The last page": what a trainee finds at the end of the course, the class photo, their last lesson, how far they came, and things to keep',
+    about: 'the trainee\'s "The last page": what a trainee finds at the end of the course, the class photo, their last lesson, and a course card to keep',
     guide: (function(){ var g = { back: back }; Object.keys(pageGuide).forEach(function(k){ g[k] = pageGuide[k]; }); return g; })(),
     facts: tFacts, tips: tTips,
     screen: { not_open_yet: notYet, class_photo: { exists: '.photo img' }, notebook_card: { exists: '#nbDl' }, course_feedback_open: { exists: '.keep a[href^="33_course_feedback"]' }, present_sent: { text: '#pMail', has: 'Sent' } },
@@ -134,7 +129,7 @@ HubHelpGuides.add('32_last_page', function(h){
     .concat(viewFacts.map(function(f){ return function(){ return traineePage() ? (typeof f === 'function' ? f() : f) : ''; }; }));
   var assessorBlock = {
     about: 'the trainees\' "The last page", what each trainee finds at the end of the course; on the assessor\'s link it shows one trainee\'s page only when the address names that trainee',
-    guide: { back: back, card: pageGuide.card, print_card: pageGuide.print_card, feedback_record: pageGuide.feedback_record },
+    guide: { back: back, card: pageGuide.card, print_card: pageGuide.print_card },
     facts: [
       function(){ return traineePage() ? 'This is one trainee\'s last page, as they see it. To leave it, use Back to the assessor pack. The link Back to the tutors\' side opens an empty page on this link.' : 'On the assessor\'s link, with no trainee named, this page shows nothing: it says to open it from your own course link. It is the trainees\' and the tutors\' page for the end of the course.'; },
       'The assessor\'s pack has no link to the last page. Each trainee\'s own record is in the pack.',
@@ -142,7 +137,7 @@ HubHelpGuides.add('32_last_page', function(h){
       'There is no grade on this page and nothing about passing.',
       'The class photo was put up by the tutors.',
       'Nothing on this page can be changed by the assessor.',
-      'A trainee\'s last page opens on the last day of the course. It has the class photo, their last lesson and how far they came.',
+      'A trainee\'s last page opens on the last day of the course. It has the class photo, their last lesson and a course card.',
       'Back to the assessor pack, the green button at the top left, goes to the assessor\'s pack.'
     ],
     tips: [{ id: 'lp-a-pack', text: 'Everything for the visit is in the assessor\'s pack, from the green button at the top left.' }, { id: 'lp-a-print', when: { exists: '#pr' }, text: 'Print it prints the trainee\'s course card on one A4 page.' }],

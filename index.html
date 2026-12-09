@@ -2004,7 +2004,7 @@ if (fbBack){
     quiet = true;
     kind = 'The course is over';
     title = 'That is your CELTA finished.';
-    when = (lastWrap ? 'Today is the last day. ' : 'It ended on ' + dayName(END) + '. ') + 'Everything you wrote is still here, and this link keeps working — nothing to save or download unless you want to.';
+    when = (lastWrap ? 'Today is the last day. ' : 'It ended on ' + dayName(END) + '. ') + 'Everything you wrote is still here.';
     list = waiting.slice(0, 2);
   } else if (beforeStart) {
     /* NO DAY COUNT IN THE LINE (Ramy, 10 Nov 2026: "make the line match the clock"). The line said "6 days from today"
@@ -2326,22 +2326,25 @@ if (fbBack){
       const H = rec('chub:tpHistory') || {};
       const tps = Object.keys(H).map(Number).filter(n => H[n] && H[n].docHTML).sort((a, b) => a - b);
       const subs = rec('connect_assignment_submissions_v1') || {};
-      const closed = Object.keys(subs).filter(x => subs[x] && subs[x].stage === 'closed').length;
-      const textOf = html => { const d = document.createElement('div'); d.innerHTML = html || ''; return d.textContent.trim(); };
+      /* the same counts as the last page (9 Dec 2026): a TP counts once its day on the timetable has come, feedback or
+         not, unless it is marked missed; an assignment counts once it is handed in, whatever stage its marking is at */
+      const missedTp = (PTS.points || {})[ME.token] || {};
+      const taught = Array.from(new Set(tps.concat(myTpDays.filter(d => ymd(d.date) && ymd(d.date) <= TODAY
+        && !(missedTp['tp' + d.tp] && missedTp['tp' + d.tp].missed && !H[d.tp])).map(d => Number(d.tp))))).sort((a, b) => a - b);
+      const handed = Object.keys(subs).filter(x => subs[x] && subs[x].stage && subs[x].stage !== 'draft').length;
       const starsOf = r => { const L = (r && r.state && r.state.lists) || {}; return Object.keys(L).reduce((a, x) => a.concat((L[x] || []).filter(it => it && it.star)), []); };
       const starTotal = tps.reduce((a, n) => a + starsOf(H[n]).length, 0);
       const days = (TT.days || []).length;
-      const stats = [[tps.length, tps.length === 1 ? 'teaching practice taught' : 'teaching practices taught'],
-        [closed, closed === 1 ? 'assignment closed' : 'assignments closed'],
+      const stats = [[taught.length, taught.length === 1 ? 'teaching practice taught' : 'teaching practices taught'],
+        [handed, handed === 1 ? 'assignment handed in' : 'assignments handed in'],
         [starTotal, starTotal === 1 ? 'action point worked on' : 'action points worked on']];
       if (days) stats.unshift([days, 'days on the course']);
       const shown = stats.filter(x => x[0]);   /* a zero is not a number worth showing (3 Nov 2026) */
       h.insertAdjacentHTML('afterend', '<p class="hv2-kicker">' + (days ? days + ' days' : 'The course') + ', in numbers.</p>'
         + (shown.length ? '<div class="hv2-stats">' + shown.map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('') + '</div>' : ''));
-      /* where they started: the first thing a tutor asked them to work on */
-      const firstStar = tps.length ? starsOf(H[tps[0]]).map(it => textOf(it.html)).filter(Boolean)[0] : '';
-      if (firstStar) w.insertAdjacentHTML('afterend', '<div class="hv2-start"><small>Where you started · TP ' + tps[0] + '</small><q>' + esc2(firstStar) + '</q></div>');
-      /* the last page: the class photo, how far they came, the card to keep (23 Oct 2026) */
+      /* "Where you started" (the first TP's first action point) is TAKEN OUT with the last page's "How far you came"
+         (Ramy, 9 Dec 2026). */
+      /* the last page: the class photo, their last lesson, the card to keep (23 Oct 2026) */
       go.href = '32_last_page.html'; go.textContent = 'Open your last page'; go.hidden = false;
       /* confetti, once in this browser */
       let seen = false; try { seen = localStorage.getItem('chub:finSeen') === '1'; localStorage.setItem('chub:finSeen', '1'); } catch (e) {}

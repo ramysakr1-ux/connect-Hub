@@ -10,8 +10,7 @@
       or finishing the course". The grade is Cambridge's and the center's.
     - the class photo, put up once by a tutor (a Zoom screenshot is fine),
       framed, and on a card the trainee can download or print.
-    - "How far you came": TP1's first point to work on beside what worked in
-      the last TP.
+    - "How far you came" is TAKEN OUT too (9 Dec 2026), for the same reason.
     - "What people said about you" is TAKEN OUT (Ramy, 9 Dec 2026: "the whole
       card thing. Just take it out."). Lite picked the phrases itself and too
       many read badly. The line it put on the course card went with it.
@@ -75,6 +74,7 @@
   .frame figcaption span{font:600 13px 'Karla',sans-serif; color:var(--grey);}
 
   .two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:24px; margin-top:64px;}
+  .two.one{grid-template-columns:minmax(0,1fr);}
   :root{--last-gold:#CC9140;}  /* the last page's own gold, once */
   .last{border-top:3px solid var(--last-gold); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px;}
   .stamp{width:176px; height:176px; border-radius:50%; border:4px solid #A8803F; color:#8A6930; display:flex; flex-direction:column; align-items:center; justify-content:center; transform:rotate(-8deg);}
@@ -211,13 +211,35 @@ const textOf = html => { const d = document.createElement('div'); d.innerHTML = 
 function recordsOf(id){
   if (IS_TRAINEE) {
     const me = rec('hub:me') || {};
-    return { name: me.name || '', token: me.token || '', tp: rec('chub:tpHistory') || {}, subs: rec('connect_assignment_submissions_v1') || {} };
+    return { name: me.name || '', token: me.token || '', group: me.group || '', tp: rec('chub:tpHistory') || {}, subs: rec('connect_assignment_submissions_v1') || {} };
   }
   const tr = ROSTER()[id];
   if (!tr) return null;
-  return { name: tr.name || '', token: id, tp: (T && T.tpHistory) ? T.tpHistory(tr) : {}, subs: tr.assignments || {} };
+  return { name: tr.name || '', token: id, group: tr.group || '', tp: (T && T.tpHistory) ? T.tpHistory(tr) : {}, subs: tr.assignments || {} };
 }
 const tpNums = H => Object.keys(H).map(Number).filter(n => H[n] && (H[n].docHTML || H[n].state)).sort((a, b) => a - b);
+/* A TP COUNTS FROM THE TIMETABLE (Ramy, 9 Dec 2026). Half the trainees teach TP 8 on the afternoon the page opens, and
+   their feedback comes back later. So a TP counts as taught once its day on the timetable has come for the trainee's
+   own teaching set, feedback or not, unless the TP points page marks it missed. Returns the numbers and each day. */
+function taughtTps(R){
+  const H = R.tp || {}, got = tpNums(H), when = {}, seen = {};
+  const TT = rec('connect_timetable_v1') || {}, PTS = rec('connect_tp_points_v1') || {};
+  const si = window.hubSetIndexOf ? hubSetIndexOf(R.token, R.group) : -1;
+  const today = (window.hubToday && hubToday()) || new Date().toISOString().slice(0, 10);
+  const missed = (PTS.points || {})[R.token] || {};
+  (TT.days || []).forEach(d => {
+    const n = Number(d && d.tp), date = String((d && d.date) || '').slice(0, 10);
+    if (!n || d.closed || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return;
+    if (si >= 0 && Number(d.setIndex || 0) !== si) return;
+    if (missed['tp' + n] && missed['tp' + n].missed && !H[n]) return;
+    seen[n] = 1;
+    if (si >= 0) when[n] = date;   /* the day only when the set is known: never another set's date */
+  });
+  const nums = Array.from(new Set(got.concat(Object.keys(seen).map(Number)))).sort((a, b) => a - b);
+  return { nums, when };
+}
+/* Every assignment handed in, whatever stage its marking is at: not only the closed ones (9 Dec 2026). */
+const handedIn = subs => Object.keys(subs || {}).filter(k => subs[k] && subs[k].stage && subs[k].stage !== 'draft').length;
 const listItems = (fb, ids, keep) => { const L = (fb && fb.state && fb.state.lists) || {}; return ids.reduce((a, k) => a.concat((L[k] || []).filter(it => it && (!keep || keep(it)))), []); };
 
 /* The course feedback is open: released by a tutor, or its time has come (33_course_feedback.html). */
@@ -334,16 +356,15 @@ function downloadNotebook(R, cs, notes){
   a.download = (R.name || 'My').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() + ' - notebook.html'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
 function trainee(R){
-  const cs = S(), H = R.tp || {}, nums = tpNums(H), NB = myNotes();
+  const cs = S(), H = R.tp || {}, TPS = taughtTps(R), nums = TPS.nums, NB = myNotes();
   const first = (R.name || '').split(/\s+/)[0];
   const days = ((rec('connect_timetable_v1') || {}).days || []).length;
-  const closed = Object.keys(R.subs || {}).filter(k => R.subs[k] && R.subs[k].stage === 'closed').length;
+  const closed = handedIn(R.subs);
   const stars = nums.reduce((a, n) => a + listItems(H[n], ['lAP', 'lAT'], it => it.star).length, 0);
-  const lastN = nums[nums.length - 1], lastF = lastN ? ((H[lastN].state && H[lastN].state.f) || {}) : {};
-  const startP = nums.length ? listItems(H[nums[0]], ['lAP', 'lAT'], it => it.star).map(it => textOf(it.html)).filter(Boolean)[0] : '';
-  const endP = lastN ? listItems(H[lastN], ['lSP', 'lST']).map(it => textOf(it.html)).filter(Boolean)[0] : '';
+  const lastN = nums[nums.length - 1], lastF = lastN ? ((H[lastN] && H[lastN].state && H[lastN].state.f) || {}) : {};
+  const lastDate = lastF.fDate || (lastN && TPS.when[lastN]) || '';
   const stats = [[days, 'days on the course'], [nums.length, nums.length === 1 ? 'teaching practice taught' : 'teaching practices taught'],
-    [closed, closed === 1 ? 'assignment closed' : 'assignments closed'], [stars, stars === 1 ? 'action point worked on' : 'action points worked on']].filter(x => x[0]);
+    [closed, closed === 1 ? 'assignment handed in' : 'assignments handed in'], [stars, stars === 1 ? 'action point worked on' : 'action points worked on']].filter(x => x[0]);
   const lastBits = [lastF.fLevel, lastF.fMain && String(lastF.fMain).split(/[.,(]/)[0].toLowerCase(), lastF.fTime && lastF.fTime + ' minutes', lastF.fStudents && lastF.fStudents + ' students'].filter(Boolean);
   const back = IS_TRAINEE ? 'index.html' + (KEYQ ? '?' + KEYQ : '') : '32_last_page.html' + (KEYQ ? '?' + KEYQ : '');
 
@@ -356,21 +377,20 @@ function trainee(R){
     + '</div></section>'
     + '<div class="wrap">'
       + (cs.classPhoto && cs.classPhoto.src ? '<div class="photo">' + framed(cs, R) + '</div>' : '<div style="height:24px"></div>')
-      + '<div class="two">'
-        + (lastN ? '<div class="card last"><p class="lbl" style="margin:0">Your last lesson</p><div class="stamp"><b>TP ' + lastN + '</b><span>' + esc(lastF.fDate ? 'Taught · ' + day(lastF.fDate, { day:'numeric', month:'short' }) : 'Taught') + '</span></div>'
+      /* "How far you came" is TAKEN OUT (Ramy, 9 Dec 2026): Lite chose its two lines, a TP 1 action point and a strength
+         from the last TP, and they read badly. "Your last lesson" has the row to itself. */
+      + '<div class="two one">'
+        + (lastN ? '<div class="card last"><p class="lbl" style="margin:0">Your last lesson</p><div class="stamp"><b>TP ' + lastN + '</b><span>' + esc(lastDate ? 'Taught · ' + day(lastDate, { day:'numeric', month:'short' }) : 'Taught') + '</span></div>'
           + '<p>' + esc(lastBits.join(' · ')) + (lastBits.length ? '. ' : '') + 'Congratulations on finishing your teaching practice.</p></div>' : '')
-        + ((startP || endP) ? '<div class="card far"><p class="lbl" style="margin:0">How far you came</p>'
-          + (startP ? '<div class="q a"><small>Where you started · TP ' + nums[0] + ' · to work on</small><p>“' + esc(startP) + '”</p></div>' : '')
-          + (endP ? '<div class="q b"><small>Where you finished · TP ' + lastN + ' · what worked</small><p>“' + esc(endP) + '”</p></div>' : '')
-          + '</div>' : '')
       + '</div>'
       + (stats.length ? '<div class="nums">' + stats.map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('') + '</div>' : '')
       + notebookCard(NB)
       + (IS_TRAINEE && feedbackOpen() && !(rec('chub:courseFeedbackSent') || rec('chub:courseFeedbackSentHere')) ? '<div class="card keep" style="border-top:3px solid var(--last-gold)"><div><h2>Tell us about the course</h2><p>Sixteen short questions, one tap each. Your answers go to the center, without your name unless you choose to add it.</p></div><div class="btns"><a class="line" href="33_course_feedback.html' + (KEYQ ? '?' + KEYQ : '') + '">Give your feedback</a></div></div>' : '')
-      + '<div class="card keep"><div><h2>Yours to keep</h2><p>Your course card, your feedback record and your notebook. Everything you wrote stays here, and this link keeps working.' + (cs.classPhoto && cs.classPhoto.src ? ' The card has the class photo, your name and the course, ready to frame or share.' : ' The card has your name and the course, ready to frame or share.') + '</p></div>'
-        /* the three keeps, each named (the specification's R42: "make course card, notebook and feedback record explicit
-           end-of-course links") */
-        + '<div class="btns"><button type="button" class="gold" id="dl">Download your course card</button><button type="button" class="line" id="pr">Print it</button><a class="line" href="4_feedback_returned.html' + (KEYQ ? '?' + KEYQ : '') + '">Your feedback record</a>' + (IS_TRAINEE ? '<a class="line" href="37_notebook.html' + (KEYQ ? '?' + KEYQ : '') + '">Your notebook</a>' : '') + '</div></div>'
+      + '<div class="card keep"><div><h2>Yours to keep</h2><p>' + (cs.classPhoto && cs.classPhoto.src ? 'Your course card has the class photo, your name and the course, ready to frame or share.' : 'Your course card has your name and the course, ready to frame or share.') + '</p></div>'
+        /* THE CARD ONLY (Ramy, 9 Dec 2026). The buttons for the TP feedback page and the notebook were second doors to
+           pages the trainee already has (the TP feedback on their home, the notebook card above), and the line saying the
+           link goes on working was not true: a course's links end with it. Nothing here says so (his rule). */
+        + '<div class="btns"><button type="button" class="gold" id="dl">Download your course card</button><button type="button" class="line" id="pr">Print it</button></div></div>'
       + presentCard(R)
       + '<div style="height:56px"></div>'
     + '</div>';
@@ -441,7 +461,7 @@ function staff(){
       + '<div class="top"><a href="' + esc(home) + '">Tutors’ home</a></div>'
       + '<p class="k">The last day · ' + esc([cs.courseName, cs.centreName].filter(Boolean).join(' · ')) + '</p>'
       + '<h1>The last page</h1>'
-      + '<p class="lede">What each trainee finds at the end of the course: the class photo, framed, their last lesson and how far they came. No grade, nothing about passing.</p>'
+      + '<p class="lede">What each trainee finds at the end of the course: the class photo, framed, their last lesson and their course card. No grade, nothing about passing.</p>'
     + '</div></section>'
     + '<div class="wrap staff">'
     + '<div class="card"><h2>The class photo</h2><p class="hint">One photo of everyone. A Zoom screenshot on the last afternoon works, or a photo from the room. It goes on every trainee’s last page, framed, and on the card they keep.</p>'
