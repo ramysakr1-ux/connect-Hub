@@ -7,6 +7,21 @@
    for trainees, and it is about the order of the course, not about secrecy.
    If the course cannot be read, the page opens rather than shuts. */
 window.InputLib = (function(){
+  /* DOWNLOAD SEVERAL (Ramy, 9 Dec 2026: the shelf's "Download several", for the last day of C/21). The shelf opens each
+     session the trainee picks in a hidden frame of its own, marked data-hub-handout, and copies the handout out of it.
+     A session page in that frame asks the store nothing: the shelf has the course already, and twenty trainees taking
+     ten sessions each at the same minute must not be two hundred calls to the store. So here, before hub-store.js
+     loads, every request to another site is refused (the page's own files still load), Help stays out, and no PIN
+     sheet can open. The gate below decides from this browser's copy of the course. Nothing changes anywhere else. */
+  var HANDOUT = (function(){ try { var f = window.frameElement; return !!(f && f.hasAttribute && f.hasAttribute('data-hub-handout')); } catch (e) { return false; } })();
+  if (HANDOUT) {
+    window.HUB_NO_PIN_PROMPT = true; window.__hubHelpLoading = true;
+    var realFetch = window.fetch;
+    if (realFetch) window.fetch = function(u){
+      var at = ''; try { at = new URL(String((u && u.url) || u), location.href).origin; } catch (e) {}
+      return at === location.origin ? realFetch.apply(window, arguments) : Promise.reject(new TypeError('Not sent from the handout'));
+    };
+  }
   /* A title can name more than one session ("Lesson frameworks · PPP & guided
      discovery"), so every rule that matches counts. The rules are tight on
      purpose: a title must not open a page it does not name. */
@@ -213,6 +228,10 @@ window.InputLib = (function(){
     return last ? zoneInstant(end, last, tz) : new Date(zoneInstant(end, '23:59', tz).getTime() + 60000);
   }
 
+  /* The store refused this link for good: the course has ended, or the link is no longer valid. The gate below and the
+     shelf's Download several both ask this. */
+  function linkEnded(e){ return !!(e && e.refused && !e.pin && !e.adminPin && /has ended|is closed|expired|not on the course|no longer|not valid/i.test(String(e.message || ''))); }
+
   /* ---- the gate on a session page ---- */
   var root = document.documentElement;
   function reveal(){ root.classList.remove('gating'); root.classList.remove('sealed'); }
@@ -317,20 +336,24 @@ window.InputLib = (function(){
       var tt = rd('connect_timetable_v1'), cs = rd('connect_course_settings');
       var haveLocal = !!(tt && tt.days && tt.days.length);
       if (haveLocal) decide(tt, cs || {});
-      if (!H || !H.course) { if (!haveLocal) reveal(); return; }
+      if (HANDOUT || !H || !H.course) { if (!haveLocal) reveal(); return; }   /* the handout frame asks the store nothing (Download several) */
       H.course().then(function(c){
         if (c && c.timetable && c.timetable.days && c.timetable.days.length) decide(c.timetable, c.settings || cs || {});
         else if (!haveLocal) reveal();
       }).catch(function(e){ if (ended(e)) { unstamp(); seal('ended'); } else if (!haveLocal) reveal(); });
     }
     if (local || demoCs.demoToday) { go(); return; }
+    /* DOWNLOAD SEVERAL: the shelf opened this page in its handout frame, after the shelf read the course. The page opens
+       by this browser's copy of the timetable, as it would with no connection, and the course's own end date still
+       closes it. No call goes to the store. */
+    if (HANDOUT) { if (pastEnd()) seal('ended'); else go(); return; }
     if (!hasLink) { seal('nolink'); return; }
     var WEEK = 7 * 864e5;
     function mark(){ var c = ''; try { c = String(H.cred ? JSON.stringify(H.cred()) : (H.token() || '')); } catch (e) {} var n = 0; for (var i = 0; i < c.length; i++) n = (n * 31 + c.charCodeAt(i)) >>> 0; return String(n); }
     function stamped(){ try { var v = JSON.parse(localStorage.getItem('hub:live') || 'null'); return !!(v && v.m === mark() && (Date.now() - v.t) < WEEK); } catch (e) { return false; } }
     function stamp(){ try { localStorage.setItem('hub:live', JSON.stringify({ m: mark(), t: Date.now() })); } catch (e) {} }
     function unstamp(){ try { localStorage.removeItem('hub:live'); } catch (e) {} }
-    function ended(e){ return !!(e && e.refused && !e.pin && !e.adminPin && /has ended|is closed|expired|not on the course|no longer|not valid/i.test(String(e.message || ''))); }
+    function ended(e){ return linkEnded(e); }
     /* the course's own end, as this browser last saw it: a session does not open after it even with no connection */
     function pastEnd(){ try { var cs = rd('connect_course_settings') || {}, tt = rd('connect_timetable_v1'); var at = courseEnd(tt, cs); return !!(at && Date.now() > at.getTime() && !H.isTutor()); } catch (e) { return false; } }
     var ran = false;
@@ -348,7 +371,7 @@ window.InputLib = (function(){
   /* If the store never answers: a link that was good this week opens the page (go() ran above); one that was never
      checked gets the "could not be checked" card, not a blank page. */
   setTimeout(function(){ if (root.classList.contains('gating')) { if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) root.classList.remove('gating'); else seal('check'); } }, 8000);
-  return { courseEnd: courseEnd, shorts: SHORTS, matchesFor: matchesFor, hasInputs: function(tt){ return rawInputs(tt).length > 0; }, openMode: openMode, opensOn: opensOn, opensOnFor: opensOnFor, isOpen: isOpen, whenText: whenText, mode: mode, connectOn: connectOn, ownOn: ownOn, linkOpen: linkOpen, homeLinkOk: homeLinkOk, isInputLink: isInputLink, slugsFor: slugsFor, inputsOf: inputsOf, today: today, rd: rd, iso: iso, dateOf: dateOf, gate: gate };
+  return { handout: HANDOUT, linkEnded: linkEnded, courseEnd: courseEnd, shorts: SHORTS, matchesFor: matchesFor, hasInputs: function(tt){ return rawInputs(tt).length > 0; }, openMode: openMode, opensOn: opensOn, opensOnFor: opensOnFor, isOpen: isOpen, whenText: whenText, mode: mode, connectOn: connectOn, ownOn: ownOn, linkOpen: linkOpen, homeLinkOk: homeLinkOk, isInputLink: isInputLink, slugsFor: slugsFor, inputsOf: inputsOf, today: today, rd: rd, iso: iso, dateOf: dateOf, gate: gate };
 })();
 
 /* The demo is view only (Ramy, 24 Oct 2026): a session's "Print the handout"
@@ -492,6 +515,9 @@ window.InputLib = (function(){
   var undo = [];
   function paper(){
     undo = [];
+    /* the shelf printing a Download several handout: each session in it was put on paper in its own frame already, and the
+       shelf itself does not print, so its buttons stay as they are (a phone's print window may never say it has closed) */
+    if (document.documentElement.classList.contains('hub-handout-print')) return;
     var root = document.querySelector('.wrap') || document.body;
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     var n, list = [];

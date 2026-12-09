@@ -145,6 +145,46 @@
   .pill{border-radius:7px; border:0; background:var(--box); color:var(--grey);} .pill.now{background:var(--teal); color:#F0EEE9;}
   .side li a{color:var(--teal);} .side li.now span:last-child{color:var(--teal);}
   .side li.now span.st:last-child{color:var(--paper);}   /* today's word on its dark pill: the rule above painted it the pill's own color, so it read as an empty pill (23 Nov 2026) */
+  /* DOWNLOAD SEVERAL (Ramy, 9 Dec 2026): one small button above the cards. While choosing, a bar that stays at the top of
+     the screen and a tick on every session this person can open; the cards are otherwise as they were, and everything
+     goes back when the choosing is over. Not gold: the shelf's one gold button is Open the session. */
+  .dl{margin:-6px 0 22px;}
+  .dl[hidden], .dl [hidden]{display:none !important;}
+  .dl.on{position:sticky; top:10px; z-index:30;}
+  .dl button{border:0; font:700 .86rem 'Karla',sans-serif; padding:9px 17px; border-radius:999px !important; cursor:pointer; min-height:40px; touch-action:manipulation; transition:transform .16s ease, box-shadow .16s ease;}
+  .dl-open{background:var(--paper); color:var(--ink); box-shadow:0 1px 2px rgba(35,34,32,.06), 0 8px 20px -14px rgba(35,34,32,.25);}
+  .dl-bar{display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; background:var(--paper); border-radius:14px; padding:12px 14px 12px 20px; box-shadow:0 1px 2px rgba(35,34,32,.06), 0 14px 30px -14px rgba(35,34,32,.32);}
+  .dl-txt{flex:1 1 300px; min-width:0;}
+  .dl-say{margin:0; font:700 .95rem/1.4 'Karla',sans-serif; color:var(--ink);}
+  .dl-note{margin:2px 0 0; font-size:.84rem; line-height:1.45; color:var(--grey);}
+  .dl-note:empty{display:none;}
+  .dl-acts{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .dl-q{background:var(--box); color:var(--ink);}
+  .dl-go{background:var(--paper); color:var(--a-forest); box-shadow:inset 0 0 0 2px var(--a-forest);}
+  .dl-go:disabled{color:var(--grey); box-shadow:inset 0 0 0 2px var(--sand-line); cursor:default;}
+  .dl button:not(:disabled):hover{transform:translateY(-2px); box-shadow:0 0 0 1.5px var(--a-forest), 0 2px 4px rgba(35,34,32,.07), 0 14px 28px -14px rgba(35,34,32,.3);}   /* one hover for every pill: it rises, its edge turns forest */
+  @media (prefers-reduced-motion: reduce){ .dl button:not(:disabled):hover{transform:none;} }
+  .dl-prog{flex:1 0 100%; height:4px; border-radius:2px; background:var(--box); overflow:hidden;}
+  .dl-prog span{display:block; height:100%; width:0; background:var(--a-forest); transition:width .3s ease;}
+  .dl-tick{display:inline-flex; align-items:center; justify-content:center; flex:none; width:24px; height:24px; border-radius:50%; background:var(--paper); box-shadow:inset 0 0 0 2px var(--grey); pointer-events:none;}
+  .dl-on > .dl-tick{background:var(--a-forest); box-shadow:none;}
+  .dl-on > .dl-tick::after{content:""; width:10px; height:5px; border:solid var(--paper); border-width:0 0 2.5px 2.5px; transform:translateY(-1px) rotate(-45deg);}
+  .s.dl-can, #weekList a.dl-can{touch-action:manipulation;}   /* two quick taps tick two cards; they never zoom the page */
+  .s.dl-can{position:relative;}
+  .s.dl-can .k{padding-right:32px;}
+  .s.dl-can > .dl-tick{position:absolute; top:11px; right:12px;}
+  .s.dl-can.dl-on{box-shadow:0 0 0 2px var(--a-forest), 0 10px 30px -14px rgba(35,34,32,.18) !important;}
+  #weekList a.dl-can{position:relative; padding-left:33px;}   /* the row keeps its height: the tick sits in the space the name moves over */
+  #weekList a.dl-can > .dl-tick{position:absolute; left:0; top:50%; margin-top:-12px;}
+  @media(max-width:560px){ .dl-bar{padding:12px 14px;} .dl-acts{flex:1 1 100%;} .dl-acts button{flex:1 1 auto; min-height:44px;} }
+  /* the handout: laid out out of sight while it is built, so the fonts it needs load, and on paper the only thing there */
+  .dl-handout{position:fixed; left:0; top:0; width:100%; height:0; overflow:hidden; visibility:hidden; pointer-events:none; contain:paint;}
+  @media print{
+    html.hub-handout-print body > *:not(.dl-handout){display:none !important;}
+    html.hub-handout-print .dl-handout{position:static; width:auto; height:auto; overflow:visible; visibility:visible; contain:none;}
+    .dl-part{display:block;}
+    .dl-part + .dl-part{break-before:page; page-break-before:always;}   /* each session starts on a new page, with its title */
+  }
 </style>
 </head>
 <body>
@@ -162,6 +202,16 @@
   <div class="top">
     <h1>Input sessions</h1>
     <p class="lede">Each session is built to be done rather than read: tasks first, the names at the end. Most topics come in two lengths: the full session, and a short one for a 45-minute slot. Open one, work through it on a laptop or a phone, and print the handout when you need paper.</p>
+  </div>
+
+  <!-- Download several (9 Dec 2026): the button, and the bar it becomes while choosing. The script at the foot runs it. -->
+  <div class="dl" id="dl" hidden>
+    <button type="button" class="dl-open" id="dlOpen">Download several</button>
+    <div class="dl-bar" id="dlBar" hidden>
+      <div class="dl-txt"><p class="dl-say" id="dlSay" role="status"></p><p class="dl-note" id="dlNote"></p></div>
+      <div class="dl-acts"><button type="button" class="dl-q" id="dlAll">Select all</button><button type="button" class="dl-q" id="dlCancel">Cancel</button><button type="button" class="dl-go" id="dlGo">Download</button></div>
+      <div class="dl-prog" id="dlProg" hidden><span></span></div>
+    </div>
   </div>
 
   <!-- The course strip (14 Oct 2026): what is next and this week, read from
@@ -573,8 +623,396 @@
   if (back && window.HubStore) back.href = HubStore.isTutor() ? '../5_tutor_dashboard.html' : HubStore.isAssessor() ? '../12_assessor_pack.html' : '../index.html';
   var who = !window.HubStore ? 'none' : HubStore.isTutor() ? 'tutor' : HubStore.isAssessor() ? 'assessor' : HubStore.token() ? 'trainee' : 'none';
   var tt = rd('connect_timetable_v1'), cs = rd('connect_course_settings');
-  run(tt, cs || {}, who);
-  if (who !== 'none') HubStore.course().then(function(c){ if (c) run(c.timetable || tt, c.settings || cs || {}, who); }).catch(function(){});
+  /* what the shelf was painted from, for Download several below: who is looking, the course, the store's answer */
+  var SHELF = window.InputShelf = { names: NAMES, who: who, tt: null, cs: {}, ask: null };
+  function show(t, c){ SHELF.tt = t; SHELF.cs = c || {}; run(t, c || {}, who); try { document.dispatchEvent(new CustomEvent('shelf:painted')); } catch (e) {} }
+  show(tt, cs);
+  if (who !== 'none') { SHELF.ask = HubStore.course(); SHELF.ask.then(function(c){ if (c) show(c.timetable || tt, c.settings || cs || {}); }).catch(function(){}); }
+})();
+</script>
+<script>
+/* DOWNLOAD SEVERAL (Ramy, 9 Dec 2026, before the last teaching day of C/21: trainees should be able to keep the sessions
+   they want). One small button above the cards. Pressed, it puts a tick on every session this person can open; they tick
+   the ones they want, or Select all, and one press gets them all: one handout, each session starting on a new page with its
+   title, exactly as that session's own Print button prints it for a trainee. No trainer notes, no answers, no buttons that
+   only work on a screen. The browser's print window opens, and Save as PDF keeps it. The interactive pages themselves are
+   never downloaded: they stay in Lite.
+
+   HOW. All in this browser, one session at a time. The page opens in a hidden frame (library.js's handout mode: the frame
+   asks the store nothing, so a whole class doing this at once costs the store nothing). Its gate opens and the page settles.
+   It is put on paper the way Print the handout does it: hub-clean on <html>, then the paper transforms that run before
+   printing. What it then shows is copied into this page with its styles, each session in a shadow root of its own, so no
+   session's styles reach another's; their rules on html, body and :root are pointed at the copy's own stand-ins. A session
+   that does not open is left out, and the bar says which. A tutor may use it too: what prints is the trainee's handout. On a
+   demo course printing is off, as it is everywhere in the demo. */
+(function(){
+  var L = window.InputLib, S = window.InputShelf, $ = function(id){ return document.getElementById(id); };
+  if (!L || !S || !$('dl') || !window.Element || !Element.prototype.attachShadow) return;   /* a browser with no shadow roots keeps printing one session at a time */
+  var mode = 'off', chosen = {}, failed = [], msg = '', turn = 0, frame = null, title0 = document.title, mo = null, soon = 0;
+  var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+  var nameOf = function(sl){ return String(S.names[sl] || sl); };
+  var listOf = function(a){ var n = a.map(nameOf); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; };
+  var demo = function(){ try { return !!(JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}).demoToday; } catch (e) { return false; } };
+
+  /* WHAT THIS PERSON CAN OPEN. A trainee: the sessions the timetable has given so far, the same rule the cards and every
+     session's gate use (InputLib). A tutor or the assessor: the whole library. In timetable order, then the shelf's own. */
+  function openable(){
+    var out = [], seen = {}, cs = S.cs || {};
+    var lite = function(sl){ return !!sl && sl !== 'demo-lessons' && S.names[sl] != null && !seen[sl]; };
+    if (S.who === 'trainee') {
+      if (L.connectOn(cs)) L.inputsOf(S.tt).forEach(function(x){ if (lite(x.slug) && L.isOpen(x, cs)) { seen[x.slug] = 1; out.push(x.slug); } });
+    } else if (S.who === 'tutor' || S.who === 'assessor') {
+      L.inputsOf(S.tt).forEach(function(x){ if (lite(x.slug)) { seen[x.slug] = 1; out.push(x.slug); } });
+      Object.keys(S.names).forEach(function(sl){ if (lite(sl)) { seen[sl] = 1; out.push(sl); } });
+    }
+    return out;
+  }
+
+  /* THE TICKS: on every card or This week row that opens one of those sessions, in the view on the screen */
+  var SPOTS = '#myCards a[href], #weekList a[href], #weeksCard a[href], #connectCard a[href]';
+  function slugOf(a){ var m = /^([a-z0-9-]+)\/$/.exec(a.getAttribute('href') || ''); return m ? m[1] : ''; }
+  function spots(){
+    var ok = {}; openable().forEach(function(sl){ ok[sl] = 1; });
+    return [].filter.call(document.querySelectorAll(SPOTS), function(a){ return ok[slugOf(a)] && !a.closest('[hidden]'); });
+  }
+  function untick(a){ var t = a.querySelector(':scope > .dl-tick'); if (t) t.remove(); a.classList.remove('dl-can', 'dl-on'); a.removeAttribute('role'); a.removeAttribute('aria-checked'); }
+  function mark(){
+    var here = spots();
+    here.forEach(function(a){
+      var on = !!chosen[slugOf(a)];
+      if (!a.classList.contains('dl-can')) { a.classList.add('dl-can'); a.setAttribute('role', 'checkbox'); }
+      if (!a.querySelector(':scope > .dl-tick')) { var t = document.createElement('span'); t.className = 'dl-tick'; t.setAttribute('aria-hidden', 'true'); a.insertBefore(t, a.firstChild); }
+      if (a.classList.contains('dl-on') !== on) a.classList.toggle('dl-on', on);
+      if (a.getAttribute('aria-checked') !== String(on)) a.setAttribute('aria-checked', String(on));
+    });
+    [].forEach.call(document.querySelectorAll('a.dl-can'), function(a){ if (here.indexOf(a) === -1) untick(a); });
+    return here;
+  }
+  function unmark(){ [].forEach.call(document.querySelectorAll('a.dl-can'), untick); }
+  /* the shelf paints its cards again when the store answers, and on a change of view: the ticks follow. The bar's own
+     changes and the ticks themselves are not a repaint (they were, and the bar painted itself every 30 ms while choosing) */
+  function watch(on){
+    var notTick = function(n){ return !(n.nodeType === 1 && n.classList.contains('dl-tick')); };
+    if (on && !mo && window.MutationObserver) {
+      mo = new MutationObserver(function(list){
+        if (soon) return;
+        var bar = $('dl');
+        if (!list.some(function(m){ return !bar.contains(m.target) && (m.type !== 'childList' || [].some.call(m.addedNodes, notTick) || [].some.call(m.removedNodes, notTick)); })) return;
+        soon = setTimeout(function(){ soon = 0; if (mode === 'choose' || mode === 'build') { mark(); paint(); } }, 30);
+      });
+      mo.observe(document.querySelector('.wrap'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    }
+    if (!on && mo) { mo.disconnect(); mo = null; }
+  }
+
+  /* THE BAR, in each of its states: off (the small button), choose, build, ready, ended. Only what changes is touched: a
+     button whose words are written again under a finger can lose the tap in Safari. */
+  function put(el, text){ if (el.textContent !== text) el.textContent = text; }
+  function hide(el, h){ if (el.hidden !== h) el.hidden = h; }
+  function paint(){
+    var ok = openable(), all = $('dlAll'), go = $('dlGo'), say = $('dlSay'), note = $('dlNote');
+    hide($('dl'), mode === 'off' && !ok.length);
+    if ($('dl').classList.contains('on') !== (mode !== 'off')) $('dl').classList.toggle('on', mode !== 'off');
+    hide($('dlOpen'), mode !== 'off');
+    hide($('dlBar'), mode === 'off');
+    hide($('dlProg'), mode !== 'build');
+    hide(all, mode !== 'choose');
+    hide(go, mode !== 'choose' && mode !== 'ready');
+    put($('dlCancel'), mode === 'ready' || mode === 'ended' ? 'Done' : 'Cancel');
+    if (mode === 'choose') {
+      var n = ok.filter(function(sl){ return chosen[sl]; }).length, here = spots().map(slugOf);
+      put(say, n ? n + (n === 1 ? ' session' : ' sessions') + ' chosen.' : 'Tick the sessions you want.');
+      put(note, msg || 'They come as one handout. In the print window, choose Save as PDF.');
+      put(all, here.length && here.every(function(sl){ return chosen[sl]; }) ? 'Clear all' : 'Select all');
+      put(go, 'Download');   /* the count is in the line beside it; on a phone the three buttons then fit one row */
+      if (go.disabled !== !n) go.disabled = !n;
+    } else if (mode === 'build') {
+      put(note, failed.length ? listOf(failed) + ' could not be opened.' : '');
+    } else if (mode === 'ready') {
+      var got = ($('dlHandout') || { children: [] }).children.length;
+      put(say, 'Your handout is ready: ' + got + (got === 1 ? ' session.' : ' sessions.'));
+      put(note, 'In the print window, choose Save as PDF.' + (failed.length ? ' ' + listOf(failed) + ' could not be opened, so ' + (failed.length === 1 ? 'it is' : 'they are') + ' not in it.' : ''));
+      put(go, 'Print the handout'); go.disabled = false;
+    } else if (mode === 'ended') {
+      put(say, 'This course has ended.');
+      put(note, 'Its input sessions closed when the course finished.');
+    }
+  }
+  function progress(i, n){
+    put($('dlSay'), 'Getting ' + i + ' of ' + n);
+    $('dlProg').firstElementChild.style.width = Math.round((i - 1) / n * 100) + '%';
+  }
+
+  $('dlOpen').addEventListener('click', function(){
+    if (demo()) { window.print(); return; }   /* the demo's own lock (library.js) says printing is turned off */
+    mode = 'choose'; chosen = {}; failed = []; msg = ''; watch(true); mark(); paint();
+  });
+  $('dlAll').addEventListener('click', function(){
+    var here = spots().map(slugOf), every = here.length && here.every(function(sl){ return chosen[sl]; });
+    here.forEach(function(sl){ if (every) delete chosen[sl]; else chosen[sl] = 1; });
+    msg = ''; mark(); paint();
+  });
+  $('dlCancel').addEventListener('click', function(){
+    if (mode === 'build') { stop(); mode = 'choose'; mark(); paint(); return; }   /* back to the ticks, as they were */
+    finish();
+  });
+  $('dlGo').addEventListener('click', function(){ if (mode === 'choose') build(); else if (mode === 'ready') printNow(); });
+  /* while choosing, a card or a row ticks instead of opening */
+  document.addEventListener('click', function(e){
+    if (mode !== 'choose' && mode !== 'build') return;
+    var a = e.target.closest ? e.target.closest('a.dl-can') : null;
+    if (!a) { var li = e.target.closest ? e.target.closest('#weekList li') : null; a = li ? li.querySelector('a.dl-can') : null; }
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    if (mode !== 'choose') return;
+    var sl = slugOf(a); if (chosen[sl]) delete chosen[sl]; else chosen[sl] = 1;
+    msg = ''; mark(); paint();
+  }, true);
+  document.addEventListener('keydown', function(e){
+    if (mode !== 'choose' || (e.key !== ' ' && e.key !== 'Spacebar')) return;
+    var a = e.target.closest ? e.target.closest('a.dl-can') : null; if (!a) return;
+    e.preventDefault(); a.click();
+  });
+  document.addEventListener('shelf:painted', function(){ if (mode === 'choose' || mode === 'build') mark(); paint(); });
+
+  /* ---- building the handout ---- */
+  function box(){ var b = $('dlHandout'); if (!b) { b = document.createElement('div'); b.id = 'dlHandout'; b.className = 'dl-handout'; b.setAttribute('aria-hidden', 'true'); document.body.appendChild(b); } return b; }
+  function stop(){ turn++; if (frame && frame.__end) frame.__end(new Error('Stopped')); frame = null; var b = $('dlHandout'); if (b) b.remove(); }
+  function finish(){
+    stop(); mode = 'off'; chosen = {}; failed = []; msg = ''; watch(false); unmark();
+    document.documentElement.classList.remove('hub-handout-print'); document.title = title0; paint();
+  }
+  async function build(){
+    var list = openable().filter(function(sl){ return chosen[sl]; }); if (!list.length) return;
+    var my = ++turn; failed = []; msg = ''; mode = 'build'; paint(); progress(1, list.length);
+    /* after the course's own end a trainee's sessions are closed, as each session page says (library.js) */
+    var end = S.who === 'trainee' && L.courseEnd ? L.courseEnd(S.tt, S.cs) : null;
+    if (end && Date.now() > end.getTime()) { mode = 'ended'; unmark(); paint(); return; }
+    /* a link the store has refused for good gets nothing, as on the session pages; the shelf asked when it opened */
+    if (S.ask && L.linkEnded) {
+      var gone = await Promise.race([S.ask.then(function(){ return false; }, function(e){ return L.linkEnded(e); }), sleep(4000).then(function(){ return false; })]);
+      if (my !== turn) return;
+      if (gone) { mode = 'ended'; unmark(); paint(); return; }
+    }
+    var b = box(); b.textContent = ''; WORDS = {};
+    for (var i = 0; i < list.length; i++) {
+      progress(i + 1, list.length);
+      try { var part = await one(list[i], my); if (my !== turn) return; b.appendChild(part); }
+      catch (err) { if (my !== turn) return; failed.push(list[i]); paint(); }
+    }
+    if (!b.children.length) { stop(); mode = 'choose'; msg = 'None of them could be opened. Check the connection and try again.'; mark(); paint(); return; }
+    $('dlProg').firstElementChild.style.width = '100%';
+    await settled(b);
+    if (my !== turn) return;
+    mode = 'ready'; unmark(); paint();
+    document.title = 'Input sessions handout';   /* the name Save as PDF offers */
+    printNow();
+  }
+  /* One session: open it in the hidden frame, wait for it, copy it out, close the frame. */
+  function one(sl, my){
+    return new Promise(function(resolve, reject){
+      var f = document.createElement('iframe'), over = false, t = 0;
+      var end = function(err, part){ if (over) return; over = true; clearTimeout(t); if (frame === f) frame = null; f.remove(); if (err) reject(err); else resolve(part); };
+      f.__end = end; t = setTimeout(function(){ end(new Error('The page took too long to open')); }, 30000);
+      f.setAttribute('data-hub-handout', '1'); f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1'); f.setAttribute('title', 'Handout'); f.setAttribute('inert', '');
+      /* the size of this window, so the page lays itself out as it would here; in view but unseen, so it runs at full speed */
+      f.style.cssText = 'position:fixed;left:0;top:0;width:' + Math.max(320, document.documentElement.clientWidth) + 'px;height:' + Math.max(480, window.innerHeight) + 'px;border:0;opacity:0;pointer-events:none;z-index:-1;';
+      f.addEventListener('load', function(){
+        var d = null; try { d = f.contentDocument; } catch (e) {}
+        if (!d || !new RegExp('/' + sl + '/(index\\.html)?$').test(d.location.pathname)) return;   /* the frame's first, empty page */
+        opened(f, my).then(function(){ if (my !== turn) throw new Error('Stopped'); return copy(f, sl); }).then(function(part){ end(null, part); }, end);
+      });
+      f.src = sl + '/';
+      frame = f; document.body.appendChild(f);
+    });
+  }
+  /* The gate has opened (library.js takes gating off <html>, or puts sealed on a page this person may not open), then the
+     page has settled: its fonts are in and nothing in it has changed for a moment. */
+  async function opened(f, my){
+    var w = f.contentWindow, d = f.contentDocument, root = d.documentElement, t0 = Date.now();
+    var shut = !!(w.InputLib && w.InputLib.handout);   /* this frame's library.js knows the handout: a page it seals stays sealed */
+    for (;;) {
+      if (my !== turn) throw new Error('Stopped');
+      var gating = root.classList.contains('gating'), sealed = root.classList.contains('sealed');
+      if (!gating && !sealed) break;
+      if (sealed && (shut || Date.now() - t0 > 9000)) throw new Error('Not open');
+      if (Date.now() - t0 > 12000) throw new Error('Not open');
+      await sleep(120);
+    }
+    if (!d.querySelector('.wrap')) throw new Error('Not a session page');
+    try { if (d.fonts && d.fonts.ready) await Promise.race([d.fonts.ready, sleep(4000)]); } catch (e) {}
+    await new Promise(function(done){
+      var host = d.querySelector('.wrap'), last = Date.now(), start = last, ob = null;
+      try {
+        ob = new w.MutationObserver(function(list){
+          /* the section links move as the page marks where it is; they are not on the paper */
+          if (list.some(function(m){ var el = m.target.nodeType === 1 ? m.target : m.target.parentElement; return !(el && el.closest && el.closest('nav.sticky-nav')); })) last = Date.now();
+        });
+        ob.observe(host, { childList: true, subtree: true, attributes: true, characterData: true });
+      } catch (e) {}
+      (function wait(){ var now = Date.now(); if (now - last >= 450 || now - start >= 4000 || my !== turn) { if (ob) ob.disconnect(); done(); } else setTimeout(wait, 100); })();
+    });
+  }
+  /* COPY ONE SESSION OUT, ON PAPER */
+  /* a page's own <html> and <body>, before its rules: nothing comes in from the shelf around it */
+  var BASE = ':host{all:initial; display:block;} hd-html, hd-body{display:block;} hd-body{margin:8px;}\n';
+  var SAFE = '\n#trainer, .trainer-notes, .tn-link, .tutor-only{display:none !important;}';   /* the tutor's side never reaches the handout, whatever a page's own rules say */
+  async function copy(f, sl){
+    var w = f.contentWindow, d = f.contentDocument;
+    /* the trainee's handout, as Print the handout makes it: hub-clean on <html> (library.js), no tutor view, no answers */
+    d.documentElement.classList.add('hub-clean');
+    d.body.classList.remove('tutor', 'with-answers', 'key-print', 'print-key');
+    var tn = d.getElementById('trainer'); if (tn) tn.hidden = true;
+    /* the paper transforms, run as the browser runs them just before it prints (library.js's paper(), and a page's own) */
+    try { w.dispatchEvent(new w.Event('beforeprint')); } catch (e) {}
+    var page = tree(d), css = await sheets(d), part = document.createElement('div');
+    part.className = 'dl-part'; part.setAttribute('data-slug', sl);
+    /* the page break is on the part; the session's own world is in a shadow root on the box inside it */
+    var host = part.appendChild(document.createElement('div')), root = host.attachShadow({ mode: 'open' }), st = document.createElement('style');
+    st.textContent = BASE + css + SAFE; root.appendChild(st);
+    root.appendChild(page);
+    return part;
+  }
+  /* Every style the page has, in its order, from the page's own words. (The browser's own copy of a rule can lose a shorthand
+     that uses a variable: a border of var(--sand-line) with a top border of its own comes back with no sides.) In a shadow
+     root, html, body and :root match nothing, so they are pointed at the copy's own <hd-html> and <hd-body> (a type for a
+     type, so no rule outweighs another it did not before); a link inside a stylesheet is made whole, since the copy lives
+     one folder up. Fonts are this page's own: Google's same link, and any @font-face put in this page itself. */
+  function scope(sel){
+    return String(sel).replace(/:root\b/g, '[data-hd-root]')
+      .replace(/(^|[\s>+~,(])html(?=$|[\s.#:\[>+~,)])/g, '$1hd-html')
+      .replace(/(^|[\s>+~,(])body(?=$|[\s.#:\[>+~,)])/g, '$1hd-body');
+  }
+  function whole(u, base){ if (!u || /^(#|data:|blob:|[a-z][a-z0-9+.-]*:)/i.test(u)) return u; try { return new URL(u, base).href; } catch (e) { return u; } }
+  function urls(text, base){ return String(text).replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, function(all, q, u){ var v = whole(u.trim(), base); return v === u.trim() ? all : 'url("' + v + '")'; }); }
+  function fontFace(text){
+    var st = $('dlFonts'); if (!st) { st = document.createElement('style'); st.id = 'dlFonts'; document.head.appendChild(st); }
+    if (st.textContent.indexOf(text) === -1) st.textContent += text + '\n';
+  }
+  function fontLink(href){
+    if (!href || [].some.call(document.querySelectorAll('link[rel="stylesheet"]'), function(l){ return l.href === href; })) return;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+  }
+  /* a stylesheet's words, rule by rule: the end of the next prelude, then its block, strings and comments kept whole */
+  function upTo(t, i, stops){
+    for (var q = ''; i < t.length; i++) {
+      var c = t[i];
+      if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; }
+      if (c === '"' || c === "'") q = c;
+      else if (c === '/' && t[i + 1] === '*') { var e = t.indexOf('*/', i + 2); i = e === -1 ? t.length : e + 1; }
+      else if (stops.indexOf(c) !== -1) return i;
+    }
+    return t.length;
+  }
+  function blockEnd(t, i){
+    for (var depth = 1; ; ) { i = upTo(t, i + 1, '{}'); if (i >= t.length) return i; if (t[i] === '{') depth++; else if (!--depth) return i; }
+  }
+  function restyle(t, base){
+    var out = '', i = 0;
+    while (i < t.length) {
+      var j = upTo(t, i, '{;}'), pre = t.slice(i, j).replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      if (j >= t.length) break;
+      if (t[j] !== '{') { if (/^@layer\b/i.test(pre)) out += pre + ';\n'; i = j + 1; continue; }   /* @charset and the like */
+      var k = blockEnd(t, j), body = t.slice(j + 1, k), at = /^@([-\w]+)/.exec(pre), name = at ? at[1].toLowerCase() : '';
+      if (!at) out += scope(pre) + '{' + urls(body, base) + '}\n';
+      else if (name === 'font-face') fontFace('@font-face{' + urls(body, base) + '}');   /* @font-face counts only in the page itself */
+      else if (name === 'page') {}
+      else if (/^(media|supports|layer|container|document|-moz-document)$/.test(name)) out += pre + '{' + restyle(body, base) + '}\n';
+      else out += pre + '{' + body + '}\n';   /* @keyframes, as written */
+      i = k + 1;
+    }
+    return out;
+  }
+  /* the browser's copy, where the page's own words cannot be had */
+  function rulesOf(rules, base){
+    var s = '';
+    [].forEach.call(rules, function(r){
+      var t = r.type;
+      if (t === 1) s += scope(r.selectorText) + '{' + urls(r.style.cssText, base) + (r.cssRules && r.cssRules.length ? rulesOf(r.cssRules, base) : '') + '}\n';
+      else if (t === 3) { try { var m = r.media && r.media.mediaText, inner = rulesOf(r.styleSheet.cssRules, r.styleSheet.href || base); s += m && m !== 'all' ? '@media ' + m + '{' + inner + '}' : inner; } catch (e) {} }
+      else if (t === 5) fontFace(urls(r.cssText, base));
+      else if (t === 6 || t === 10) {}   /* @page, @namespace */
+      else if (t === 7) s += r.cssText + '\n';   /* @keyframes */
+      else if (r.cssRules) s += r.cssText.slice(0, r.cssText.indexOf('{')) + '{' + rulesOf(r.cssRules, base) + '}\n';   /* @media, @supports */
+      else s += urls(r.cssText, base) + '\n';
+    });
+    return s;
+  }
+  var WORDS = {};   /* a stylesheet file's words, read once for the whole handout (session.css is every session's) */
+  function words(href){
+    if (!(href in WORDS)) WORDS[href] = fetch(href).then(function(r){ return r.ok ? r.text() : null; }).catch(function(){ return null; });
+    return WORDS[href];
+  }
+  async function sheets(d){
+    var out = '', list = [].slice.call(d.styleSheets);
+    for (var i = 0; i < list.length; i++) {
+      var sh = list[i]; if (sh.disabled) continue;
+      var rules = null; try { rules = sh.cssRules; } catch (e) {}
+      if (!rules) { fontLink(sh.href); continue; }   /* another site's sheet: Google's fonts, linked here as well */
+      var node = sh.ownerNode, base = sh.href || d.baseURI;
+      var text = node && node.localName === 'style' ? node.textContent : sh.href ? await words(sh.href) : null;
+      var css = text != null && !/@import/i.test(text) ? restyle(text, base) : rulesOf(rules, base), m = sh.media && sh.media.mediaText;
+      out += (m && m !== 'all' ? '@media ' + m + '{' + css + '}' : css) + '\n';
+    }
+    return out;
+  }
+  /* The page as it stands, in this document: <html> and <body> become <hd-html> and <hd-body> with their classes; scripts,
+     frames and players go; what a script set (a typed answer, a tick) is carried over; links are made whole; a drawing
+     on a canvas becomes a picture of it. */
+  function tree(d){
+    var hh = document.createElement('hd-html'), hb = document.createElement('hd-body'), base = d.baseURI;
+    hh.setAttribute('data-hd-root', ''); hh.className = d.documentElement.className; if (d.documentElement.lang) hh.setAttribute('lang', d.documentElement.lang);
+    hb.className = d.body.className; hh.appendChild(hb);
+    [].forEach.call(d.body.childNodes, function(n){ hb.appendChild(document.importNode(n, true)); });
+    var A = d.body.querySelectorAll('*'), B = hb.querySelectorAll('*'), gone = [], swap = [];
+    for (var i = 0; i < A.length && i < B.length; i++) {
+      var a = A[i], b = B[i], tag = b.localName;
+      if (/^(script|noscript|template|iframe|object|embed|video|audio|style|link)$/.test(tag)) { gone.push(b); continue; }
+      [].slice.call(b.attributes).forEach(function(at){
+        var n = at.name.toLowerCase();
+        if (n.indexOf('on') === 0 || n === 'autofocus' || n === 'loading') b.removeAttribute(at.name);
+        else if (/^(src|href|xlink:href|poster|action|formaction)$/.test(n)) { var v = whole(at.value, base); if (v !== at.value) b.setAttributeNS(at.namespaceURI, at.name, v); }
+        else if (n === 'srcset') b.setAttribute('srcset', at.value.split(',').map(function(c){ var p = c.trim().split(/\s+/); p[0] = whole(p[0], base); return p.join(' '); }).join(', '));
+        else if (n === 'style' && /url\(/i.test(at.value)) b.setAttribute('style', urls(at.value, base));
+      });
+      if (tag === 'textarea') b.value = a.value;
+      else if (tag === 'input') { if (/^(checkbox|radio)$/i.test(a.type)) b.checked = a.checked; else if (!/^(file|password)$/i.test(a.type)) b.value = a.value; }
+      else if (tag === 'select') b.selectedIndex = a.selectedIndex;
+      else if (tag === 'canvas') swap.push([a, b]);
+    }
+    swap.forEach(function(p){
+      try {
+        var img = document.createElement('img'), r = p[0].getBoundingClientRect();
+        [].forEach.call(p[1].attributes, function(at){ if (at.name !== 'width' && at.name !== 'height') img.setAttribute(at.name, at.value); });
+        img.src = p[0].toDataURL('image/png'); img.alt = '';
+        if (r.width) { img.style.width = r.width + 'px'; img.style.maxWidth = '100%'; img.style.height = 'auto'; }
+        p[1].replaceWith(img);
+      } catch (e) {}
+    });
+    gone.forEach(function(x){ x.remove(); });
+    return hh;
+  }
+  /* before the print window: the pictures decoded and the fonts the handout needs loaded */
+  async function settled(b){
+    var imgs = [];
+    [].forEach.call(b.children, function(p){ var r = p.firstElementChild && p.firstElementChild.shadowRoot; if (r) imgs = imgs.concat([].slice.call(r.querySelectorAll('img'))); });
+    void b.offsetHeight;
+    await Promise.race([Promise.all(imgs.map(function(i){ return i.complete ? null : (i.decode ? i.decode() : new Promise(function(r){ i.onload = i.onerror = r; })).catch(function(){}); })), sleep(8000)]);
+    try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, sleep(6000)]); } catch (e) {}
+  }
+  /* The print window. On a laptop it holds the page until it closes, and then the shelf goes back to normal. A phone's print
+     sheet may still be reading the page after it says so, so there the handout stays until Done. If anything was left out,
+     the bar stays to say so. */
+  function printNow(){
+    var closed = false, on = function(){ closed = true; };
+    document.documentElement.classList.add('hub-handout-print');
+    window.addEventListener('afterprint', on);
+    try { window.print(); } catch (e) {}
+    window.removeEventListener('afterprint', on);
+    if (closed && !failed.length) finish();
+  }
+
+  paint();
 })();
 </script>
 
