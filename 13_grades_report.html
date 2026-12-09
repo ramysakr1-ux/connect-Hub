@@ -23,7 +23,7 @@
 <title>Connect Lite — Grades report</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612090651">
+<link rel="stylesheet" href="hub-tokens.css?v=202612090656">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand); padding:0 20px 90px;}
@@ -279,6 +279,11 @@
   .agreed{display:flex; justify-content:space-between; align-items:center; gap:16px 24px; flex-wrap:wrap; background:var(--paper); border:1px solid var(--sand-line); border-top:3px solid var(--teal); border-radius:10px; padding:18px 22px; margin:26px 0 22px;}
   .agreed h3{font-family:'Newsreader',Georgia,serif; font-weight:600; font-size:1.25rem; margin:2px 0 0;} .agreed .pk{margin:0;} .agreed .gmlist{margin:8px 0 0; padding-left:18px; font-size:.88rem;}
   @media print{ .agreed .btn{display:none !important;} }
+  /* File all reports (9 Dec 2026): the grading meeting's card, one step on. A working card, never printed. */
+  .filing .fline, .filing .fres{margin:8px 0 0; max-width:62ch; font-size:.9rem; line-height:1.5;}
+  .filing .fres{font-weight:600; color:var(--a-forest);} .filing .fres.bad{color:var(--brick);}
+  .filing .btn:disabled{opacity:.5; cursor:progress;}
+  @media print{ #filing{display:none !important;} }
   .agreed .btn.gmbtn, .gmrec .btn.gmbtn{background:var(--teal) !important; border:1px solid var(--teal) !important; color:var(--paper) !important; font-weight:700; border-radius:999px !important; padding:10px 18px !important; box-shadow:none !important;} .gmrec .btn.gmbtn:hover{filter:brightness(1.12);}
   .amends{margin:6px 24px 10px; padding:10px 12px; border-radius:var(--r-strip); background:var(--box);} .amends h4{margin:0 0 6px; font-size:0.82rem;}
   .amend{display:grid; gap:4px; margin:6px 0;} .amend span{font-size:0.82rem; color:var(--grey);} .amend p{margin:0; font-size:0.88rem;}
@@ -375,7 +380,7 @@
   }
   @media print{ #profbar, #course{display:none !important;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612090651">
+<link rel="stylesheet" href="hub-house.css?v=202612090656">
 </head>
 <body data-ink="doc">
 <div class="board">
@@ -420,6 +425,9 @@
   <div class="profbar" id="profbar" hidden><span class="pk">The profiles</span><span class="pacts"><button type="button" id="openAll">Open all</button><button type="button" id="closeAll">Close all</button></span></div>
   <div id="cands"></div>
   <div id="agreed"></div>
+  <!-- File all reports: every final report that is due, into each trainee's folder (Ramy, 9 Dec 2026). A tutor's link,
+       a course with a center folder, and a trainee with a final grade; drawn by paintFiling. -->
+  <div id="filing" hidden></div>
   <div class="course" id="course"></div>
 
   <!-- Every trainee, read-only, built only when Print is pressed. The screen
@@ -430,12 +438,13 @@
 
 </div>
 
-<script src="hub-tracker.js?v=202612090651"></script>
-<script src="hub-store.js?v=202612090651"></script>
-<script src="hub-say.js?v=202612090651"></script>
-<script src="hub-rotation.js?v=202612090651"></script>
-<script src="hub-shared.js?v=202612090651"></script>
-<script src="hub-sync.js?v=202612090651"></script>
+<script src="hub-tracker.js?v=202612090656"></script>
+<script src="hub-store.js?v=202612090656"></script>
+<script src="hub-say.js?v=202612090656"></script>
+<script src="hub-rotation.js?v=202612090656"></script>
+<script src="hub-shared.js?v=202612090656"></script>
+<script src="hub-final-report.js?v=202612090656"></script>
+<script src="hub-sync.js?v=202612090656"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. Only tutor
    screens link here, but a trainee's link opened it and read the course and
@@ -628,6 +637,116 @@ async function recordMeeting(){
   COURSE.meetings = (COURSE.meetings || []).concat([{ at: new Date().toISOString(), note: String(COURSE.meeting || '').split('\n')[0].slice(0, 120), grades }]);
   touch(); persist(); paintCourse();
 }
+/* FILE ALL REPORTS (Ramy, 9 Dec 2026: "There should be like a file all button or something"). On the final report a tutor
+   files one trainee's report at a time ("File it in <name>'s folder"). Here every report that is due goes in one go: each
+   trainee on the course whose final grade is a grade (not Withdrawn, Extension or Deferral) and whose report is not filed
+   yet. One question first, in the words of the single one. Then one trainee at a time: the store keeps its note of every
+   filing in one record, and two filings at once could lose one of the notes. Then one line that says how it went.
+   Each report is drawn by hub-final-report.js from the record in this browser: the same drawing, and the same plain
+   document, that the final report page files. The day it was filed is kept on the trainee's grades through this page's
+   own save (reportFiledAt), so the page's next save cannot take it away. The store's own note (fileDoc) counts as well,
+   for the course's closing and for the email that tells the trainee the report is there. */
+const FILING = { busy: false, line: '', bad: false, runs: 0 };
+function filingOn(){ return !RO && window.HubMode === 'tutor' && !!window.hubFileDoc && !!window.HubFinalReport && !!String(loadCourseSettings().exportFolder || '').trim(); }
+function filingCounts(){
+  const due = [], filed = [], waiting = [];
+  ORDER.forEach(p => {
+    const d = DATA[p.id] || {}, g = d.final || '';
+    if (p.withdrawn || (p.tr && (p.tr.template || p.tr.sample)) || OUTCOMES.includes(g)) return;
+    if (!g) waiting.push(p); else if (d.reportFiledAt) filed.push(p); else due.push(p);
+  });
+  return { due, filed, waiting };
+}
+const nOf = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+/* Shown once a trainee has a final grade, on a tutor's link, on a course with a center folder. The button only while a
+   report is due; the count line says where things stand. */
+function paintFiling(){
+  const box = document.getElementById('filing'); if (!box) return;
+  const c = filingOn() ? filingCounts() : null;
+  box.hidden = !(c && (c.due.length || c.filed.length || FILING.busy || FILING.line));
+  if (box.hidden) return;
+  box.dataset.due = c.due.length; box.dataset.filed = c.filed.length; box.dataset.runs = FILING.runs;   /* read by Help */
+  if (!box.firstChild) box.innerHTML = '<div class="agreed filing"><div><p class="pk">Once the grades are confirmed</p><h3>The final reports</h3>'
+    + '<p class="fline" id="fileCount"></p><p class="fres" id="fileRes" role="status" aria-live="polite" hidden></p></div>'
+    + '<button type="button" class="btn" id="fileAll">File all reports</button></div>';
+  const words = [];
+  if (c.due.length) words.push(nOf(c.due.length, 'report is', 'reports are') + ' ready to file.');
+  if (c.filed.length) words.push(c.due.length ? nOf(c.filed.length, 'is', 'are') + ' already filed.' : nOf(c.filed.length, 'report is', 'reports are') + ' filed.');
+  if (c.waiting.length) words.push(nOf(c.waiting.length, 'trainee has', 'trainees have') + ' no final grade yet.');
+  document.getElementById('fileCount').textContent = words.join(' ');
+  const res = document.getElementById('fileRes');
+  res.hidden = !FILING.line; res.textContent = FILING.line; res.classList.toggle('bad', FILING.bad);
+  const btn = document.getElementById('fileAll');
+  btn.hidden = !c.due.length && !FILING.busy; btn.disabled = FILING.busy;
+}
+/* THE NEWEST COPY FIRST. Before anything is filed, a record this page has not changed is read again from this browser's
+   copy of the course: another tab, or the other tutor, may have written it since this page opened (a report filed on the
+   final report page, a comment changed), and filing writes the record back. A record changed here is this page's. */
+function takeNewer(){
+  const r = loadRoster().trainees || {}; let took = false;
+  ORDER.forEach(p => {
+    const tr = Object.values(r).find(t => t && (t.id || t.name) === p.id);
+    const saved = tr && tr.tracker && tr.tracker.grades;
+    if (!saved || typeof saved !== 'object' || JSON.stringify(recOf(p.id)) !== WROTE[p.id]) return;
+    const rec = foldEvidence({ ...blankRecord(p.name), ...saved, name: p.name }), x = Object.assign({}, rec); delete x.name;
+    const j = JSON.stringify(x);
+    if (j === WROTE[p.id]) return;
+    DATA[p.id] = rec; WROTE[p.id] = j; p.withdrawn = !!tr.tracker.withdrawn; took = true;
+  });
+  return took;
+}
+/* One trainee's report, drawn and handed over as the final report page does it: the course settings and the roster read
+   the same way, the trainee found the same way, the same two sheets, the same plain document. */
+async function fileOneReport(p){
+  try {
+    let cs = {}; try { cs = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}; } catch (e) {}
+    let roster = { trainees: {} }; try { roster = JSON.parse(localStorage.getItem('connect_roster_v1')) || roster; } catch (e) {}
+    const who = Object.values(roster.trainees || {}).find(t => t && (t.id === p.id || t.name === p.id));
+    if (!who || !who.id) return { filed: false };
+    const sheets = document.createElement('div');
+    sheets.innerHTML = HubFinalReport.sheets(who, cs, false);
+    return await hubFileDoc({ token: who.id, name: 'Final report', html: HubFinalReport.plain(sheets) });
+  } catch (e) { return { filed: false }; }
+}
+async function fileAllReports(){
+  if (FILING.busy || !filingOn()) return;
+  persist(true);                                   /* what was typed a moment ago is saved first: the report is drawn from it */
+  if (takeNewer()) paint(); else paintFiling();
+  const due = filingCounts().due; if (!due.length) return;
+  const n = due.length, one = n === 1, first = String(due[0].name || '').trim().split(/\s+/)[0];
+  const names = due.map(p => p.name), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  /* the warning, in the words of the final report's own button (Ramy, 9 Dec 2026): where the report goes, who can read
+     it, and the email, named only where the course sends it (portfolioMail) */
+  const mail = loadCourseSettings().portfolioMail === true;
+  const ask = one
+    ? 'This puts the final report in ' + first + '’s portfolio, where they can read it and their grade.' + (mail ? ' ' + first + ' will get an email saying it is there.' : '')
+      + ' File it only once the grade is confirmed. File ' + names[0] + '’s final report now?'
+    : 'This puts the final report in the portfolios of these ' + n + ' trainees: ' + list + '. They can read it and their grade there.' + (mail ? ' Each of them will get an email saying it is there.' : '')
+      + ' File them only once the grades are confirmed. File ' + n + ' reports now?';
+  if (!(window.confirmModal ? await confirmModal(ask, one ? 'File it' : 'File all ' + n) : window.confirm(ask))) return;
+  FILING.busy = true; FILING.bad = false; FILING.runs++; window.HUB_HOLD = true;   /* no refresh of this page while it files */
+  let filed = 0, stop = ''; const missed = [];
+  try {
+    for (let i = 0; i < n; i++) {
+      const p = due[i];
+      FILING.line = 'Filing ' + (i + 1) + ' of ' + n + ': ' + p.name + '…'; paintFiling();
+      const r = await fileOneReport(p);
+      if (r && r.filed) { DATA[p.id].reportFiledAt = new Date().toISOString(); persist(true); filed++; continue; }
+      /* the course's own answer is the same for every trainee: stop there */
+      const why = r && (r.why || (r.demo ? 'demo' : ''));
+      if (why === 'nofolder' || why === 'folder' || why === 'demo') { stop = why; missed.push(...due.slice(i)); break; }
+      missed.push(p);
+    }
+  } finally { FILING.busy = false; window.HUB_HOLD = false; }
+  const STOP = { nofolder: 'this course has no center folder yet. Add it in Course admin.', folder: 'the center folder could not be opened.', demo: 'a demo course files nothing.' };
+  FILING.bad = !!missed.length;
+  FILING.line = stop ? (filed ? 'Filed ' + filed + ' of ' + n + '. The rest were not filed: ' : 'Not filed: ') + STOP[stop]
+    : !missed.length ? (one ? 'Filed in ' + first + '’s folder, as “Final report.pdf”.' : 'Filed ' + filed + ' of ' + n + ', each in the trainee’s folder as “Final report.pdf”.')
+    : 'Filed ' + filed + ' of ' + n + '. ' + missed.length + ' did not file (' + missed.map(p => p.name).join(', ') + '): try again.';
+  paintFiling();
+}
+document.addEventListener('click', e => { if (e.target.closest('#fileAll')) fileAllReports(); });
+window.addEventListener('beforeunload', e => { if (FILING.busy) { e.preventDefault(); e.returnValue = ''; return ''; } });
 /* The door to the final course report. There is no report to write on a
    course that ended in an outcome rather than a grade -- the document
    confirms attendance and states a grade, and neither sentence would hold. */
@@ -672,8 +791,11 @@ function persist(auto){
   const roster = loadRoster(); let wrote = false;
   ORDER.forEach(p=>{
     const tr = roster.trainees[p.id]; if (!tr) return;
-    const rec = recOf(p.id), j = JSON.stringify(rec);
+    let rec = recOf(p.id), j = JSON.stringify(rec);
     if (j === WROTE[p.id]) return;
+    /* a report filed since this page read the record (on the final report page, say) stays filed when the record is written */
+    const filedAt = ((tr.tracker || {}).grades || {}).reportFiledAt;
+    if (filedAt && !rec.reportFiledAt) { DATA[p.id].reportFiledAt = filedAt; rec = recOf(p.id); j = JSON.stringify(rec); }
     tr.tracker = tr.tracker || {};
     tr.tracker.grades = rec; WROTE[p.id] = j; wrote = true;
   });
@@ -871,7 +993,7 @@ function paintCands(){
   document.querySelectorAll('.cand.open .pt textarea').forEach(fit);
 }
 
-function paint(){ paintJump(); paintCourse(); paintCohort(); paintCands(); }
+function paint(){ paintJump(); paintCourse(); paintCohort(); paintCands(); paintFiling(); }
 
 /* THE PROFILES FOLD, EACH ON ITS OWN (Ramy, 22 Nov 2026: "Independent with Open all is the best option"). Every profile
    open at once made the page eleven thousand pixels long for six trainees. Each starts closed, one line: the name, the
@@ -1124,7 +1246,7 @@ function onGrade(e){
     const D = DATA[e.target.dataset.id];
     D.amendments = (D.amendments || []).concat([{ at: new Date().toISOString(), kind: e.target.dataset.grade, from: was, to: e.target.value, reason: '' }]);
   }
-  DATA[e.target.dataset.id][e.target.dataset.grade] = e.target.value; touch();
+  DATA[e.target.dataset.id][e.target.dataset.grade] = e.target.value; touch(); paintFiling();
   if ((COURSE.meetings || []).length && was !== e.target.value) { paintCands(); return; }
   if (e.target.dataset.grade === 'provisional') {
     const box = document.querySelector(`.evwrap[data-ev="${CSS.escape(e.target.dataset.id)}"]`);

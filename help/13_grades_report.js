@@ -37,6 +37,13 @@ HubHelpGuides.add('13_grades_report', function(h){
   };
   var drawerEnd = function(){ return h.firstSeen(OPEN + ' details.reuse[open] .lines p.none') ? 'There is nothing to add from there yet. The line in the drawer says why.' : 'The point is in the box. Its criterion came with it.'; };
   var meetings = function(){ return qa('#agreed .gmlist li').length; }, keptBefore = 0;
+  /* File all reports (9 Dec 2026): the card under the grading meeting's. The page marks the card with how many are due
+     and filed, and counts the times the box was answered File, so Help can tell a filing from a Cancel. */
+  var filingCard = function(){ var b = q('#filing'); return b && !b.hidden ? b : null; };
+  var filingNum = function(k){ var b = filingCard(); return b ? (+b.dataset[k] || 0) : 0; };
+  var fileRes = function(){ var r = q('#fileRes'); return r && !r.hidden ? (r.textContent || '').trim() : ''; };
+  var filingDone = function(){ var b = q('#fileAll'); return !b || !b.disabled; }, runsBefore = 0;
+  var hasFolder = function(){ try { return !!String((JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}).exportFolder || '').trim(); } catch (e) { return false; } };
   var formOpen = function(){ var d = q('#course details.cfold'); return !!(d && d.open); };
   var gradeNow = function(kind){ var s = inOpen('select.grade[data-grade="' + kind + '"]'); return s ? s.value : ''; };
   /* A grade changed after the grading meeting repaints the profiles, so the select chosen is not the one on screen after:
@@ -157,6 +164,15 @@ HubHelpGuides.add('13_grades_report', function(h){
           snap: function(){ keptBefore = meetings(); return 0; }, ok: function(){ return !!dialog(); } },
         { text: 'To keep it, press Keep the copy. Cancel keeps nothing.', aim: '.confirm-overlay .confirm-action', ok: function(){ return !dialog(); }, skip: function(){ return !dialog(); } }
       ], end: function(){ return meetings() > keptBefore ? 'The copy is kept with today\'s date. A grade changed from now on asks for a reason.' : 'Nothing new was kept.'; } },
+      file_all: { for: 'File every final report that is ready, each in its trainee\'s folder, in one go, once the grades are confirmed (file all the reports, put the final reports in the portfolios, give the trainees their reports).', avail: { shown: '#fileAll' },
+        why_not: function(){ return !hasFolder() ? 'File all reports shows only when the course has a center folder. The center folder is added on Course admin.'
+          : !filingCard() ? 'File all reports shows once a trainee has a final grade. The final grade is chosen in each trainee\'s profile.'
+          : 'There is no report left to file: every trainee with a final grade has theirs in their folder. The line under The final reports counts them.'; }, steps: [
+        { text: 'Press File all reports, near the foot of the page, under The final reports. A box asks first, and names everyone it will file.', aim: '#fileAll',
+          snap: function(){ runsBefore = filingNum('runs'); return 0; }, ok: function(){ return !!dialog(); } },
+        { text: function(){ return 'To file them, press ' + (((q('.confirm-overlay .confirm-action') || {}).textContent || '').trim() || 'File all') + '. Cancel files nothing.'; }, aim: '.confirm-overlay .confirm-action', ok: function(){ return !dialog(); }, skip: function(){ return !dialog(); } },
+        { text: 'They are filed one at a time. Keep the page open until the line under the count says how it went.', aim: '#fileRes', ok: filingDone, skip: filingDone }
+      ], end: function(){ return filingNum('runs') > runsBefore ? (fileRes() || 'It is done.') : 'Nothing was filed.'; } },
       open_all: { for: 'Open every trainee\'s profile at once (or close them all).', steps: [
         { text: 'Press Open all, above the profiles, at the right. Close all, beside it, closes them.', aim: '#openAll', done: { click: '#openAll' } }
       ], end: 'Every profile is open.' },
@@ -178,6 +194,11 @@ HubHelpGuides.add('13_grades_report', function(h){
       'In an empty profile, the points come in already from the last three returned TPs, each with its criterion. They join the record when one is changed or Save is pressed.',
       'From the TP records adds a point this trainee was given in their TP feedback. From another trainee reuses a point already written for someone else on this course.',
       'Keep a copy of the agreed grades is pressed once, after the grading meeting with the assessor. It asks first, then keeps every trainee\'s grades with the date.',
+      'File all reports, under The final reports near the foot of the page, files every final report that is ready, each as a PDF called Final report in its trainee\'s folder in the center\'s Drive. It shows on a tutor\'s link when the course has a center folder.',
+      'A report is ready to file when the trainee has a final grade and their report is not filed yet. A trainee who withdrew, or whose final grade is Withdrawn, Extension or Deferral, has no report to file.',
+      'Filing puts each report in the trainee\'s portfolio, where they can read it and their grade, so the reports are filed only once the grades are confirmed. Where the course sends its end-of-course emails, each trainee then gets an email saying their report is there. The box that asks first says both.',
+      'The reports are filed one at a time. A report that did not file is named in the line under the count: press File all reports again to file it. A report already filed is not filed again. One trainee\'s report can also be filed from their final report page.',
+      function(){ var r = fileRes(); return r ? 'The line under The final reports says: ' + r : ''; },
       'The assessor can open this page from the assessor pack, read only, and copy every box.',
       function(){ var n = qa('#cands section.cand').length, o = qa(OPEN).length; return n ? o + ' of ' + n + ' profiles are open now.' : 'There are no trainees on the course yet. They are added on Course admin.'; }
     ]),
@@ -195,6 +216,9 @@ HubHelpGuides.add('13_grades_report', function(h){
       final_grades_set: function(){ return qa('#cohort tbody tr[data-open]').filter(function(r){ var c = r.children[3]; return c && !c.classList.contains('d'); }).length; },
       saving_state: function(){ return ((q('#saveState') || {}).textContent || '').trim(); },
       grade_meeting_copies_kept: meetings,
+      final_reports_ready_to_file: function(){ return filingNum('due'); },
+      final_reports_filed: function(){ return filingNum('filed'); },
+      filing_now: function(){ return !filingDone(); },
       centre_grade_form_open: formOpen,
       boxes_copied: copied
     },

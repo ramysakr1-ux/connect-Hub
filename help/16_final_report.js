@@ -34,6 +34,7 @@ HubHelpGuides.add('16_final_report', function(h){
     'The performance descriptors are Cambridge\'s own words, from Appendix 2 of the CELTA 5.',
     'Trainees cannot open this page. The center gives a trainee their report after the course, once the grade is confirmed.',
     'File it in the trainee\'s folder, at the top of the page, puts the report as a PDF in that trainee\'s portfolio folder in the center\'s Drive. The trainee can open that folder, so file it only once the grade is confirmed. The button shows on a tutor\'s link, when the course has a center folder.',
+    'Where the course sends its end-of-course emails, the trainee then gets an email saying their report is in their portfolio. File it again replaces the report there and sends no second email. The box that asks first says so.',
     'Print / Save as PDF, at the top of the page, prints the cover and the report on two A4 pages.',
     function(){ return 'Right now the page shows ' + noun() + '.'; }
   ];
@@ -63,6 +64,7 @@ HubHelpGuides.add('16_final_report', function(h){
       'Email it to the trainee shows only when the roster has the trainee\'s email address. It opens your own mail app with the address and the subject; Lite sends nothing.',
       'Save the report as a PDF before pressing Email it to the trainee, then attach the file to the message.',
       'The assessor can read and print this report from the assessor pack. They cannot change it.',
+      'To file every trainee\'s report at once, press File all reports on the grades report, under The final reports near the foot of the page. It files the same report this page files.',
       'This page is one trainee\'s final course report. The order of the work: on the grades report, choose the final grade and write the hours attended and the overall comment. Then here, press Print / Save as PDF, and send the file to the trainee.',
       function(){ return noGrade() ? 'What is next here: this trainee has no final grade yet, so there is no report to print or send. Choose the final grade on the grades report; the report then fills itself in.'
         : report() ? 'What is next here: the report is ready. Press Print / Save as PDF, at the top, to keep it as a file' + (h.firstSeen('#mailReport') ? ', then Email it to the trainee.' : '. There is no Email button because the roster has no email address for this trainee.')
