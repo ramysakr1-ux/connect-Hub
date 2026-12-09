@@ -1448,7 +1448,7 @@ function timelineHTML(tr){
       add(x.withdrawnAt, name + ', version ' + (x.v || 1) + ', withdrawn: ' + (x.withdrawnReason || 'no reason given'), page + '?trainee=' + id); }));
   let gf = {}; try { gf = (JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}).gradeForm || {}; } catch (e) {}
   (gf.meetings || []).forEach(m => { const g = (m.grades || {})[tr.id]; add(m.at, 'Grade meeting recorded' + (g && (g.final || g.provisional) ? ': ' + (g.final ? 'final ' + g.final : 'provisional ' + g.provisional) : ''), '13_grades_report.html'); });
-  (((man.grades || {}).amendments) || []).forEach(a => add(a.at, (a.kind === 'final' ? 'Final' : 'Provisional') + ' grade changed from ' + (a.from || 'not set') + ' to ' + (a.to || 'not set') + (a.reason ? ': ' + a.reason : ''), '13_grades_report.html'));
+  (((man.grades || {}).amendments) || []).filter(a => a && (String(a.reason || '').trim() || (a.kind === 'provisional' && a.from))).forEach(a => add(a.at, (a.kind === 'final' ? 'Final' : 'Provisional') + ' grade changed from ' + (a.from || 'not set') + ' to ' + (a.to || 'not set') + (a.reason ? ': ' + a.reason : ''), '13_grades_report.html'));
   const ho = ((tr.staffLinks || []).find(x => x && x.handover) || {}).handed;
   if (ho) add(ho.at, 'Handed over' + (ho.to ? ' to ' + ho.to : '') + (ho.by ? ' by ' + ho.by : ''), '34_handover.html');
   if (!ev.length) return pfRow('Nothing formal yet', 'The CELTA 5 stages, any letter, the grade meeting and a handover appear here, dated, as they happen.', '', '');

@@ -116,7 +116,7 @@ HubHelpGuides.add('13_grades_report', function(h){
     'Open Appian opens Cambridge\'s Appian in a new tab, so this page stays open behind it. A course can set its own address on Course admin.',
     'The Centre Grade Form, at the foot of the page, has the four boxes about the whole course that Cambridge asks for: Teaching Practice, Teaching Practice Supervision and Feedback, Tutorials, and Additional Comments.',
     'Hours attended and the overall comment, under Final course report, go on the trainee\'s final report. The overall comment comes with the final grade, and so does the final report: until then there is no comment box, and the report\'s button says it needs a final grade.',
-    'After the grading meeting, a copy of the agreed grades is kept with its date. A grade changed after that shows under Changed since the grade meeting, with the reason.',
+    'After the grading meeting, a copy of the agreed provisional grades is kept with its date. A provisional grade changed after that shows under Changed since the grade meeting, with the reason. Giving or changing a final grade asks nothing.',
     'Trainees cannot open this page.'
   ];
   var tutor = {
@@ -156,7 +156,7 @@ HubHelpGuides.add('13_grades_report', function(h){
         { text: 'Press an underlined word in the draft, under Hours attended.', aim: OPEN + ' .ocw', ok: function(){ return !!inOpen('.ocpick'); } },
         { text: 'Press the one you want instead, in the list under it.', aim: function(){ var c = opened(); return c ? (q('.ocpick [aria-pressed="false"]', c) || q('.ocpick button', c)) : null; }, snap: ocNow, ok: function(s){ return ocNow() !== s; } }
       ], end: 'It is changed, and the comment is on the report. Pronouns, above the draft, change her, his or their all through it.' },
-      amend_reason: { for: 'Give the reason a grade changed after the grading meeting.', avail: { exists: '#cands .amends input' }, steps: [openStep('.amends input'),
+      amend_reason: { for: 'Give the reason a provisional grade changed after the grading meeting.', avail: { exists: '#cands .amends input' }, steps: [openStep('.amends input'),
         { text: 'Write why it changed, in the box under Changed since the grade meeting.', aim: function(){ return inOpen('.amends input.need') || inOpen('.amends input'); }, done: { typed: OPEN + ' .amends input', min: 6 }, settle: true }
       ], end: 'The reason is kept beside the change.' },
       final_report: finalReport,
@@ -174,7 +174,7 @@ HubHelpGuides.add('13_grades_report', function(h){
         { text: function(){ return 'Press ' + (((q('#recordMeeting') || {}).textContent || '').trim() || 'Keep a copy of the agreed grades') + ', near the foot of the page, under the profiles. A box asks first.'; }, aim: '#recordMeeting',
           snap: function(){ keptBefore = meetings(); return 0; }, ok: function(){ return !!dialog(); } },
         { text: 'To keep it, press Keep the copy. Cancel keeps nothing.', aim: '.confirm-overlay .confirm-action', ok: function(){ return !dialog(); }, skip: function(){ return !dialog(); } }
-      ], end: function(){ return meetings() > keptBefore ? 'The copy is kept with today\'s date. A grade changed from now on asks for a reason.' : 'Nothing new was kept.'; } },
+      ], end: function(){ return meetings() > keptBefore ? 'The copy is kept with today\'s date. A provisional grade changed from now on asks for a reason.' : 'Nothing new was kept.'; } },
       file_all: { for: 'File every final report that is ready, each in its trainee\'s folder, in one go, once the grades are confirmed (file all the reports, put the final reports in the portfolios, give the trainees their reports).', avail: { shown: '#fileAll' },
         why_not: function(){ return !hasFolder() ? 'File all reports shows only when the course has a center folder. The center folder is added on Course admin.'
           : !filingCard() ? 'File all reports shows once a trainee has a final grade. The final grade is chosen in each trainee\'s profile.'

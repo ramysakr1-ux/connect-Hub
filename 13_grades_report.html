@@ -641,7 +641,8 @@ function paintCourse(){
 }
 /* THE GRADE MEETING, RECORDED (30 Oct 2026, the Connect Lite specification's R31: "capture grade meeting snapshot and
    append amendments with reasons"). Recording takes a dated copy of every trainee's provisional and final grade. After
-   that a grade can still be changed, but the change is kept beside it, from and to, with the day and a reason, and the
+   that a provisional grade can still be changed (9 Dec 2026: only the provisional, see ONLY THE PROVISIONAL GRADE ASKS
+   WHY), but the change is kept beside it, from and to, with the day and a reason, and the
    meeting's copy is never overwritten. */
 const fmtDay = iso => { try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; } };
 /* SAID PLAINLY (Ramy, 22 Nov 2026: "record the grade meeting isn't something that we're used to ... give it a bit more
@@ -657,7 +658,7 @@ function meetingHTML(){
 /* asks first (22 Nov 2026: Ramy pressed it by accident on a live course) */
 async function recordMeeting(){
   if (RO) return;
-  if (window.confirmModal && !(await confirmModal('Keep a copy of the grades as they are now? Do this once, after the grading meeting with the assessor. It keeps every trainee\u2019s provisional and final grade with today\u2019s date. A grade changed after that asks for a reason.', 'Keep the copy'))) return;
+  if (window.confirmModal && !(await confirmModal('Keep a copy of the grades as they are now? Do this once, after the grading meeting with the assessor. It keeps every trainee\u2019s provisional grade with today\u2019s date. A provisional grade changed after that asks for a reason. Final grades are given later and ask nothing.', 'Keep the copy'))) return;
   const grades = {};
   ORDER.forEach(p => { const d = DATA[p.id] || {}; grades[p.id] = { name: d.name || '', provisional: d.provisional || '', final: d.final || '' }; });
   COURSE.meetings = (COURSE.meetings || []).concat([{ at: new Date().toISOString(), note: String(COURSE.meeting || '').split('\n')[0].slice(0, 120), grades }]);
@@ -1290,15 +1291,32 @@ cands.addEventListener('input', e => {
 
 /* A grade changed anywhere -- the cohort table or the trainee's own row --
    lands in the same record, and both views repaint from it. */
+/* ONLY THE PROVISIONAL GRADE ASKS WHY (Ramy, 9 Dec 2026, of Iram's final Pass asking "Why it changed": "do you understand
+   the difference between provisional and final grade?"; "there is no meeting for the final grade, only provisionals").
+   The grading meeting agrees the provisional grades, and its copy is of those. A provisional grade the copy holds,
+   changed afterwards, asks for a reason; one given where the copy had none does not. The final grade is never in the
+   meeting, so giving or changing it asks nothing. */
+function meetingHad(id, kind){
+  const ms = COURSE.meetings || []; if (!ms.length) return false;
+  return !!String(((ms[ms.length - 1].grades || {})[id] || {})[kind] || '').trim();
+}
+const isChange = (id, kind, was, now) => kind === 'provisional' && (COURSE.meetings || []).length && was !== now && !(!was && !meetingHad(id, kind));
+/* what was logged before this rule, with no reason written: any final grade, and a provisional entered where the copy was blank */
+function dropGiven(p){
+  const d = DATA[p.id]; if (!d || !Array.isArray(d.amendments)) return;
+  d.amendments = d.amendments.filter(a => a && (String(a.reason || '').trim() || (a.kind === 'provisional' && (a.from || meetingHad(p.id, a.kind)))));
+  if (!d.amendments.length) delete d.amendments;
+}
 function onGrade(e){
   if (RO || !e.target.matches('select.grade')) return;
   const was = DATA[e.target.dataset.id][e.target.dataset.grade] || '';
-  if ((COURSE.meetings || []).length && was !== e.target.value) {
+  const changed = isChange(e.target.dataset.id, e.target.dataset.grade, was, e.target.value);
+  if (changed) {
     const D = DATA[e.target.dataset.id];
     D.amendments = (D.amendments || []).concat([{ at: new Date().toISOString(), kind: e.target.dataset.grade, from: was, to: e.target.value, reason: '' }]);
   }
   DATA[e.target.dataset.id][e.target.dataset.grade] = e.target.value; touch(); paintFiling();
-  if ((COURSE.meetings || []).length && was !== e.target.value) { paintCands(); return; }
+  if (changed) { paintCands(); return; }
   if (e.target.dataset.grade === 'provisional') {
     const box = document.querySelector(`.evwrap[data-ev="${CSS.escape(e.target.dataset.id)}"]`);
     if (box) box.hidden = !wantsEvidence(byId(e.target.dataset.id), e.target.value);
@@ -1541,7 +1559,7 @@ window.addEventListener('beforeprint', buildPrintable);
   ORDER=people;
   if (RO) people.forEach(p => OPEN.add(p.id));   /* the assessor reads the whole report; a tutor opens the one they are writing */
   DATA={};
-  people.forEach(p=>{ DATA[p.id] = foldEvidence(p.saved ? {...blankRecord(p.name), ...p.saved, name:p.name} : blankRecord(p.name)); fillHours(p); });
+  people.forEach(p=>{ DATA[p.id] = foldEvidence(p.saved ? {...blankRecord(p.name), ...p.saved, name:p.name} : blankRecord(p.name)); fillHours(p); dropGiven(p); });
   people.forEach(p=>{ WROTE[p.id] = JSON.stringify(recOf(p.id)); }); WROTE_COURSE = JSON.stringify(COURSE);
 
   let cs=null; try{ cs=JSON.parse(localStorage.getItem('connect_course_settings')); }catch(e){}
