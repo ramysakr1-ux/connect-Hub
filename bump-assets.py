@@ -29,6 +29,8 @@ assets = ["hub-shared.js", "hub-store.js", "hub-sync.js", "hub-tracker.js", "hub
           "hub-help.js",
           # added 9 Dec 2026: the final report, drawn once for the final report page and for File all reports
           "hub-final-report.js",
+          # added 9 Dec 2026: the overall comment Lite drafts on the grades report
+          "hub-overall.js",
           "hub-tokens.css", "hub-house.css", "hub-record.css"]
 for f in glob.glob("*.html"):
     p = pathlib.Path(f); s = p.read_text(); orig = s

@@ -20,7 +20,7 @@
  * VERSION is stamped by bump-assets.py with the same stamp as the ?v= links,
  * so each push retires the previous cache on activate.
  */
-const VERSION = 'lite-202612090656';
+const VERSION = 'lite-202612090725';
 const SHELL = [
   './', 'index.html', 'invite.html', 'hub-qr.js', 'vendor/qrcode.js', 'hub-pin.js',
   '1_trainee_plan_and_analysis.html', '2_trainee_self_evaluation.html', '3_tutor_feedback.html',
@@ -43,6 +43,8 @@ const SHELL = [
   'hub-help.js',
   /* 9 Dec 2026: the final report, drawn once for the final report page and for the grades report's File all reports. */
   'hub-final-report.js',
+  /* 9 Dec 2026: the overall comment Lite drafts on the grades report. */
+  'hub-overall.js',
   '23_timetable.html', '24_tp_points.html', '28_tp_point_sets.html', '25_volunteer_register.html', '26_volunteer.html', '27_volunteer_certificate.html', 'manifest-volunteer.webmanifest', 'manifest-console.webmanifest',
   /* 5 Oct 2026: the candidate agreement, read and signed once at the start. */
   '29_candidate_agreement.html',

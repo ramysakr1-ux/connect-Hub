@@ -23,7 +23,7 @@
 <title>Connect Lite — Grades report</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612090656">
+<link rel="stylesheet" href="hub-tokens.css?v=202612090725">
 <style>
   *{box-sizing:border-box;}
   body{margin:0; font-family:'Karla',sans-serif; color:var(--ink); background:var(--sand); padding:0 20px 90px;}
@@ -379,8 +379,33 @@
     .who .wname{font-size:1.4rem;}
   }
   @media print{ #profbar, #course{display:none !important;} }
+  /* the overall comment, drafted by Lite (9 Dec 2026): the draft's words in place of the empty box, each underlined word a choice */
+  .ococ > .ocsay{margin:0; padding:10px 14px 0; font-size:.84rem; line-height:1.5; color:var(--grey);}
+  .ocd{padding:12px 14px;}
+  .ocbar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:10px;}
+  .ocbar .ocsay{flex:1 1 260px; margin:0; font-size:.84rem; line-height:1.5; color:var(--grey);}
+  .ocpro{display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px 8px; font-size:.84rem; font-weight:600;}
+  .ocpro select{font:inherit; font-weight:700; padding:5px 8px; border:1.5px solid var(--sand-line); border-radius:6px; background:var(--box); color:var(--ink); cursor:pointer;}
+  .ocpro small{font-weight:500; font-size:.78rem; color:var(--grey);}
+  .octext p{margin:0 0 10px; font-size:.95rem; line-height:1.7;}
+  .ocw{text-decoration:underline; text-decoration-color:var(--teal); text-decoration-thickness:2px; text-underline-offset:4px; cursor:pointer; border-radius:3px;}
+  .ocw:hover, .ocw[aria-expanded="true"]{background:color-mix(in oklab, var(--teal) 12%, transparent);}
+  .ocw:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+  .ocpick{margin:-2px 0 12px; padding:10px 12px; border:1px solid var(--sand-line); border-left:3px solid var(--teal); border-radius:8px; background:var(--sand);}
+  .ocpick p{margin:0 0 8px; font-size:.8rem; font-weight:700; color:var(--grey);}
+  .ocopts{display:flex; flex-wrap:wrap; gap:6px;}
+  .ocopts button{font:inherit; font-size:.88rem; line-height:1.4; text-align:left; padding:6px 10px; border:1px solid var(--sand-line); border-radius:6px; background:var(--paper); color:var(--ink); cursor:pointer; max-width:100%;}
+  .ocopts button:hover{border-color:var(--grey);}
+  .ocopts button[aria-pressed="true"]{border-color:var(--teal); color:var(--teal); font-weight:700;}
+  .ocopts button b{font-family:'Instrument Sans','Karla',sans-serif; font-size:.72rem; font-weight:700; color:var(--grey); margin-right:2px;}
+  .ocacts{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:2px;}
+  .ocedit{font:inherit; font-size:.84rem; font-weight:700; color:var(--teal); background:none; border:0; padding:6px 0; cursor:pointer;}
+  .ocedit:hover{color:var(--ink-warm);}
+  .ocnote{font-size:.8rem; color:var(--grey);}
+  .ococ .ocsay.ocover{margin:-2px 0 10px; font-size:.84rem; line-height:1.5; color:var(--brick); font-weight:700;}
+  @media(max-width:560px){ .ocacts .btn, .ocacts .ocedit{min-height:44px;} .ocopts button{min-height:44px; width:100%;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612090656">
+<link rel="stylesheet" href="hub-house.css?v=202612090725">
 </head>
 <body data-ink="doc">
 <div class="board">
@@ -438,13 +463,14 @@
 
 </div>
 
-<script src="hub-tracker.js?v=202612090656"></script>
-<script src="hub-store.js?v=202612090656"></script>
-<script src="hub-say.js?v=202612090656"></script>
-<script src="hub-rotation.js?v=202612090656"></script>
-<script src="hub-shared.js?v=202612090656"></script>
-<script src="hub-final-report.js?v=202612090656"></script>
-<script src="hub-sync.js?v=202612090656"></script>
+<script src="hub-tracker.js?v=202612090725"></script>
+<script src="hub-overall.js?v=202612090725"></script>
+<script src="hub-store.js?v=202612090725"></script>
+<script src="hub-say.js?v=202612090725"></script>
+<script src="hub-rotation.js?v=202612090725"></script>
+<script src="hub-shared.js?v=202612090725"></script>
+<script src="hub-final-report.js?v=202612090725"></script>
+<script src="hub-sync.js?v=202612090725"></script>
 <script type="text/x-hub-app">
 /* Whose room this is -- see hubTutorRoomOnly in hub-shared.js. Only tutor
    screens link here, but a trainee's link opened it and read the course and
@@ -671,6 +697,9 @@ function paintFiling(){
     + '<button type="button" class="btn" id="fileAll">File all reports</button></div>';
   const words = [];
   if (c.due.length) words.push(nOf(c.due.length, 'report is', 'reports are') + ' ready to file.');
+  /* a report whose overall comment is still Lite's draft, not used yet, would go without one (9 Dec 2026) */
+  const drafts = c.due.filter(p => { const st = ocState(p); return st && !st.kept; }).length;
+  if (drafts) words.push(nOf(drafts, 'of them has', 'of them have') + ' no overall comment yet: Lite’s draft is there to use.');
   if (c.filed.length) words.push(c.due.length ? nOf(c.filed.length, 'is', 'are') + ' already filed.' : nOf(c.filed.length, 'report is', 'reports are') + ' filed.');
   if (c.waiting.length) words.push(nOf(c.waiting.length, 'trainee has', 'trainees have') + ' no final grade yet.');
   document.getElementById('fileCount').textContent = words.join(' ');
@@ -984,7 +1013,7 @@ function paintCands(){
             <label>Hours attended <input type="number" min="0" max="999" step="0.5"${ro()} data-field="hoursAttended" value="${esc(d.hoursAttended)}" placeholder="e.g. 118"></label>
             <a class="btn frbtn" data-fr="${esc(p.id)}" href="16_final_report.html?id=${encodeURIComponent(p.id)}">${reportLabel(d.final)}</a>
           </div>
-          <textarea class="prose"${ro()} data-field="overall" placeholder="The overall comment on the final report, addressed to the trainee. Optional." style="min-height:110px">${esc(d.overall || '')}</textarea>
+          <div class="ococ" data-ocid="${esc(p.id)}">${overallHTML(p)}</div>
         </div>
       </div>
       <div class="cfoot"><button type="button" class="btn" data-copyprofile="${esc(p.id)}">Copy this profile</button><a class="btn apl" href="${esc((document.getElementById('appianLink') || {}).href || '#')}" target="_blank" rel="noopener">Open Appian</a></div>
@@ -1234,7 +1263,11 @@ cands.addEventListener('input', e => {
   if (COPIED.delete(sec.dataset.id + '|' + sec.dataset.sec)) markCopied();
   const d = DATA[sec.dataset.id];
   if (e.target.matches('[data-text]')){ keepSuggestion(sec.dataset.id); d[sec.dataset.sec][+e.target.dataset.text].text = e.target.value; fit(e.target); touch(); return; }
-  if (e.target.matches('[data-field]')){ d[e.target.dataset.field] = e.target.value; touch(); }
+  if (e.target.matches('[data-field]')){ const f = e.target.dataset.field, had = !!String(d[f] || '').trim(); d[f] = e.target.value;
+    /* the overall comment grows with its words; emptied, it lets the draft come back the next time the page opens. The
+       count on the final reports card changes only when the box fills or empties. */
+    if (f === 'overall') { const has = !!e.target.value.trim(); fit(e.target); if (!has) delete d.overallPicks; delete OCX.note[sec.dataset.id]; if (had !== has) paintFiling(); }
+    touch(); }
 });
 
 /* A grade changed anywhere -- the cohort table or the trainee's own row --
@@ -1257,6 +1290,7 @@ function onGrade(e){
     if (btn) btn.textContent = reportLabel(e.target.value);
     const box = document.querySelector(`.finwrap[data-fin="${CSS.escape(e.target.dataset.id)}"]`);
     if (box) box.hidden = !(e.target.value || [...box.querySelectorAll('textarea')].some(t => t.value.trim()));
+    paintOverall(e.target.dataset.id);   /* a Pass brings Lite's draft into an empty comment; another grade takes it away */
   }
   paintJump(); paintCohort();
   document.querySelectorAll(`select.grade[data-id="${CSS.escape(e.target.dataset.id)}"][data-grade="${e.target.dataset.grade}"]`).forEach(sel => {
@@ -1272,6 +1306,137 @@ cands.addEventListener('change', e => {
   DATA[sec.dataset.id][sec.dataset.sec][+e.target.dataset.code].code = e.target.value; touch();
   const chip = e.target.closest('.chip'); if (chip) { chip.querySelector('em').textContent = e.target.value || 'code'; chip.classList.toggle('none', !e.target.value); chip.title = e.target.value ? e.target.value + ' · ' + (SHORT[e.target.value] || '') : 'Choose the criterion'; }
 });
+
+/* ---- THE OVERALL COMMENT, DRAFTED BY LITE ---------------------------------
+   Ramy, 9 Dec 2026: "the overall comment should be written by Light based on the trainee's performance, but it should
+   also be a generic one where some adjectives could be edited by the trainer"; then, of the proposal, "yes to all four,
+   build it". hub-overall.js writes the draft from the trainee's record, in his model's words. It shows in place of the
+   empty box once the final grade is Pass, Pass B or Pass A, and each underlined word is a choice. The draft goes on the
+   report only when a tutor uses it: Use this comment, a changed word, or Edit the text. What is kept is plain text in
+   `overall`, as before, so the final report prints it as it always has; the choices are kept beside it (`overallPicks`),
+   and while the text is still what they give, the underlined words stay. A comment a tutor has written is never
+   replaced: an empty comment is the only place a draft goes. The assessor reads only what is kept. */
+const OCX = { edit: new Set(), note: {} };   /* this page only: who is in Edit the text, and a line to show above a box */
+function ocState(p){
+  const O = window.HubOverall, d = p && DATA[p.id];
+  if (RO || !O || !T || !d || !p.tr || p.withdrawn) return null;
+  const text = String(d.overall || '');
+  let rec = {}, history = {};
+  try { rec = Object.assign({}, T.recordFor(p.tr) || {}); } catch (e) {}
+  try { history = T.tpHistory(p.tr) || {}; } catch (e) {}
+  rec.finalGrade = d.final || '';                  /* the grade chosen on this page now, not the one saved before it */
+  const pro = O.pronounOf(p.tr.about || (p.tr.records || {}).about);
+  if (!text.trim()) {
+    if (!O.GRADED.includes(d.final)) return null;
+    const dr = O.draft(d.name, rec, history, { p: pro.p });
+    return dr.tally.any ? { kept: false, dr, rec, history, pro } : null;   /* no TP feedback, nothing to draft from */
+  }
+  if (!d.overallPicks || typeof d.overallPicks !== 'object') return null;
+  const dr = O.draft(d.name, rec, history, d.overallPicks);
+  return dr.text === text ? { kept: true, dr, rec, history, pro } : null;
+}
+const OC_HEAD = {
+  s: f => 'Another of ' + f + '’s strengths, from the TP feedback',
+  a: f => 'Another of ' + f + '’s action points, from the TP feedback',
+  w: () => 'Say it another way',
+  rec: (f, o) => 'How strongly to recommend ' + o
+};
+function ocWords(st){
+  const O = window.HubOverall, paras = [[]];
+  st.dr.seg.forEach(x => { if (x.br) paras.push([]); else paras[paras.length - 1].push(x); });
+  return paras.map(seg => '<p>' + seg.map(x => {
+    if (!x.k || x.k === 'p' || x.k === 'r' || O.options(st.dr, x.k, x.i).length < 2) return esc(x.t);
+    return `<span class="ocw" role="button" tabindex="0" aria-expanded="false" data-ock="${x.k}"${x.i != null ? ` data-oci="${x.i}"` : ''}>${esc(x.t)}</span>`;
+  }).join('') + '</p>').join('');
+}
+function overallHTML(p){
+  const d = DATA[p.id] || {}, st = OCX.edit.has(p.id) ? null : ocState(p);
+  const note = OCX.note[p.id] ? `<p class="ocsay">${esc(OCX.note[p.id])}</p>` : '';
+  if (!st) return note + `<textarea class="prose"${ro()} data-field="overall" placeholder="The overall comment on the final report. Optional." style="min-height:110px">${esc(d.overall || '')}</textarea>`;
+  const first = st.dr.first || 'the trainee', v = st.dr.values.p;
+  const from = v !== st.pro.p ? '' : st.pro.known ? 'From ' + first + '’s own answers' : 'Not in ' + first + '’s own answers';
+  return `<div class="ocd${st.kept ? ' kept' : ''}">
+    <div class="ocbar"><p class="ocsay">${esc(st.kept ? 'The comment on ' + first + '’s report.' : 'Lite’s draft, from ' + first + '’s record.')} Press an underlined word to choose another.</p>
+      <label class="ocpro">Pronouns <select data-ocpro>${Object.keys(HubOverall.PRON).map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${k}</option>`).join('')}</select>${from ? `<small>${esc(from)}</small>` : ''}</label></div>
+    ${HubOverall.above(st.dr) ? `<p class="ocsay ocover">${esc('The recommendation is stronger than ' + first + '’s final grade. Press it to choose another.')}</p>` : ''}
+    <div class="octext">${ocWords(st)}</div>
+    <div class="ocacts">${st.kept ? '' : '<button type="button" class="btn" data-ockeep>Use this comment</button>'}<button type="button" class="ocedit" data-ocedit>Edit the text</button>${st.kept ? '' : '<span class="ocnote">It goes on the report when you use it or change a word.</span>'}</div>
+  </div>`;
+}
+function paintOverall(id, focus){
+  const box = document.querySelector(`.ococ[data-ocid="${CSS.escape(id)}"]`), p = byId(id); if (!box || !p) return;
+  box.innerHTML = overallHTML(p);
+  box.querySelectorAll('textarea').forEach(fit);
+  const el = focus && box.querySelector(focus); if (el) el.focus({ preventScroll: true });
+}
+/* NEVER OVER ANOTHER COMMENT. Before a draft goes into an empty comment, this browser's copy of the course is read again:
+   a comment written since the page opened (in another tab, or by the other tutor) is taken, and the draft is not used. */
+function ocMayWrite(id){
+  if (String((DATA[id] || {}).overall || '').trim()) return true;
+  const tr = Object.values(loadRoster().trainees || {}).find(t => t && (t.id || t.name) === id);
+  const g = tr && tr.tracker && tr.tracker.grades;
+  if (!g || typeof g !== 'object' || !String(g.overall || '').trim()) return true;
+  if (typeof takeNewer === 'function' && takeNewer()) paint();
+  const d = DATA[id];
+  if (!String(d.overall || '').trim()) { d.overall = g.overall; if (g.overallPicks) d.overallPicks = g.overallPicks; else delete d.overallPicks; touch(); }
+  OCX.note[id] = 'A comment was written for ' + (String(d.name || '').trim().split(/\s+/)[0] || 'this trainee') + ' since this page opened. It is kept, and Lite’s draft is not used.';
+  paintOverall(id); return false;
+}
+/* the comment as it reads with one word changed; changing a word is using the draft */
+function ocChoose(id, k, i, val){
+  const p = byId(id), st = p && ocState(p); if (!st) return;
+  const cur = (k === 's' || k === 'a') ? st.dr.values[k][i] : st.dr.values[k];
+  const at = k === 'p' ? '[data-ocpro]' : `.ocw[data-ock="${k}"]` + (i != null ? `[data-oci="${i}"]` : '');
+  if (String(cur) === String(val)) { paintOverall(id, at); return; }
+  if (!st.kept && !ocMayWrite(id)) return;
+  const dr = HubOverall.draft(DATA[id].name, st.rec, st.history, HubOverall.pick(st.dr, k, i, val));
+  DATA[id].overall = dr.text; DATA[id].overallPicks = dr.values; delete OCX.note[id];
+  touch(); paintOverall(id, at); paintFiling();
+}
+function ocKeep(id){
+  const p = byId(id), st = p && ocState(p); if (!st || st.kept || !ocMayWrite(id)) return;
+  DATA[id].overall = st.dr.text; DATA[id].overallPicks = st.dr.values; touch(); paintOverall(id, '[data-ocedit]'); paintFiling();
+}
+/* Edit the text: the comment in its box, free to change. A draft not used yet is used first: what is in the box is what
+   goes on the report. */
+function ocEdit(id){
+  const p = byId(id), st = p && ocState(p);
+  if (st && !st.kept) { if (!ocMayWrite(id)) return; DATA[id].overall = st.dr.text; DATA[id].overallPicks = st.dr.values; touch(); }
+  OCX.edit.add(id); paintOverall(id, 'textarea'); paintFiling();
+}
+/* An underlined word opens its choices under its paragraph, in the page, not over it. Pressed again, they close. */
+function ocOpen(chip, byKey){
+  const box = chip.closest('.ococ'), was = chip.getAttribute('aria-expanded') === 'true';
+  document.querySelectorAll('#cands .ocpick').forEach(x => x.remove());
+  document.querySelectorAll('#cands .ocw[aria-expanded="true"]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+  if (was || !box) return;
+  const p = byId(box.dataset.ocid), st = p && ocState(p); if (!st) return;
+  const k = chip.dataset.ock, i = chip.dataset.oci != null ? +chip.dataset.oci : undefined;
+  const cur = String((k === 's' || k === 'a') ? st.dr.values[k][i] : st.dr.values[k]);
+  const head = OC_HEAD[k] ? OC_HEAD[k](st.dr.first || 'the trainee', HubOverall.PRON[st.dr.values.p].obj) : 'Instead of “' + chip.textContent + '”';
+  const panel = document.createElement('div'); panel.className = 'ocpick'; panel.dataset.ock = k; if (i != null) panel.dataset.oci = i;
+  panel.innerHTML = `<p>${esc(head)}</p><div class="ocopts">${HubOverall.options(st.dr, k, i).map(o =>
+    `<button type="button" data-ocv="${esc(String(o.v))}" aria-pressed="${String(o.v) === cur}">${o.code ? `<b>${esc(o.code)}</b> ` : ''}${esc(o.t)}</button>`).join('')}</div>`;
+  chip.setAttribute('aria-expanded', 'true');
+  chip.closest('p').after(panel);
+  if (byKey) { const b = panel.querySelector('[aria-pressed="true"]') || panel.querySelector('button'); if (b) b.focus(); }
+}
+cands.addEventListener('click', e => {
+  if (RO) return;
+  const chip = e.target.closest('.ococ .ocw'); if (chip) { ocOpen(chip); return; }
+  const opt = e.target.closest('.ococ .ocpick [data-ocv]');
+  if (opt) { const pn = opt.closest('.ocpick'); ocChoose(opt.closest('.ococ').dataset.ocid, pn.dataset.ock, pn.dataset.oci != null ? +pn.dataset.oci : undefined, opt.dataset.ocv); return; }
+  const keep = e.target.closest('.ococ [data-ockeep]'); if (keep) { ocKeep(keep.closest('.ococ').dataset.ocid); return; }
+  const ed = e.target.closest('.ococ [data-ocedit]'); if (ed) ocEdit(ed.closest('.ococ').dataset.ocid);
+});
+cands.addEventListener('keydown', e => {
+  if (RO || !e.target.closest) return;
+  const chip = e.target.closest('.ococ .ocw');
+  if (chip && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ocOpen(chip, true); return; }
+  const pn = e.target.closest('.ococ .ocpick');
+  if (pn && e.key === 'Escape') { const c = pn.closest('.ococ').querySelector('.ocw[aria-expanded="true"]'); pn.remove(); if (c) { c.setAttribute('aria-expanded', 'false'); c.focus(); } }
+});
+cands.addEventListener('change', e => { if (!RO && e.target.matches('.ococ [data-ocpro]')) ocChoose(e.target.closest('.ococ').dataset.ocid, 'p', undefined, e.target.value); });
 
 /* The same record as the screen shows, with nothing to type into: this is what
    the center keeps and what goes to Cambridge. Built on demand rather than kept

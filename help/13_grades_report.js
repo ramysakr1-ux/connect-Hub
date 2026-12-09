@@ -19,6 +19,9 @@ HubHelpGuides.add('13_grades_report', function(h){
       ok: has, skip: has };
   };
   var copied = function(){ return qa('#cands .seccopy.was, #cands .seccopy.ok').length; };
+  /* the overall comment Lite drafts (9 Dec 2026): a draft not used yet has Use this comment; once used, it is gone */
+  var ocUsed = function(){ return !inOpen('[data-ockeep]'); };
+  var ocNow = function(){ var c = opened(), t = c && q('.ococ', c); return t ? (t.textContent || '') + '|' + ((q('textarea', t) || {}).value || '') : ''; };
   var lastBox = function(action){ var box = qa(OPEN + ' .sec.fld' + (action ? '.action' : ':not(.action)') + '[data-sec]').filter(function(s){ return /^(plan|teach)/.test(s.dataset.sec || ''); });
     var t = []; box.forEach(function(b){ t = t.concat(qa('.pt textarea', b)); }); return t[t.length - 1] || null; };
   var writeIn = function(action){ return function(){ var a = active(); return a && a.matches && a.matches(OPEN + ' .pt textarea') ? a : lastBox(action); }; };
@@ -74,7 +77,8 @@ HubHelpGuides.add('13_grades_report', function(h){
     openStep(),
     gradeStep('final', 'Final grade'),
     { text: 'Type the hours in Hours attended, under Final course report, near the foot of their profile.', aim: OPEN + ' input[data-field="hoursAttended"]', done: { edited: OPEN + ' input[data-field="hoursAttended"]' }, skip: function(){ return !!fieldVal('input[data-field="hoursAttended"]'); } },
-    { text: 'Write the overall comment in the box under Hours attended. It is optional.', aim: OPEN + ' textarea[data-field="overall"]', done: { typed: OPEN + ' textarea[data-field="overall"]', min: 15 }, settle: true, skip: function(){ return !!fieldVal('textarea[data-field="overall"]'); } },
+    { text: 'Read Lite\'s draft of the overall comment, under Hours attended. Press an underlined word to choose another, then press Use this comment.', aim: OPEN + ' [data-ockeep]', ok: ocUsed, skip: ocUsed },
+    { text: 'Write the overall comment in the box under Hours attended. It is optional.', aim: OPEN + ' textarea[data-field="overall"]', done: { typed: OPEN + ' textarea[data-field="overall"]', min: 15 }, settle: true, skip: function(){ return !inOpen('textarea[data-field="overall"]') || !!fieldVal('textarea[data-field="overall"]'); } },
     { text: function(){ return 'Press ' + finalLabel() + ', beside Hours attended.'; }, aim: OPEN + ' .frbtn', done: { click: OPEN + ' .frbtn' } }
   ], end: 'The final report opens. Help is on that page too.' };
   var printWalk = { for: 'Print the grades report, or save it as a PDF (every trainee, open or closed).', steps: [
@@ -142,9 +146,15 @@ HubHelpGuides.add('13_grades_report', function(h){
       hours: { for: 'Write the hours a trainee attended, for their final report.', steps: [openStep(),
         { text: 'Type the hours in Hours attended, under Final course report.', aim: OPEN + ' input[data-field="hoursAttended"]', done: { edited: OPEN + ' input[data-field="hoursAttended"]' } }
       ], end: 'The hours are saved. They go on the cover of the final report.' },
-      overall_comment: { for: 'Write the overall comment for a trainee\'s final report.', steps: [openStep(),
-        { text: 'Write the comment in the box under Hours attended.', aim: OPEN + ' textarea[data-field="overall"]', done: { typed: OPEN + ' textarea[data-field="overall"]', min: 15 }, settle: true }
-      ], end: 'It is saved. It closes the final report, under Overall Comment.' },
+      overall_comment: { for: 'Write the overall comment for a trainee\'s final report (use Lite\'s draft of it, or write it).', steps: [openStep(),
+        { text: 'Read Lite\'s draft under Hours attended. Press an underlined word to choose another, then press Use this comment.', aim: OPEN + ' [data-ockeep]', ok: ocUsed, skip: ocUsed },
+        { text: 'Write the comment in the box under Hours attended.', aim: OPEN + ' textarea[data-field="overall"]', done: { typed: OPEN + ' textarea[data-field="overall"]', min: 15 }, settle: true, skip: function(){ return !inOpen('textarea[data-field="overall"]'); } }
+      ], end: function(){ return inOpen('.ocd.kept') ? 'It is on the report, under Overall Comment. Press an underlined word to change it, or Edit the text to change anything.' : 'It is saved. It closes the final report, under Overall Comment.'; } },
+      choose_word: { for: 'Change a word in Lite\'s draft of the overall comment (another adjective, strength, action point or recommendation).', avail: { exists: '#cands .ocw' },
+        why_not: function(){ return 'Lite drafts the overall comment once a trainee\'s final grade is Pass, Pass B or Pass A and their comment is empty. The words that can change are underlined in the draft, under Hours attended.'; }, steps: [openStep('.ocw'),
+        { text: 'Press an underlined word in the draft, under Hours attended.', aim: OPEN + ' .ocw', ok: function(){ return !!inOpen('.ocpick'); } },
+        { text: 'Press the one you want instead, in the list under it.', aim: function(){ var c = opened(); return c ? (q('.ocpick [aria-pressed="false"]', c) || q('.ocpick button', c)) : null; }, snap: ocNow, ok: function(s){ return ocNow() !== s; } }
+      ], end: 'It is changed, and the comment is on the report. Pronouns, above the draft, change her, his or their all through it.' },
       amend_reason: { for: 'Give the reason a grade changed after the grading meeting.', avail: { exists: '#cands .amends input' }, steps: [openStep('.amends input'),
         { text: 'Write why it changed, in the box under Changed since the grade meeting.', aim: function(){ return inOpen('.amends input.need') || inOpen('.amends input'); }, done: { typed: OPEN + ' .amends input', min: 6 }, settle: true }
       ], end: 'The reason is kept beside the change.' },
@@ -185,13 +195,22 @@ HubHelpGuides.add('13_grades_report', function(h){
       ], end: 'Help is on the tutor dashboard too.' }
     },
     facts: common.concat([
-      'The order of the work: open a trainee\'s profile, choose the provisional grade, and write the strengths and areas for development. After the grading meeting, keep a copy of the agreed grades. At the end of the course, choose the final grade, then write the hours and the overall comment.',
+      'The order of the work: open a trainee\'s profile, choose the provisional grade, and write the strengths and areas for development. After the grading meeting, keep a copy of the agreed grades. At the end of the course, choose the final grade, then write the hours, and use Lite\'s draft of the overall comment or write your own.',
       function(){ var n = qa('#cands section.cand').length; if (!n) return ''; var set = function(i){ return qa('#cohort tbody tr[data-open]').filter(function(r){ var c = r.children[i]; return c && !c.classList.contains('d'); }).length; };
         var p = set(2), f = set(3); return p < n ? 'Next: ' + (n - p) + ' of ' + n + ' trainees have no provisional grade yet. The Summary says Not yet beside them.' : f < n ? 'Every trainee has a provisional grade. ' + (n - f) + ' of ' + n + ' have no final grade yet; that comes at the end of the course.' : 'Every trainee has a provisional and a final grade. What is left is copying each box into Appian, and the Centre Grade Form at the foot.'; },
       'Not done on this page: TP feedback, marking and the CELTA 5 stages are on their own pages, from the tutor dashboard. Trainees are added on Course admin. The grades are not sent to Cambridge from here: each box is copied and pasted into Appian.',
       'It saves by itself a moment after anything is typed or chosen. The word beside Save says Saving, then Saved. Save writes at once, and leaving the page saves too.',
       'Profiles start closed. Opening one leaves the others as they are, so two can be read side by side.',
       'In an empty profile, the points come in already from the last three returned TPs, each with its criterion. They join the record when one is changed or Save is pressed.',
+      'Once a trainee\'s final grade is Pass, Pass B or Pass A and their overall comment is empty, Lite drafts the comment from their record: the strengths and action points in their TP feedback across the course, the CELTA 5 stages, the written assignments and the final grade.',
+      'The draft follows one model for every trainee. Each underlined word can change: press it to choose another. A strength or an action point can be swapped for another of the trainee\'s own.',
+      'Pronouns, above the draft, come from the trainee\'s own answers to the questions for their tutors: their pronouns, or else their answer about gender. With neither, Lite writes their. Changing it changes her, his or their all through the comment.',
+      'The last sentence recommends the trainee as strongly as the final grade does, and never more strongly: happy to recommend for a Pass, highly recommend for a Pass B, recommend without hesitation for a Pass A. A Pass B or a Pass A can be given a milder one.',
+      'If the final grade goes down after the comment is used, the recommendation is not changed. A line above the comment says it is stronger than the grade. Pressing the recommendation shows the ones that fit.',
+      'The draft goes on the report only when a tutor uses it: Use this comment, a changed word, or Edit the text. Until then the final report has no overall comment.',
+      'Edit the text opens the comment in its box, to change anything. Emptied, the box brings Lite\'s draft back the next time the page opens.',
+      'A comment a tutor has written is never replaced by a draft. Lite drafts nothing for a Fail, for Withdrawn, Extension or Deferral, or for a trainee with no TP feedback.',
+      function(){ var n = qa('#cands .ocd:not(.kept)').length; return n ? n + (n === 1 ? ' trainee has' : ' trainees have') + ' a draft overall comment that is not on the report yet.' : ''; },
       'From the TP records adds a point this trainee was given in their TP feedback. From another trainee reuses a point already written for someone else on this course.',
       'Keep a copy of the agreed grades is pressed once, after the grading meeting with the assessor. It asks first, then keeps every trainee\'s grades with the date.',
       'File all reports, under The final reports near the foot of the page, files every final report that is ready, each as a PDF called Final report in its trainee\'s folder in the center\'s Drive. It shows on a tutor\'s link when the course has a center folder.',
@@ -207,7 +226,8 @@ HubHelpGuides.add('13_grades_report', function(h){
       { id: 'gr-two-open', text: 'Profiles open on their own: open two to read them side by side.', after: 'open_profile' },
       { id: 'gr-tp-drawer', text: 'From the TP records, under each box, lists this trainee\'s own TP feedback points, newest first.', after: 'add_strength' },
       { id: 'gr-appian-tab', text: 'Open Appian opens a new tab: copy a box here, paste it there, and come back.', when: { shown: '#appianLink' } },
-      { id: 'gr-ruled-out', text: 'A grade marked "ruled out by assignments" can still be chosen. The red line under the name says why it is marked.', when: { exists: '#cands .cap' } }
+      { id: 'gr-ruled-out', text: 'A grade marked "ruled out by assignments" can still be chosen. The red line under the name says why it is marked.', when: { exists: '#cands .cap' } },
+      { id: 'gr-oc-words', text: 'In Lite\'s draft of the overall comment, each underlined word is a choice: press it to see the others.', when: { exists: '#cands .ocw' } }
     ],
     screen: {
       trainees: function(){ return qa('#cands section.cand').length; },
@@ -220,7 +240,9 @@ HubHelpGuides.add('13_grades_report', function(h){
       final_reports_filed: function(){ return filingNum('filed'); },
       filing_now: function(){ return !filingDone(); },
       centre_grade_form_open: formOpen,
-      boxes_copied: copied
+      boxes_copied: copied,
+      overall_drafts_not_used_yet: function(){ return qa('#cands .ocd:not(.kept)').length; },
+      overall_comments_from_the_draft: function(){ return qa('#cands .ocd.kept').length; }
     },
     names: function(){ return qa('#cands .wname, #cohort .nm a').map(function(e){ return e.textContent || ''; }).concat(tutorNames()); }
   };
