@@ -203,7 +203,12 @@ function trainee(){
     if (!Object.values(answers).some(v => v)) { $('status').textContent = 'Answer at least one question first.'; return; }
     $('sendBtn').disabled = true; $('status').textContent = 'Sending…';
     try {
-      await HubStore.courseFeedback(answers, $('named').checked);
+      /* THE TRAINEE'S OWN LINK GOES WITH THE ANSWERS (10 Dec 2026, C/21's last afternoon: nobody could send). hub-store.js
+         adds a tutor's, an assessor's or a volunteer's link to a call by itself, never a trainee's, so the store did not
+         know who was answering and refused: "Only a trainee answers the course feedback". The link only marks that this
+         trainee has answered; the answers are still kept without it (the store's courseFeedback op). */
+      const r = await HubStore.call({ op: 'courseFeedback', token: HubStore.token(), answers: answers, named: $('named').checked === true });
+      if (!r || (r.sent !== true && !r.demo)) throw new Error('the store did not confirm it');   /* a demo course sends nothing and says so */
       try { localStorage.setItem('chub:courseFeedbackSentHere', JSON.stringify({ at: new Date().toISOString() })); } catch (err) {}
       trainee();
     } catch (err) { $('status').textContent = 'Not sent: ' + (err && err.message || err) + '. Try again in a moment.'; $('sendBtn').disabled = false; }
