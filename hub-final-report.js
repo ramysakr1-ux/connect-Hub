@@ -55,15 +55,12 @@ const OVERALL = {
   'Pass A': 'Candidates’ planning and teaching show excellent understanding of English language learning and teaching processes at CELTA level.'
 };
 const FAIL_TEXT = 'Candidates’ performance does not match all of the Pass descriptors. Some CELTA assessment criteria are not achieved and/or requirements for written work are not met.';
-const CLOSING = {
-  'Pass':   'They will continue to need guidance to help them develop and broaden their range of skills as teachers in post.',
-  'Pass B': 'They will continue to need some guidance to help them develop and broaden their range of skills as teachers in post.',
-  /* Pass A followed the same three-tier "guidance" language as Pass and
-     Pass B on the real reports Connect was built from; Lite had a sentence of
-     its own here ("They will benefit from further guidance in post but will
-     be able to work independently"), which is not on the document. */
-  'Pass A': 'They will continue to need minimal guidance to help them develop and broaden their range of skills as teachers in post.'
-};
+/* THE WORDING EXACTLY AS CAMBRIDGE HAS IT (Ramy, 10 Dec 2026: "with the exception of the overall comment, the rest should
+   be exactly the same as the Cambridge one"; then "only the wordings"). The descriptors closed with "They will continue
+   to need guidance to help them develop and broaden their range of skills as teachers in post", a sentence from IH's
+   template that is not in Appendix 2 of CELTA 5 (July 2023), and Pass A's version of it was in neither. Appendix 2 ends
+   every passing grade with this one line instead. */
+const ALL_MET = 'All CELTA assessment criteria are achieved and requirements for written work are met.';
 
 /* The grades report stores FAIL / PASS / PASS B / PASS A; the syllabus writes
    them as Fail / Pass / Pass B / Pass A. */
@@ -228,7 +225,7 @@ function sheets(who, cs, SAMPLE){
         ${banded
           ? `<p class="desc-intro">${esc(OVERALL[word])}</p>` +
             DESCRIPTORS.map(d => `<div class="bullet"><span class="tick">✓</span><span>${esc(d[word])}</span></div>`).join('') +
-            `<p class="closing">${esc(CLOSING[word])}</p>`
+            `<p class="closing">${esc(ALL_MET)}</p>`
           : `<p class="desc-intro">${esc(FAIL_TEXT)}</p>`}
       </div>
       ${(g.overall || '').trim() ? `<div class="section"><h2>Overall Comment</h2><div class="comment">${esc(g.overall.trim())}</div></div>` : ''}
