@@ -24,6 +24,9 @@
   settings.classPhoto = { src: <jpeg data URI>, at }. The store splits a large
   settings record over several cells, so the photo fits. settings.lastWords
   (the old picks) may still be there; nothing reads it now.
+  settings.photosLink = a link to a folder with the rest of the photos, which
+  a tutor may paste on the tutors' side (10 Dec 2026). A trainee's page shows
+  it as "See all the photos" under the framed photo, and nowhere when empty.
 -->
 <html lang="en">
 <head>
@@ -80,6 +83,9 @@
   .frame figcaption{display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; margin-top:18px; padding:0 6px;}
   .frame figcaption b{font:italic 26px/1.2 'Instrument Serif',serif; font-weight:400; color:var(--teal);}
   .frame figcaption span{font:600 13px 'Karla',sans-serif; color:var(--grey);}
+  /* SEE ALL THE PHOTOS (Ramy, 10 Dec 2026, C/21's last afternoon: "add a link to all the pictures ... so they can see
+     all the pictures"): one door under the framed photo, to the folder a tutor linked. Not drawn without a link. */
+  .morephotos{display:flex; justify-content:center; margin:30px 0 0;}
 
   .two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:24px; margin-top:64px;}
   .two.one{grid-template-columns:minmax(0,1fr);}
@@ -126,6 +132,11 @@
   .drop{border:2px dashed #C9C9D2; border-radius:14px; min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:#FAFAFC; text-align:center; padding:20px; cursor:pointer;}
   .drop img{max-width:100%; max-height:360px; border-radius:6px;}
   .drop b{color:var(--teal);} .drop span{color:var(--grey); font-size:.85rem;}
+  .plink{display:block; margin-top:20px;}
+  .plink span{display:block; margin:0 0 6px; font:700 .95rem 'Karla',sans-serif; color:var(--teal);}
+  .plink input{width:100%; font:500 .95rem 'Karla',sans-serif; padding:12px 14px; border-radius:12px; border:1.5px solid var(--sand-line); background:var(--field); color:var(--ink);}
+  .plink input:focus{outline:2px solid var(--teal); outline-offset:1px;}
+  .staff .plink + .hint{margin:8px 0 0;}
   .who{border-top:1px solid var(--row-line); padding:18px 0;}
   .who:first-of-type{border-top:0;}
   .who h3{margin:0; font:700 1.05rem 'Karla',sans-serif; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
@@ -266,6 +277,8 @@ function confetti(page){
     + ';animation-duration:' + (page ? 7 + (i % 5) * .8 : 4.6 + (i % 5) * .55).toFixed(2) + 's;animation-delay:' + (page ? -((i * .43) % 7) : (i * .37) % 4).toFixed(2) + 's"></i>';
   return '<div class="confetti' + (page ? ' page' : '') + '" aria-hidden="true">' + h + '</div>';
 }
+/* the folder with the rest of the photos: a web link only, so nothing else can be put behind the button */
+function photosLink(cs){ const u = String((cs && cs.photosLink) || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
 function framed(cs, R){
   const ph = cs.classPhoto && cs.classPhoto.src;
   if (!ph) return '';
@@ -390,6 +403,7 @@ function trainee(R){
     + '</div></section>'
     + '<div class="wrap">'
       + (cs.classPhoto && cs.classPhoto.src ? '<div class="photo">' + framed(cs, R) + '</div>' : '<div style="height:24px"></div>')
+      + (photosLink(cs) ? '<div class="morephotos"><a class="line" id="morePhotos" href="' + esc(photosLink(cs)) + '" target="_blank" rel="noopener noreferrer">See all the photos</a></div>' : '')
       /* "How far you came" is TAKEN OUT (Ramy, 9 Dec 2026): Lite chose its two lines, a TP 1 action point and a strength
          from the last TP, and they read badly. "Your last lesson" has the row to itself. */
       + '<div class="two one">'
@@ -479,7 +493,9 @@ function staff(){
     + '<div class="wrap staff">'
     + '<div class="card"><h2>The class photo</h2><p class="hint">One photo of everyone. A Zoom screenshot on the last afternoon works, or a photo from the room. It goes on every trainee’s last page, framed, and on the card they keep.</p>'
       + '<label class="drop" id="drop">' + (cs.classPhoto && cs.classPhoto.src ? '<img src="' + esc(cs.classPhoto.src) + '" alt="The class photo"><span>Choose another to replace it</span>' : '<b>Choose the photo</b><span>JPG or PNG · a screenshot is fine</span>')
-      + '<input type="file" id="file" accept="image/*" hidden></label></div>'
+      + '<input type="file" id="file" accept="image/*" hidden></label>'
+      + '<label class="plink"><span>A link to all the photos, if you have one</span><input type="url" id="plink" inputmode="url" autocomplete="off" placeholder="Paste a folder link" value="' + esc(cs.photosLink || '') + '"></label>'
+      + '<p class="hint">The folder has to be open to anyone with the link.</p></div>'
     + '<div class="card"><h2>Each trainee’s page</h2>' + rows.join('') + '</div>'
     + '<div class="savebar"><button type="button" class="gold" id="save">Save the last pages</button><span class="status" id="status"></span></div>'
     + '</div>';
@@ -502,6 +518,10 @@ function takePhoto(f){
 }
 async function saveAll(){
   const cs = S();
+  /* the link to the rest of the photos: kept when it is a web link, taken off when the box is empty */
+  const link = $('plink') ? $('plink').value.trim() : String(cs.photosLink || '');
+  if (link && !/^https?:\/\//i.test(link)) { $('status').textContent = 'Not saved: the link has to start with http.'; return; }
+  if (link) cs.photosLink = link; else delete cs.photosLink;
   $('save').disabled = true; $('status').textContent = 'Saving…';
   try {
     await HubStore.putCourse('settings', cs);

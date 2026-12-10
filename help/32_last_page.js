@@ -1,5 +1,5 @@
 /* Help on The last page (32_last_page.html), 30 Nov 2026. One file, two sides. A trainee's link, from the course's last
- * day, draws their own page: the class photo, framed, their last lesson, the numbers, their
+ * day, draws their own page: the class photo, framed (with See all the photos under it when a tutor linked a folder, 10 Dec 2026), their last lesson, the numbers, their
  * notebook, Tell us about the course while the course feedback is open, Yours to keep
  * (Download your course card, Print it) and the present (Open Connect CV, Email it
  * to me, Share). Before the last day it says Not yet. A tutor's link with no trainee draws the tutors' side: the class
@@ -25,6 +25,9 @@ HubHelpGuides.add('32_last_page', function(h){
     print_card: { for: 'Print the course card, or save it as a PDF (frame it).', avail: { exists: '#pr' }, steps: [
       { text: 'Press Print it, under Yours to keep.', aim: '#pr', done: { click: '#pr' } }
     ], end: function(){ return (window.hubDemoLocked && window.hubDemoLocked()) ? 'This is a demo course, so printing is turned off.' : 'One A4 page prints: the class photo, the name and the course. Choose Save as PDF as the printer to keep a file.'; } },
+    photos: { for: 'See all the photos (the rest of the pictures, the group photos, the photo folder).', avail: { exists: '#morePhotos' }, steps: [
+      { text: 'Press See all the photos, under the class photo. It opens in a new tab.', aim: '#morePhotos', done: { click: '#morePhotos' } }
+    ], end: 'The folder with all the photos is in a new tab.' },
     notebook_page: { for: 'Open your notebook, to read your own notes.', avail: { exists: 'a[href^="37_notebook"]' }, steps: [
       { text: 'Press Read your notebook, in the notebook card.', aim: 'a[href^="37_notebook"]', done: { click: 'a[href^="37_notebook"]' } }
     ], end: 'The notebook opens. Help is on that page too.' },
@@ -49,6 +52,7 @@ HubHelpGuides.add('32_last_page', function(h){
   var pageFacts = [
     'There is no grade on this page and nothing about passing. The grade is Cambridge\'s and the center\'s.',
     'The class photo is the one a tutor put up. It is on the course card too.',
+    'See all the photos, under the class photo, opens a folder with the rest of the photos, in a new tab. It shows only when a tutor has added a link.',
     'Yours to keep: Download your course card saves a picture, and Print it prints one A4 page.',
     'The course card has the class photo, the name and the course.',
     'The present is Connect CV: a teaching CV and cover letter from the course record. Its link stays open after the course.',
@@ -82,6 +86,10 @@ HubHelpGuides.add('32_last_page', function(h){
     photo: { for: 'Put up the class photo, or change it (upload the group picture, a Zoom screenshot).', avail: { exists: '#drop' }, steps: [
       { text: 'Press the photo box, under The class photo, and choose the picture.', aim: '#drop', done: { click: '#drop' } }
     ], end: 'Once it shows, press Save the last pages, at the bottom, to put it on every trainee\'s page.' },
+    photos_link: { for: 'Add a link to all the photos (a Drive folder, the rest of the pictures, more photos), or change it.', avail: { exists: '#plink' }, steps: [
+      { text: 'Paste the folder\'s link into the box, A link to all the photos, under the photo.', aim: '#plink', done: { typed: '#plink', min: 10 }, settle: true },
+      { text: 'Press Save the last pages, at the bottom.', aim: '#save', done: { all: [{ click: '#save' }, function(){ return /^(Saved|Not saved)/.test(((q('#status') || {}).textContent || '').trim()); }] } }
+    ], end: function(){ return /^Saved/.test((q('#status') || {}).textContent || '') ? 'Saved. Every trainee\'s last page now has See all the photos, under the class photo.' : 'It is not saved. The line beside the button says why.'; } },
     save: { for: 'Save the last pages (put the photo on every trainee\'s page, publish them).', avail: { exists: '#save' }, steps: [
       { text: 'Press Save the last pages, at the bottom. Every trainee\'s last page then shows the photo.', aim: '#save', done: { all: [{ click: '#save' }, function(){ return /^(Saved|Not saved)/.test(((q('#status') || {}).textContent || '').trim()); }] } }
     ], end: function(){ return /^Saved/.test((q('#status') || {}).textContent || '') ? 'Saved. Every trainee\'s last page has it now.' : 'It is not saved. The line beside the button says why.'; } },
@@ -97,6 +105,8 @@ HubHelpGuides.add('32_last_page', function(h){
     'The trainees see their page from the last day of the course. Before that it says Not yet.',
     'The class photo is one picture of everyone, a Zoom screenshot or a photo from the room. It goes on every trainee\'s page and on their course card.',
     'A new photo is not saved until Save the last pages is pressed.',
+    'A link to all the photos is optional. Paste a folder\'s link in the box under the photo and save: each trainee\'s page then shows See all the photos under the class photo. The folder has to be open to anyone with the link.',
+    'An empty link box, saved, takes See all the photos off the trainees\' pages.',
     'Nothing reaches the trainees until Save the last pages is pressed.',
     'See their page shows that trainee\'s last page as they will see it. Their course card is downloaded or printed from there.',
     'Tutors\' home, at the top left, goes to the tutor dashboard.'
