@@ -89,32 +89,12 @@ function sheets(who, cs, SAMPLE){
   const g = (who.tracker && who.tracker.grades) || {};
   const finalGrade = g.final || '';
   const word = gradeWord(finalGrade);
-    /* The written assignments, Pass or Fail, read off the trainee's own
-       assignment record rather than typed a second time. */
-    let assignments = SAMPLE ? 'Pass' : '—';
-    /* Every one of the four has to have been PASSED -- first time or on the
-       resubmission -- for this to read Pass. It used to ask readCandidate for
-       fails and "pending", and pending means only "failed, resubmission due",
-       so a trainee who had submitted NOTHING had neither and their final
-       report said the written assignments passed (25 Sep 2026, walking a
-       cohort where three had submitted nothing). Anything unfinished reads as
-       a dash, which is what an incomplete record should say on a document that
-       goes to Cambridge. */
-    if (!SAMPLE) try {
-      const rec = T.recordFor(who);
-      const states = T.ASSIGNMENTS.map(code => rec[code.toLowerCase() + '_r'] || '');
-      /* ONE FAILED ASSIGNMENT, AND A PASS (Ramy, 10 Dec 2026: "there's no mention of failed assignments in the report at
-         all"). Handbook June 2025, 11.6: "In the case of a candidate who fails a single written assignment, the centre may
-         recommend a final Pass grade"; "Candidates who fail more than one assignment are not eligible for a Pass". When the
-         centre has recommended that Pass, the written-work requirement is met, and this row said Fail beside it. It now
-         says Pass for a trainee whose final grade is a Pass with all four decided and at most one failed; Fail for more
-         than one failed, or one failed with a Fail; a dash while any is still open. */
-      const fails = states.filter(v => v === 'FAIL').length;
-      const decided = states.every(v => v === 'PASS' || v === 'RES' || v === 'FAIL');
-      const passing = finalGrade === 'PASS' || finalGrade === 'PASS B' || finalGrade === 'PASS A';
-      if (fails > 1 || (fails === 1 && decided && !passing)) assignments = 'Fail';
-      else if (decided) assignments = 'Pass';
-    } catch (e) {}
+    /* THE TUTOR'S GRADE, NOT LITE'S (Ramy, 10 Dec 2026: "the final report is determined by the tutor not Lite"; "it's
+       fine in the grade report but not the final report"). The written assignments used to be read off the assignment
+       record here, so one failed assignment printed "Written assignments: Grade: Fail" beside a Pass the tutors had
+       given under Handbook 11.6. The grades report still shows the record; the final report follows the final grade the
+       tutors chose: a passing grade means the written-work requirements are met (CELTA 5, Appendix 2), a Fail does not. */
+    const assignments = SAMPLE ? 'Pass' : finalGrade === 'FAIL' ? 'Fail' : finalGrade ? 'Pass' : '—';
     const totalHours = cs.totalHours || 120;
     /* The center's sentence: "attended x hours of a y-hour initial [online]
        teacher training course". The mode is an adjective in it, and the
