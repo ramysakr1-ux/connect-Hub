@@ -842,7 +842,13 @@ const ASG = (function(){
   /* A Fail is red and comes first (Ramy, 25 Oct 2026: "red is for warning and fail ... the assignment
      itself should be flagged in red"). */
   var NM = { lrt:'LRT', lsrt:'LSRT', fol:'FOL', lfc:'LFC', a5:'Assignment 5' };
-  if(failed.length) return {text: failed.map(function(k){ return NM[k] || k.toUpperCase(); }).join(', ') + (failed.length === 1 ? ' failed — read the decision on the record' : ' failed — read the decisions on the records'), tone:'stuck', total:TOTAL, failed: failed};
+  /* NO FAIL ANNOUNCED ONCE THE LAST PAGE IS OPEN (Ramy, 10 Dec 2026, the last afternoon of C/21: "It's not very nice.
+     Could we not have the failed assignment announced on the last page"). From the last page's opening time, or the
+     last day when it has none, the home's cover and its Assignments card count a failed assignment as complete and
+     say no more. The decision stays on the assignment's own record. */
+  var csW = rec('connect_course_settings') || {};
+  var wrapUp = !!(window.hubOpenPassed && hubOpenPassed(csW.lastPageAt, csW)) || (!!csW.end && !!window.hubToday && hubToday() >= String(csW.end).slice(0, 10));
+  if(failed.length && !wrapUp) return {text: failed.map(function(k){ return NM[k] || k.toUpperCase(); }).join(', ') + (failed.length === 1 ? ' failed — read the decision on the record' : ' failed — read the decisions on the records'), tone:'stuck', total:TOTAL, failed: failed};
   if(needsResub > 0) return {text: needsResub + (needsResub===1?' assignment needs resubmission':' assignments need resubmission'), tone:'stuck', total:TOTAL};
   if(sentBack > 0) return {text: sentBack + (sentBack===1?' assignment returned unmarked — submit it again':' assignments returned unmarked — submit them again'), tone:'stuck', total:TOTAL};
   if(TOTAL && closed === TOTAL) return {text:'All ' + TOTAL + ' complete', tone:'', total:TOTAL};
