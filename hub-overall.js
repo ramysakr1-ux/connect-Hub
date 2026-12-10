@@ -64,9 +64,11 @@
     c: ['consistent', 'strong', 'clear', 'growing'],
     f: ['responded positively', 'responded constructively', 'responded well', 'responded'],
     g: ['became increasingly', 'were consistently'],
-    adj: ['learner-centred', 'well-structured', 'confident', 'engaging']
+    adj: ['learner-centred', 'well-structured', 'confident', 'engaging'],
+    /* the written assignments, said the way the centre's own report says them (Ramy, 10 Dec 2026, of IH's template:
+       "She showed a satisfactory grasp of the course methodology, both in TP and written assignments") */
+    w: ['sound', 'satisfactory', 'good', 'strong']
   };
-  var NUM = ['', 'one', 'two', 'three', 'all four'];
   /* The closing. How strongly Lite recommends follows the final grade at first; the tutor can choose any of the three
      (9 Dec 2026: it used to offer none above the grade, so a Pass had nothing to choose). Cambridge says nothing about references (Handbook June 2025, 7.11; syllabus; CELTA 5): the center's own
      templates close every comment with a recommendation and good wishes. */
@@ -145,14 +147,6 @@
     if (!done || fail > 1) return null;
     return { fail: fail, res: res };
   }
-  /* kind 'rec' says what the record says; 'plain' leaves out "successfully" or the resubmission, never a failed one */
-  function writtenLine(w, kind, P) {
-    if (!w) return '';
-    if (kind === 'plain' && !w.fail) return cap(P.pos) + ' written assignments met the required assessment criteria.';
-    if (w.fail) return 'Three of ' + P.pos + ' four written assignments met the required assessment criteria' + (w.res ? ', ' + NUM[w.res] + ' of them on resubmission' : '') + '.';
-    if (w.res) return cap(P.pos) + ' written assignments met the required assessment criteria, ' + (w.res === 4 ? 'all four' : NUM[w.res] + ' of them') + ' on resubmission.';
-    return cap(P.pos) + ' written assignments successfully met the required assessment criteria.';
-  }
   /* an action point by its code; "2e*" is 2e's second wording */
   var baseOf = function (k) { return String(k).replace('*', ''); };
   var actOf = function (k) { var b = BANK[baseOf(k)]; return String(k).indexOf('*') > 0 ? { a: b.a2, r: b.r2 } : { a: b.a, r: b.r }; };
@@ -176,7 +170,7 @@
       adj: str(picks.adj) || 'learner-centred',
       s: Array.isArray(picks.s) ? picks.s.filter(okS) : t.strengths.slice(0, 3),
       a: Array.isArray(picks.a) ? picks.a.filter(okA) : t.actions.slice(0, 2),
-      w: picks.w === 'plain' ? 'plain' : 'rec',
+      w: CHOICES.w.indexOf(picks.w) >= 0 ? picks.w : 'sound',
       rec: RECOMMEND[picks.rec] ? +picks.rec : (REC_FOR[rec.finalGrade] != null ? REC_FOR[rec.finalGrade] : 0)
     };
     var P = PRON[v.p], wr = written(rec), seg = [];
@@ -192,7 +186,10 @@
       order.forEach(function (i, n) { if (n) put(n === order.length - 1 ? ' and ' : ', '); slot('s', BANK[v.s[i]].s, i); });
     }
     put('.');
-    if (wr) { put(' '); slot('w', writtenLine(wr, v.w, P)); }
+    /* ONE LINE, AS THE CENTRE'S TEMPLATE HAS IT (Ramy, 10 Dec 2026: "why does the final report overall comment refer to
+       the assignments?"; then, of IH's own wording, "change it"). It said "Her written assignments successfully met the
+       required assessment criteria", with any resubmission; the grade box above the comment already gives the result. */
+    if (wr) { put(' ' + first + ' showed a '); slot('w', v.w); put(' grasp of the course methodology, both in teaching practice and in '); slot('p', P.pos); put(' written assignments.'); }
     if (v.a.length) {
       var a1 = actOf(v.a[0]), a2 = v.a[1] ? actOf(v.a[1]) : null;
       para(); put('To further develop '); slot('p', P.pos); put(' teaching practice, ' + first + ' would benefit from '); slot('a', a1.a, 0);
@@ -219,11 +216,6 @@
     /* every wording for every grade (Ramy, 9 Dec 2026: "this phrase should also have choices: would be happy to recommend
        her to future employers"); Lite still starts with the one that follows the final grade */
     if (k === 'rec') return RECOMMEND.map(function (f, n) { return { v: n, t: f(P.obj) }; });
-    if (k === 'w') {
-      if (!d.written || d.written.fail) return [];
-      var rl = writtenLine(d.written, 'rec', P), pl = writtenLine(d.written, 'plain', P);
-      return rl === pl ? [] : [{ v: 'rec', t: rl }, { v: 'plain', t: pl }];
-    }
     if (k === 's') {
       var usedS = v.s.filter(function (c, n) { return n !== i; });
       if (v.s[i] && t.strengths.indexOf(v.s[i]) < 0) out.push({ v: v.s[i], t: BANK[v.s[i]].s, code: v.s[i] });
