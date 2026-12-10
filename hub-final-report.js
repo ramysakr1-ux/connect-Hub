@@ -103,8 +103,17 @@ function sheets(who, cs, SAMPLE){
     if (!SAMPLE) try {
       const rec = T.recordFor(who);
       const states = T.ASSIGNMENTS.map(code => rec[code.toLowerCase() + '_r'] || '');
-      if (states.some(v => v === 'FAIL')) assignments = 'Fail';
-      else if (states.every(v => v === 'PASS' || v === 'RES')) assignments = 'Pass';
+      /* ONE FAILED ASSIGNMENT, AND A PASS (Ramy, 10 Dec 2026: "there's no mention of failed assignments in the report at
+         all"). Handbook June 2025, 11.6: "In the case of a candidate who fails a single written assignment, the centre may
+         recommend a final Pass grade"; "Candidates who fail more than one assignment are not eligible for a Pass". When the
+         centre has recommended that Pass, the written-work requirement is met, and this row said Fail beside it. It now
+         says Pass for a trainee whose final grade is a Pass with all four decided and at most one failed; Fail for more
+         than one failed, or one failed with a Fail; a dash while any is still open. */
+      const fails = states.filter(v => v === 'FAIL').length;
+      const decided = states.every(v => v === 'PASS' || v === 'RES' || v === 'FAIL');
+      const passing = finalGrade === 'PASS' || finalGrade === 'PASS B' || finalGrade === 'PASS A';
+      if (fails > 1 || (fails === 1 && decided && !passing)) assignments = 'Fail';
+      else if (decided) assignments = 'Pass';
     } catch (e) {}
     const totalHours = cs.totalHours || 120;
     /* The center's sentence: "attended x hours of a y-hour initial [online]
