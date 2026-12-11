@@ -585,10 +585,10 @@ function handle_(req) {
   var tutor = !!byTutor;
   var assessor = !!byAssessor;
   var course = byTutor || byAssessor || null;
-  /* THE ASSESSOR'S LINK IS NOT ON A TIMER (v350, deployed @369, Ramy, 11 Dec 2026: "the assessor will need access to Lite
-     to copy the grades into Appian ... she can't lose access yet. I think the assessor should be triggered manually ... like
-     the course tutors"). Like the tutor link it stops only when the course is closed (settings.courseClosed, by the owner
-     or the end-of-course export): see assertCourseOpen_. The center's register link keeps its own end-of-course stop. */
+  /* THE ASSESSOR'S LINK IS NOT ON A TIMER (Ramy, 11 Dec 2026: "the assessor will need access to Lite to copy the grades
+     into Appian ... she can't lose access yet. I think the assessor should be triggered manually ... like the course
+     tutors"). Like the tutor link it stops only when the course is closed (settings.courseClosed, by the owner or the
+     end-of-course export): see assertCourseOpen_. The center's register link keeps its own end-of-course stop. */
 
   // A request carrying the assessor key never writes, even with a trainee's
   // token alongside it: the link is read-only by definition.
@@ -660,8 +660,6 @@ function handle_(req) {
   /* v270: the course's links end with the course (assertCourseOpen_). Not the owner, not a volunteer student's own link,
      and never a ping. The trainee view (Maya) is a tutor's tool and follows the tutors' rule. */
   if (course && !owner && !vol && op !== 'ping') assertCourseOpen_(course, tutor || assessor || !!(me && me.template));
-  /* ...and Course admin can close the course for the other tutors (9 Dec 2026): see assertTutorsOpen_ */
-  if (course && tutor && !owner && op !== 'ping') assertTutorsOpen_(course, req);
 
   /* A DATED PASS (v132, 25 Oct 2026; Ramy: "a dated pass per person... I like this idea"). A link sent to a
      named person from the console carries a pass (&p=), minted for a number of days; the browser sends it
@@ -1793,16 +1791,6 @@ case 'inbox': {
       courseWrite_(course.id, 'pins', apw);
       return { saved: true, set: apw.admin.set };
     }
-    /* Course admin's switch (9 Dec 2026): closes the course for the other tutors, or opens it for them again. See
-       assertTutorsOpen_. It takes the Course admin PIN, and there has to be one, or nobody could be told apart. */
-    case 'setTutorsClosed': {
-      requireTutor_(tutor); requireAdminPin_(course, req, owner);
-      if (!(courseRead_(course.id, 'pins') || {}).admin) throw new Error('Set a Course admin PIN first');
-      var tcNow = courseUpdateObj_(course.id, 'settings', function (st) {
-        if (req.closed) st.tutorsClosedAt = st.tutorsClosedAt || new Date().toISOString(); else delete st.tutorsClosedAt;
-        return st; });
-      return { tutorsClosed: tcNow.tutorsClosedAt || '' };
-    }
     case 'clearAdminPin': {
       requireOwner_(owner);
       var apc = courseById_(String(req.course || ''));
@@ -1811,9 +1799,6 @@ case 'inbox': {
       var had = !!apx.admin; delete apx.admin;
       if (had) courseWrite_(apc.id, 'pins', apx);
       PropertiesService.getScriptProperties().deleteProperty('admintries:' + apc.id);
-      /* a course closed for the other tutors opens again with it: without the PIN nobody can be told apart, and a new PIN
-         must not close it again by surprise (9 Dec 2026) */
-      if ((courseRead_(apc.id, 'settings') || {}).tutorsClosedAt) courseUpdateObj_(apc.id, 'settings', function (st) { delete st.tutorsClosedAt; return st; });
       return { cleared: had };
     }
     case 'reissueTrainee': {
@@ -1850,9 +1835,7 @@ case 'inbox': {
       var tp3 = courseRead_(course.id, 'pins') || {};
       var tr = {};
       Object.keys(tp3.trainees || {}).forEach(function (k) { tr[k] = tp3.trainees[k].set || true; });
-      var tp3set = courseRead_(course.id, 'settings') || {};
-      return { on: !!tp3set.pinLinks, tutor: tp3.tutor ? (tp3.tutor.set || true) : false, admin: tp3.admin ? (tp3.admin.set || true) : false, trainees: tr,
-        tutorsClosed: tp3set.tutorsClosedAt || '' };   /* Course admin's switch (9 Dec 2026), read fresh */
+      return { on: !!((courseRead_(course.id, 'settings') || {}).pinLinks), tutor: tp3.tutor ? (tp3.tutor.set || true) : false, admin: tp3.admin ? (tp3.admin.set || true) : false, trainees: tr };
     }
 
     // ---- one call per page load: the course plus the caller's own records ----
@@ -2232,8 +2215,6 @@ case 'inbox': {
         if (data && typeof data === 'object') {
           if (was.presentToday && !data.presentToday) data.presentToday = was.presentToday;
           if (was.demoExpires && !owner) data.demoExpires = was.demoExpires;
-          /* Course admin's switch is setTutorsClosed's alone (9 Dec 2026): a page's copy never sets it or takes it off */
-          if (was.tutorsClosedAt) data.tutorsClosedAt = was.tutorsClosedAt; else delete data.tutorsClosedAt;
         }
       }
       /* ONE COPY DOES NOT UNDO ANOTHER (v205, 8 Nov 2026). These are written whole (v208: the TP points and the volunteer register too), and a page open since before
@@ -3680,9 +3661,9 @@ case 'inbox': {
       if (read_(course.id, me.token, 'courseFeedbackSent')) return { sent: true, already: true };
       var fa = (req.answers && typeof req.answers === 'object') ? req.answers : {};
       var fclean = {};
-      /* 40, not 24 (store v352, deployed @371, Ramy, 11 Dec 2026: "they all left the last 3"): the form sends a rating and a
-         comment for each of its sixteen questions, 30 answers, and the cut at 24 dropped workload, recommend, "anything
-         else" and quote from every answer C/21 sent. */
+      /* 40, not 24 (Ramy, 11 Dec 2026: "they all left the last 3"): the form sends a rating and a comment for each of its
+         sixteen questions, 30 answers, and the cut at 24 dropped workload, recommend, "anything else" and quote from every
+         answer C/21 sent. */
       Object.keys(fa).slice(0, 40).forEach(function (q) { fclean[String(q).slice(0, 40)] = String(fa[q] == null ? '' : fa[q]).slice(0, 3000); });
       var fentry = { day: Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd'), answers: fclean };
       if (req.named === true) fentry.name = String(me.name || '').slice(0, 120);
@@ -3704,7 +3685,16 @@ case 'inbox': {
       var mcsv = String(req.csv || '');
       if (mcsv.length > 400000) throw new Error('The spreadsheet is too large to send');
       var mmsg = { to: mto, subject: msubj, body: mbody, name: 'Connect Lite' };
-      if (mcsv) mmsg.attachments = [Utilities.newBlob(mcsv, 'text/csv', String(req.filename || 'course-feedback.csv').replace(/[^\w .-]+/g, '').slice(0, 80) || 'course-feedback.csv')];
+      /* v353 (Ramy, 11 Dec 2026: "just give them the view that I'm looking at ... is it downloadable? ... can they copy from
+         it?"): the page sends the answers laid out as its own view. It is the email itself, and the same page goes with it
+         as a PDF the center can keep. A page that still sends the spreadsheet is answered as before. */
+      var mhtml = String(req.html || '');
+      if (mhtml.length > 400000) throw new Error('The summary is too large to send');
+      var mname = String(req.filename || 'course-feedback').replace(/[^\w .-]+/g, '').slice(0, 80) || 'course-feedback';
+      if (mhtml) {
+        mmsg.htmlBody = mhtml;
+        mmsg.attachments = [Utilities.newBlob('<html><head><meta charset="utf-8"></head><body style="margin:0">' + mhtml + '</body></html>', 'text/html', 'feedback.html').getAs('application/pdf').setName(mname.replace(/\.\w+$/, '') + '.pdf')];
+      } else if (mcsv) mmsg.attachments = [Utilities.newBlob(mcsv, 'text/csv', mname || 'course-feedback.csv')];
       sendAs_(mmsg);
       return { sent: true, to: mto };
     }
@@ -5325,6 +5315,20 @@ function mergeAssignments_(was, now, who) {
       /* asked for in so many words: the page sends takeBack naming the return it undoes, so an old tab still showing
          "Awaiting marking" is never read as one */
       var asked = I.takeBack !== undefined && I.takeBack !== null && String(I.takeBack) === String(S.returnedAt || S.marked2At || S.marked1At || '');
+      /* A RESUBMISSION NOT SENT BY ITS DEADLINE IS A FAIL (Ramy, 11 Dec 2026: "mark ... as a fail and resub because
+         deadline is passed"). The page sends missedResub naming the return it closes. Only from resubmission_needed, and only
+         on the round the store holds. The store's copy is kept
+         whole (the trainee's unsent draft included); only the stage, the outcome and the tutor's comment move. */
+      if (s === 'resubmission_needed' && i === 'closed' && I.missedResub !== undefined && I.missedResub !== null
+          && String(I.missedResub) === String(S.returnedAt || S.marked1At || '') && String(I.sub1At || '') === String(S.sub1At || '')) {
+        var mr = {}, q; for (q in S) mr[q] = S[q];
+        mr.stage = 'closed'; mr.usedResubmission = true; mr.missedResubAt = new Date().toISOString(); mr.marked2At = mr.missedResubAt;
+        mr.feedback = {}; for (q in (S.feedback || {})) mr.feedback[q] = S.feedback[q];
+        mr.feedback.outcome = 'Fail (on resubmission)';
+        mr.feedback.generalComment2 = String((I.feedback && I.feedback.generalComment2) || 'The resubmission was not submitted by the deadline.');
+        out[k] = mr;
+        continue;
+      }
       if (RET[s] && i === back && sameRound && untouched && asked) {
         var tb = {}, g; for (g in S) tb[g] = S[g];
         tb.stage = back; tb.takenBackAt = new Date().toISOString();
@@ -7272,10 +7276,17 @@ function portfolioMailFor_(set, name, url) {
          that certificates are "usually despatched up to eight weeks after the completion of the course". The line names no
          one who confirms (Ramy, 9 Dec 2026: "yes, change it to once your grade has been confirmed"): the tutors file the
          report once the assessor has confirmed the grade, ahead of Cambridge. */
-      + '<p>Inside are your teaching practices, with your plans, materials, self-evaluations and feedback, and your assignments. Your end-of-course report will go in the same folder once your grade has been confirmed. We will email you when it is there.</p>'
+      /* ONE EMAIL, WHEN THE REPORT IS FILED (Ramy, 10 Dec 2026: "the emails should not go until I file. Period."). It goes
+         when a tutor files this trainee's final report, so the report is already in the folder: no "we will email you". */
+      + '<p>Inside are your teaching practices, with your plans, materials, self-evaluations and feedback, your assignments, and your end-of-course report.</p>'
+      /* the report is the reference (Ramy, 26 Oct 2026: "We don't give generic references ... the report is the reference";
+         10 Dec 2026: "the report also kind of functions as a reference letter") */
+      + '<p>Your end-of-course report is also your reference. Send it with your job applications.</p>'
       + '<p>The link is yours. It will stay open for six months, so download anything you want to keep.</p>'
-      + '<p>It was a real pleasure working with you. We wish you all the best with your teaching, and we would love to hear how you get on.</p>'
-      + (from ? '<p>' + esc(from) + '</p>' : '') + '</div>' };
+      /* on behalf of the center, signed by Ramy alone (Ramy, 10 Dec 2026: "on behalf of IH Istanbul, we wish you ... and
+         then my signature, just mine") */
+      + '<p>On behalf of everyone at IH Istanbul, it was a real pleasure working with you. Good luck with your teaching, and with whatever comes next!</p>'
+      + '<p>Ramy Sakr</p></div>' };
 }
 /* THE REPORT IS IN (Ramy, 9 Dec 2026: "they'll receive an email to let them know when the reports are in their
    portfolios. As soon as we get confirmation from Cambridge"). The end-of-course email promises it. Same sender, same
@@ -7302,16 +7313,22 @@ function portfolioMails_(courseId, set, state) {
     var mine = t && state[t.token], tr = (t.records || {}).tracker || {};
     if (tr.withdrawn) return;   /* someone who left the course is not congratulated on finishing it */
     if (!mine || !mine.folder || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(t.email || ''))) return;
+    /* NOTHING GOES UNTIL THE REPORT IS FILED (Ramy, 10 Dec 2026: "the emails should not go until I file. Period."). Before,
+       the end-of-course email went to everyone at the first run after the course ended, set off by anyone's save. Now
+       each trainee gets one email, when a tutor files their final report: the congratulations, the portfolio and the
+       report together. A trainee who already had the first email (an earlier course) still gets the short one. */
+    var filed = !!(mine['doc:Final report'] || (tr.grades || {}).reportFiledAt);
+    if (!filed) return;
     if (!mine.mailed) {
       var m = portfolioMailFor_(set, t.name, mine.folder);
       sendAs_({ to: String(t.email), subject: m.subject, htmlBody: m.html, name: set.centreName || 'Connect Lite' });
-      mine.mailed = new Date().toISOString(); sent++;
+      mine.mailed = mine.reportMailed = new Date().toISOString(); sent++;
     }
     /* the report's email, once, and never before the end-of-course email that promises it (in the same run when the
        report was already filed, right after it): when either note of the filing is there, the store's own
        (doc:Final report, written by fileDoc) or the page's (tracker.grades.reportFiledAt), as the course's closing reads
        them (v337). A filing moves the course's version, so the next run looks. */
-    if (!mine.reportMailed && (mine['doc:Final report'] || (tr.grades || {}).reportFiledAt)) {
+    if (!mine.reportMailed) {
       var r = portfolioReportMailFor_(set, t.name, mine.folder);
       sendAs_({ to: String(t.email), subject: r.subject, htmlBody: r.html, name: set.centreName || 'Connect Lite' });
       mine.reportMailed = new Date().toISOString(); sent++;
@@ -7468,11 +7485,9 @@ function autoClose_(courseId, set, props, why) {
   if (!people.length) miss.push('no trainees on the course');
   if (ungraded) miss.push(ungraded + ' without a final grade');
   if (unfiled) miss.push(unfiled + (unfiled === 1 ? ' final report not filed' : ' final reports not filed'));
-  var ver = props.getProperty(verKey_(String(courseId))) || '';
-  /* NO TWO QUIET DAYS ANY MORE (v337, Ramy, 5 Dec 2026: "everything is in the center's folder, the reports are submitted,
-     it's all done ... regardless of the forty-eight-hour thing"). The last report filed is the end: the course closes for
-     the tutors at the next half-hourly run once everything above holds and nothing waits to be filed. */
-  if (driveFolderId_(set.exportFolder) && props.getProperty('EXPORT_SEEN_' + courseId) !== ver + EXPORT_DONE_) miss.push('something is waiting to be filed');
+  var ver = props.getProperty(verKey_(String(courseId))) || '', last = parseInt(ver.slice(0, -4), 36);
+  if (!(last > 0) || Date.now() - last < 2 * 864e5) miss.push('something changed in the last two days');
+  if (driveFolderId_(set.exportFolder) && props.getProperty('EXPORT_SEEN_' + courseId) !== ver + '|2') miss.push('something is waiting to be filed');
   if (why) return miss;
   if (miss.length) return false;
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -7584,14 +7599,6 @@ function keptFor_(courseId) {
   Object.keys(st).forEach(function (id) { if (st[id] && st[id].url) { out[id] = st[id].url; any = true; } });
   return any ? out : null;
 }
-/* WHAT "ALL FILED" IS WRITTEN AS (9 Dec 2026). The export marks a course it has caught up with as the course's version
-   plus a generation, and a new generation makes every course file again once: be498d0d8 (6 Dec 2026) moved it from '|2'
-   to '|3' so that each trainee's own materials went in. autoClose_ asks the same question and was left reading '|2',
-   which nothing writes any more. So a course with a center folder always had "something is waiting to be filed", and
-   none could close for its tutors by itself. Found answering Ramy, 9 Dec 2026 ("Will she automatically lose access like
-   the assessor, or do I have to do something?"); "yes, build both and show me". One name for it now, so the two cannot
-   drift apart again. */
-var EXPORT_DONE_ = '|3';
 function exportTick_() {
   var started = Date.now(), props = PropertiesService.getScriptProperties();
   courses_().forEach(function (c) {
@@ -7605,12 +7612,14 @@ function exportTick_() {
         if (!kVer || props.getProperty(kKey) !== kVer) { var kr = keepLinked_(c.id, 10); if (!kr.waiting) props.setProperty(kKey, props.getProperty(verKey_(String(c.id))) || kVer); } } } catch (eK) {}
       if (set.demoToday || set.presentToday || !driveFolderId_(set.exportFolder)) return;
       var ver = props.getProperty(verKey_(String(c.id))) || '', seenKey = 'EXPORT_SEEN_' + c.id;
-      if (ver && props.getProperty(seenKey) === ver + EXPORT_DONE_) return;
+      /* the end counts as a change (10 Dec 2026): the first run after the course ends looks once, saved or not */
+      var endedMark = ''; try { var eAt = courseEndsAt_(c.id, set, true); if (eAt && new Date() >= eAt) endedMark = '|end'; } catch (eE) {}
+      if (ver && props.getProperty(seenKey) === ver + '|3' + endedMark) return;
       var state = courseRead_(c.id, 'exported') || {};
       var r = exportTrainees_(c.id, { state: state, max: 8, handouts: 15 });
       var mailed = 0; if (!r.waiting) { try { mailed = portfolioMails_(c.id, set, r.state); } catch (e2) {} }
       if (r.exported.length || r.handouts || mailed) courseWrite_(c.id, 'exported', r.state);
-      if (!r.waiting) props.setProperty(seenKey, (props.getProperty(verKey_(String(c.id))) || ver) + EXPORT_DONE_);   /* all filed: nothing to do until the course moves again */
+      if (!r.waiting) props.setProperty(seenKey, (props.getProperty(verKey_(String(c.id))) || ver) + '|3' + endedMark);   /* all filed: nothing to do until the course moves again */
     } catch (e) {}
   });
 }
@@ -7657,23 +7666,6 @@ function assertCourseOpen_(course, tutor) {
   if (tutor) return;
   var at = courseEndsAt_(course.id, set);
   if (at && new Date() > at) throw new Error('This course has ended. Its links stopped working when the course finished.');
-}
-/* THE COURSE ADMIN CLOSES LITE FOR THE OTHER TUTORS (Ramy, 9 Dec 2026: "I don't think the tutor should automatically
-   lose access after 5 p.m. on Friday. I think the tutor will lose access when the course admin chooses that they lose
-   access, but the course admin will continue to access the course so they can file the final reports when the time
-   comes"). The tutors share one link, so the Course admin PIN is what tells the course admin apart. Once Course admin
-   has closed the course for the tutors (settings.tutorsClosedAt, written only by setTutorsClosed), every call on the
-   tutor link needs that PIN. The course admin's device asks for it once, remembers it and goes on working; anyone
-   else is refused with TUTORS_CLOSED_, which the pages key on. A course with no Course admin PIN cannot tell anyone
-   apart, so it is never closed this way: Course admin offers the switch only once a PIN is set. The course still
-   closes for everyone once the last report is filed (autoClose_), and the owner always passes. */
-var TUTORS_CLOSED_ = 'The course admin has closed this course for the tutors.';
-function assertTutorsOpen_(course, req) {
-  var set = courseRead_(course.id, 'settings') || {};
-  if (!set.tutorsClosedAt) return;
-  if (!(courseRead_(course.id, 'pins') || {}).admin) return;
-  if (!String(req.adminPin || '').replace(/\s+/g, '')) throw new Error(TUTORS_CLOSED_);
-  requireAdminPin_(course, req, false);   // 'Wrong admin PIN', or the ten-minute wait after five wrong
 }
 function assertAssessorInDate_(course) {
   var exp = assessorExpiry_(course.id);
