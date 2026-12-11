@@ -1,5 +1,5 @@
 /* Help on Course feedback (33_course_feedback.html), 30 Nov 2026. One page, two sides. A trainee answers sixteen short
- * questions (one tap each, a Comment button beside each for an optional comment), may tick Add my name to my answers,
+ * questions (one tap each, an open box under each for an optional comment), may tick Add my name to my answers,
  * and presses Send my feedback; after that the page only says thank you. It opens when a tutor releases it or its
  * opening time comes; a center may use its own form instead (a button that opens it), or none. A tutor chooses the
  * form, sets when it opens (Open at, Release it now, Close it again), sets how many answers must be in before
@@ -24,16 +24,15 @@ HubHelpGuides.add('33_course_feedback', function(h){
   var firstBlank = function(){ var f = qa('#form fieldset.scale').filter(function(fs){ return !q('input:checked', fs); })[0]; return f ? q('label', f) : null; };
   var tGuide = {
     give_feedback: { for: 'Give my course feedback from start to finish (how do I fill this in, how do I answer, where do I start, what do I do here, how do I send it).', avail: { exists: '#form' }, steps: [
-      { text: 'Tap one answer under the first question: Poor, Fair, Good or Excellent. For your own words, press Comment beside it.', aim: firstBlank, snap: answered, ok: function(s){ return answered() > s; }, skip: function(){ return !firstBlank(); } },
+      { text: 'Tap one answer under the first question: Poor, Fair, Good or Excellent. For your own words, write in the box under it.', aim: firstBlank, snap: answered, ok: function(s){ return answered() > s; }, skip: function(){ return !firstBlank(); } },
       { text: 'Go down the page the same way, one tap for each question. Any can be left out. Then press Send my feedback, at the bottom. It cannot be changed afterward.', aim: '#sendBtn',
         done: { any: [{ exists: '.card.done' }, { text: '#status', has: 'first' }, { text: '#status', has: 'Not sent' }] } }
     ], end: function(){ if (q('.card.done')) return 'It is sent. Thank you.'; var st = (q('#status') || {}).textContent || ''; return /first/.test(st) ? 'Nothing was sent: answer at least one question first.' : 'It was not sent. Try again in a moment.'; } },
     answer_question: { for: 'Answer a question (tap Poor, Fair, Good or Excellent; rate the course).', avail: { exists: '#form' }, steps: [
       { text: 'Tap one answer under a question: Poor, Fair, Good or Excellent.', aim: firstBlank, snap: answered, ok: function(s){ return answered() > s; } }
     ], end: 'Tapped. Tapping another answer on the same question changes it.' },
-    comment: { for: 'Add a comment to a question (write something, explain my answer).', avail: { exists: '#form .cbtn' }, steps: [
-      { text: 'Press Comment, beside the question\'s answers. On a phone it is under them.', aim: '#form .cbtn[aria-expanded="false"]', done: { count: '#form .cbtn[aria-expanded="true"]' }, skip: { focus: '#form textarea' } },
-      { text: 'Write your comment in the box that opened.', aim: function(){ var a = h.active(); return a && a.matches && a.matches('#form textarea') ? a : h.firstSeen('#form textarea:not([hidden])'); },
+    comment: { for: 'Add a comment to a question (write something, explain my answer).', avail: { exists: '#form textarea' }, steps: [
+      { text: 'Write in the box under the question, headed Your comment (optional).', aim: function(){ var a = h.active(); return a && a.matches && a.matches('#form textarea') ? a : h.firstSeen('#form textarea'); },
         done: { typed: '#form textarea', min: 6 }, settle: true }
     ], end: 'The comment is with that question. It goes when you press Send my feedback.' },
     add_name: { for: 'Put my name on my answers, or send them anonymously (anonymous, named).', avail: { exists: '#named' }, steps: [

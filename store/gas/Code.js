@@ -3680,7 +3680,10 @@ case 'inbox': {
       if (read_(course.id, me.token, 'courseFeedbackSent')) return { sent: true, already: true };
       var fa = (req.answers && typeof req.answers === 'object') ? req.answers : {};
       var fclean = {};
-      Object.keys(fa).slice(0, 24).forEach(function (q) { fclean[String(q).slice(0, 40)] = String(fa[q] == null ? '' : fa[q]).slice(0, 3000); });
+      /* 40, not 24 (store v352, deployed @371, Ramy, 11 Dec 2026: "they all left the last 3"): the form sends a rating and a
+         comment for each of its sixteen questions, 30 answers, and the cut at 24 dropped workload, recommend, "anything
+         else" and quote from every answer C/21 sent. */
+      Object.keys(fa).slice(0, 40).forEach(function (q) { fclean[String(q).slice(0, 40)] = String(fa[q] == null ? '' : fa[q]).slice(0, 3000); });
       var fentry = { day: Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd'), answers: fclean };
       if (req.named === true) fentry.name = String(me.name || '').slice(0, 120);
       courseUpdate_(course.id, 'courseFeedback', function (list) { list.push(fentry); return list; });
