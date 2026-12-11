@@ -1602,6 +1602,33 @@ case 'inbox': {
        course-level kind only where the live one no longer reads, and then all
        its pieces from the backup together. It never removes a record, and
        never touches a course it was not given. */
+    /* WHAT A NIGHT'S BACKUP HOLDS OF A COURSE'S TP MATERIALS (11 Dec 2026). Read-only, owner only. C/21's returned TPs
+       lost the list of their materials before v340; each night's backup still holds every trainee's plan as it stood,
+       with the list. Without `backup` it names the backups there are. It opens the backup copy only, never the live
+       sheet, and writes nothing anywhere. */
+    case 'backupMats': {
+      requireOwner_(owner);
+      var bmId = String(req.backup || '').trim();
+      if (!bmId) { var bmL = [], bmIt = backupFolder_().getFiles(); while (bmIt.hasNext()) { var bmF = bmIt.next(); bmL.push({ id: bmF.getId(), name: bmF.getName() }); } return { backups: bmL }; }
+      var bmCourse = String(req.course || '').trim(); if (!bmCourse) throw new Error('Which course?');
+      var bmSh = SpreadsheetApp.openById(bmId).getSheetByName(SHEET_RECORDS); if (!bmSh) return { rows: [] };
+      var bmLast = bmSh.getLastRow(), bmRows = bmLast < 2 ? [] : bmSh.getRange(2, 1, bmLast - 1, 4).getValues(), bmOut = [];
+      var bmPick = function (pl) { if (!pl || typeof pl !== 'object') return null;
+        var fs = (Array.isArray(pl.matsFiles) && pl.matsFiles.length) ? pl.matsFiles : (pl.matsFile ? [pl.matsFile] : []);
+        fs = fs.filter(Boolean).map(function (f) { return { name: String(f.name || ''), url: String(f.url || ''), id: String(f.id || '') }; });
+        var lk = String(pl.matsLink || ''); return (fs.length || lk) ? { link: lk, files: fs } : null; };
+      bmRows.forEach(function (r) {
+        if (String(r[0]) !== bmCourse) return;
+        var k = String(r[2]); if (k !== 'plan' && k !== 'feedback' && !/^tpHistory/.test(k)) return;
+        var d; try { d = JSON.parse(unpackRecord_(r[3])); } catch (e) { bmOut.push({ token: String(r[1]), kind: k, unread: 1 }); return; }
+        var each = function (kind, e) { if (!e || typeof e !== 'object') return; var st = e.state || {};
+          var m = bmPick(st.plan) || bmPick(st.doc && st.doc.plan) || bmPick(st.mats);
+          var tp = String((st.f && st.f.fTP) || (st.plan && (st.plan.tp || st.plan.fTP)) || '');
+          if (m) bmOut.push({ token: String(r[1]), kind: kind, label: String(e.label || ''), tp: tp, status: String(e.status || ''), link: m.link, files: m.files }); };
+        if (k === 'tpHistory') Object.keys(d || {}).forEach(function (n) { each('tpHistory:' + n, d[n]); }); else each(k, d);
+      });
+      return { rows: bmOut };
+    }
     case 'restoreFromBackup': {
       requireOwner_(owner);
       var bid = String(req.backup || '').trim();
