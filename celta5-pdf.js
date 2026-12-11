@@ -349,6 +349,19 @@
        29 Sep 2026. */
     if (d.gradeReviewComments) drawStageText(page, f.regular, d.gradeReviewComments, { x0: 62, y0: 583, x1: 534, y1: 772 }, 'The grade review comments', 12.5);
   }
+  /* CAMBRIDGE'S OWN TWO LINES, ON PAGES 3 AND 6 (Ramy, 11 Dec 2026: "the first two signatures on the CELTA 5 inside Lite
+     are page 3 and 6. Why aren't they signed like the rest?"). Cambridge prints "Name ... Signed ..." under the portfolio
+     requirements (page 3) and under the appeals procedure (page 6). Until now those stayed blank and the confirmations
+     went only on the appended centre record, so a reader at page 3 or 6 saw a trainee who had not signed. Each is now
+     drawn where Cambridge put it, like every other signature. Cambridge gives these two no date line; the date stays on
+     the centre record at the end. Positions measured on the July 2023 master. */
+  function drawConfirmationLines(pagePortfolio, pageAppeals, f, d){
+    if (!d) return;
+    if (d.portfolioConfirmedAt) { const n = d.portfolioSignatureName || d.candidateName;
+      drawSignature(pagePortfolio, f.regular, n, 124, 743.2, 164); drawSigned(pagePortfolio, f.regular, n, d.portfolioSignatureInk, 330, 743.2, 166); }
+    if (d.appealsConfirmedAt) { const n = d.appealsSignatureName || d.candidateName;
+      drawSignature(pageAppeals, f.regular, n, 138, 606.4, 345); drawSigned(pageAppeals, f.regular, n, d.appealsSignatureInk, 138, 646.2, 345); }
+  }
   /* An appended page, not one of Cambridge's: the centre's own record that the
      candidate was given, and signed for, the portfolio requirements and the
      appeals procedure. It travels with the export because a Stage One appeal
@@ -429,6 +442,7 @@
     drawStage3Notes(at(PAGE_INDEX.stage3Notes), fonts, input.stage3Notes);
     drawStage3Overall(at(PAGE_INDEX.stage3Overall), fonts, input.stage3Overall);
     drawFinalDeclaration(at(PAGE_INDEX.finalDeclaration), fonts, input.finalDeclaration);
+    drawConfirmationLines(at(4), at(7), fonts, input.confirmations);
     drawConfirmations(out.addPage([595.28, 841.89]), fonts, input.confirmations);
     return out.save();
   }
