@@ -41,7 +41,7 @@
 <title>Connect Lite — CELTA 5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="hub-tokens.css?v=202612111300">
+<link rel="stylesheet" href="hub-tokens.css?v=202612111402">
 <style>
   body{background:var(--sand); color:var(--ink); font-family:'Karla',sans-serif; margin:0;}
   .board{max-width:1240px; margin:0 auto; padding:26px 20px 80px;}   /* wider, so the writing is not tight (Ramy, 19 Nov 2026); was 980px, same layout */
@@ -261,7 +261,7 @@
   @media(prefers-reduced-motion:reduce){ .c5r i{transition:none;} .c5r li.attn.first i, section.part:target{animation:none;} }
   @media print{ .c5r{display:none !important;} }
 </style>
-<link rel="stylesheet" href="hub-house.css?v=202612111300">
+<link rel="stylesheet" href="hub-house.css?v=202612111402">
 </head>
 <body data-ink="doc" class="hub-celta5 hub-paper hub-course">
 <div class="board">
@@ -274,22 +274,22 @@
      fonts come from the store only when the button is pressed. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
-<script src="celta5-pdf.js?v=202612111300"></script>
-<script src="hub-hand.js?v=202612111300"></script>
-<script src="hub-ink.js?v=202612111300"></script>
-<script src="assignment-defaults.js?v=202612111300"></script>
-<script src="celta5-text.js?v=202612111300"></script>
-<script src="celta5-appendix.js?v=202612111300"></script>
-<script src="celta5-criteria.js?v=202612111300"></script>
-<script src="hub-crit-learn.js?v=202612111300"></script>
-<script src="hub-crit-vocab.js?v=202612111300"></script>
-<script src="hub-tracker.js?v=202612111300"></script>
-<script src="observation-defaults.js?v=202612111300"></script>
-<script src="hub-shared.js?v=202612111300"></script>
-<script src="hub-store.js?v=202612111300"></script>
-<script src="hub-say.js?v=202612111300"></script>
-<script src="hub-sync.js?v=202612111300"></script>
-<script src="hub-notebook.js?v=202612111300"></script>
+<script src="celta5-pdf.js?v=202612111402"></script>
+<script src="hub-hand.js?v=202612111402"></script>
+<script src="hub-ink.js?v=202612111402"></script>
+<script src="assignment-defaults.js?v=202612111402"></script>
+<script src="celta5-text.js?v=202612111402"></script>
+<script src="celta5-appendix.js?v=202612111402"></script>
+<script src="celta5-criteria.js?v=202612111402"></script>
+<script src="hub-crit-learn.js?v=202612111402"></script>
+<script src="hub-crit-vocab.js?v=202612111402"></script>
+<script src="hub-tracker.js?v=202612111402"></script>
+<script src="observation-defaults.js?v=202612111402"></script>
+<script src="hub-shared.js?v=202612111402"></script>
+<script src="hub-store.js?v=202612111402"></script>
+<script src="hub-say.js?v=202612111402"></script>
+<script src="hub-sync.js?v=202612111402"></script>
+<script src="hub-notebook.js?v=202612111402"></script>
 <script type="text/x-hub-app">
 const MODE = window.HubMode;            // trainee | tutor | assessor
 const IS_TRAINEE = MODE === 'trainee', IS_TUTOR = MODE === 'tutor';
@@ -1021,6 +1021,10 @@ function c5Closed(who){
    reads No absences, ticked; each absence row, unavoidable or other, is open until its Tutor comment / signature box
    has something in it. An empty row (every box blank) is not an absence. */
 function c5Att(att){
+  /* FULL HOURS IS ENOUGH (Ramy, 11 Dec 2026: "there's also like a box at the bottom that reads 120 out of 120. So that
+     should be enough really to trigger a tick"). Hours attended, as the box below shows it, equal to the course's hours. */
+  const tot = Number(SETTINGS.totalHours || 0), got = Number(String((att && att.attended) || hoursFallback() || '').replace(',', '.'));
+  if (tot > 0 && got >= tot) return [got + ' of ' + tot + ' hours', 'good'];
   const rows = [].concat((att && att.rows) || [], (att && att.other) || []).filter(r => r && Object.keys(r).some(k => String(r[k] || '').trim()));
   if (!rows.length) return ['No absences', 'good'];
   const open = rows.filter(r => !String(r.tutor || '').trim()).length;
