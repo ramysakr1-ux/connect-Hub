@@ -232,7 +232,12 @@ function staff(){
      30 the form sends, so C/21's first five answers lost workload, recommend, "anything else" and quote. A question no
      answer holds at all is left out of the page, the spreadsheet and the email: the center would read it as the
      trainees leaving it blank, which they did not. A question someone saw and left blank is still shown. */
-  const KEPT = QS.filter(x => list.some(e => { const a = e.answers || {}; return (x.id in a) || ((x.id + 'Note') in a); }));
+  /* EVERY ANSWER, NOT SOME (Ramy, 11 Dec 2026: "those ones didn't show ... they will not show at all. We agreed on that").
+     The first rule kept a question if any answer had it, so the one C/21 answer sent after the store was fixed brought
+     workload, recommend, "anything else" and the quote question back, as 1 of 7. A question is shown, counted, put in the
+     spreadsheet and emailed only when every answer carries it; on a course where everyone answered the same form,
+     nothing changes. */
+  const KEPT = QS.filter(x => list.length && list.every(e => { const a = e.answers || {}; return (x.id in a) || ((x.id + 'Note') in a); }));
   function sentCard(){
     const ro = rec('connect_roster_v1') || {}, ts = Object.values(ro.trainees || {}).filter(t => t && t.name && !/^maya\./.test(String(t.id || '')));
     if (!ts.length || !ts.some(t => 'cfSent' in t)) return '';
