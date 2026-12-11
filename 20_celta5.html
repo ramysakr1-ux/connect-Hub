@@ -197,6 +197,13 @@
      have five and six columns */
   .absence{display:grid; gap:6px; margin:6px 0;}
   @media(max-width:760px){ .absence{grid-template-columns:1fr 1fr !important;} }
+  /* each box under its own heading, and the box grows with what is written (Ramy, 11 Dec 2026: "why is it that I can't
+     see that part about reasons for absence?"): five one-line boxes with no headings cut every long entry to its start */
+  .absence{align-items:start; padding:10px 0; border-bottom:1px solid var(--sand-line);}
+  .abscell{display:flex; flex-direction:column; gap:4px; min-width:0;}
+  .abscell > span{font-size:0.74rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--grey);}
+  .abscell textarea{width:100%; box-sizing:border-box; min-height:2.6em; resize:vertical; overflow:hidden; font:inherit; font-size:0.88rem; line-height:1.45; padding:7px 9px;}
+  .abscell .ro{overflow-wrap:anywhere;}
   .mk label.wide{padding:3px 5px;}
   table.grid.stickhead thead th{position:sticky; top:0; z-index:2; background:var(--paper); box-shadow:0 1px 0 var(--sand-line); vertical-align:bottom;}
   th.tut-th{text-align:center;} th.tut-th > span{display:block;}
@@ -1440,8 +1447,8 @@ const ABS_PLACE = { date:'Date / times', session:'Session missed', reason:'Reaso
 function absenceRow(r, i, mine, which){
   const cells = ABS_CELLS[which || 'abs'];
   const style = ` style="grid-template-columns:repeat(${cells.length},1fr)"`;
-  if (!mine) return `<div class="absence"${style}>${cells.map(k => `<div class="ro ${r[k]?'':'empty'}">${esc(r[k] || '–')}</div>`).join('')}</div>`;
-  return `<div class="absence"${style}>${cells.map(k => `<input type="text" data-abs="${i}" data-which="${which || 'abs'}" data-k="${k}" value="${esc(r[k] || '')}" placeholder="${ABS_PLACE[k]}">`).join('')}</div>`;
+  if (!mine) return `<div class="absence"${style}>${cells.map(k => `<div class="abscell"><span>${ABS_PLACE[k]}</span><div class="ro ${r[k]?'':'empty'}">${esc(r[k] || '–')}</div></div>`).join('')}</div>`;
+  return `<div class="absence"${style}>${cells.map(k => `<label class="abscell"><span>${ABS_PLACE[k]}</span><textarea rows="1" data-abs="${i}" data-which="${which || 'abs'}" data-k="${k}">${esc(r[k] || '')}</textarea></label>`).join('')}</div>`;
 }
 
 /* ---- writing --------------------------------------------------------------- */
@@ -1563,6 +1570,8 @@ function bind(){
   }));
   app.querySelectorAll('[data-final]').forEach(el => el.addEventListener('change', () => { if (!IS_TRAINEE) return; C.final = C.final || {}; C.final.checks = C.final.checks || {}; C.final.checks[el.dataset.final] = el.checked; saveC(); }));
   const absList = which => { TT.attendance = TT.attendance || {}; const k = which === 'oth' ? 'other' : 'rows'; return (TT.attendance[k] = TT.attendance[k] || []); };
+  /* the absence boxes grow with their text, so a long reason is read whole */
+  app.querySelectorAll('textarea[data-abs]').forEach(t => { const fit = () => { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; fit(); t.addEventListener('input', fit); t.addEventListener('focus', fit); });
   app.querySelectorAll('[data-abs]').forEach(el => el.addEventListener('input', () => { if (!IS_TUTOR) return; const list = absList(el.dataset.which); const r = list[+el.dataset.abs] = list[+el.dataset.abs] || {}; r[el.dataset.k] = el.value; saveT(); }));
   app.querySelectorAll('[data-add-absence]').forEach(b => b.addEventListener('click', () => { if (!IS_TUTOR) return; absList(b.dataset.addAbsence).push({}); saveT(); render(); }));
   /* An election is a three-state answer: agreed, did not agree, not answered. */
