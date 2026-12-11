@@ -158,7 +158,7 @@ HubHelpGuides.add('12_assessor_pack', function(h){
     }),
     facts: commonFacts.concat([
       'The assessor link is read only: nothing here, or on the pages it opens, can be changed.',
-      function(){ var a = ((q('#accessLine') || {}).textContent || '').replace(/^Read-only assessor view · /, ''); return /stops working|does not expire/.test(a) ? 'About the assessor link: ' + a + '.' : ''; },
+      function(){ var a = ((q('#accessLine') || {}).textContent || '').replace(/^Read-only assessor view · /, ''); return /keeps working|stops working|does not expire/.test(a) ? 'About the assessor link: ' + a + '.' : ''; },
       'Trainees you are observing are the ones the center chose for the visit. Every other trainee is below them, and any of them can be read.',
       'Open Appian, at the top, opens Cambridge\'s Appian in a new tab. If the center gave a course notification reference, it shows beside it.',
       'Take a tour of Lite, at the foot, opens the rest of the course read only: the tracker, the TP points, the input sessions and the shared materials.',

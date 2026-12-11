@@ -585,7 +585,10 @@ function handle_(req) {
   var tutor = !!byTutor;
   var assessor = !!byAssessor;
   var course = byTutor || byAssessor || null;
-  if (assessor) assertAssessorInDate_(course);
+  /* THE ASSESSOR'S LINK IS NOT ON A TIMER (v350, deployed @369, Ramy, 11 Dec 2026: "the assessor will need access to Lite
+     to copy the grades into Appian ... she can't lose access yet. I think the assessor should be triggered manually ... like
+     the course tutors"). Like the tutor link it stops only when the course is closed (settings.courseClosed, by the owner
+     or the end-of-course export): see assertCourseOpen_. The center's register link keeps its own end-of-course stop. */
 
   // A request carrying the assessor key never writes, even with a trainee's
   // token alongside it: the link is read-only by definition.
@@ -656,7 +659,7 @@ function handle_(req) {
   }
   /* v270: the course's links end with the course (assertCourseOpen_). Not the owner, not a volunteer student's own link,
      and never a ping. The trainee view (Maya) is a tutor's tool and follows the tutors' rule. */
-  if (course && !owner && !vol && op !== 'ping') assertCourseOpen_(course, tutor || !!(me && me.template));
+  if (course && !owner && !vol && op !== 'ping') assertCourseOpen_(course, tutor || assessor || !!(me && me.template));
   /* ...and Course admin can close the course for the other tutors (9 Dec 2026): see assertTutorsOpen_ */
   if (course && tutor && !owner && op !== 'ping') assertTutorsOpen_(course, req);
 
@@ -1719,15 +1722,13 @@ case 'inbox': {
     }
     case 'assessorLink': {
       requireTutor_(tutor);
-      var ex0 = assessorExpiry_(course.id);
-      return { key: courseKey_('assessor', course.id), expires: ex0 ? ex0.toISOString() : null };
+      return { key: courseKey_('assessor', course.id), expires: null };   /* 11 Dec 2026: no timer on the assessor's link */
     }
     case 'rotateAssessorKey': {
       requireTutor_(tutor); requireAdminPin_(course, req, owner);
       var na = newKey_();
       PropertiesService.getScriptProperties().setProperty(keyProp_('assessor', course.id), na);
-      var ex1 = assessorExpiry_(course.id);
-      return { key: na, expires: ex1 ? ex1.toISOString() : null };
+      return { key: na, expires: null };   /* 11 Dec 2026: no timer on the assessor's link */
     }
     // A holder of the current key mints a new one; every old tutor link for
     // THIS course dies at once. The new key is returned to that caller only.
@@ -1929,7 +1930,7 @@ case 'inbox': {
       if (tutor) boot.course.revs = courseRead_(course.id, 'revs') || {};
       /* v210: whether Course admin has a PIN, so its door knows before it opens (never the PIN, nor its hash) */
       if (tutor) boot.adminPin = !!(courseRead_(course.id, 'pins') || {}).admin;
-      if (assessor) { var exb = assessorExpiry_(course.id); boot.assessor = { expires: exb ? exb.toISOString() : null }; }
+      if (assessor) boot.assessor = { expires: null };   /* 11 Dec 2026: no timer on the assessor's link */
       if (reader) {
         /* v53: the assessor's link never carries a candidate's address. */
         boot.roster = withoutEmails_(rosterWithRecords_(course.id, TUTOR_WRITES), assessor);
