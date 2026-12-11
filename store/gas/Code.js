@@ -4075,7 +4075,10 @@ case 'inbox': {
          through the link Lite gives them as view only. The page says so in red. */
       var efOpen = '';
       try { var efAcc = efFolder.getSharingAccess(); if (efAcc === DriveApp.Access.ANYONE_WITH_LINK || efAcc === DriveApp.Access.ANYONE) efOpen = (efFolder.getSharingPermission() === DriveApp.Permission.EDIT) ? 'edit' : 'view'; } catch (e) {}
-      return { ok: efWrote, seen: true, folder: efFolder.getName(), account: efWho, linkOpen: efOpen };
+      /* THE PORTFOLIOS LINK (Ramy, 11 Dec 2026: "one link enough to all of them"). Course admin opens the Portfolios folder
+         inside the center's folder from here. Only found, never made: it appears once Lite has filed the first document. */
+      var efPf = ''; try { var efPit = efFolder.getFoldersByName('Portfolios'); if (efPit.hasNext()) efPf = efPit.next().getUrl(); } catch (e) {}
+      return { ok: efWrote, seen: true, folder: efFolder.getName(), account: efWho, linkOpen: efOpen, portfolios: efPf };
     }
     case 'folderTrainees': {
       requireTutor_(tutor);

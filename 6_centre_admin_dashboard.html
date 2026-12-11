@@ -854,6 +854,8 @@
         </div>
         <p class="hintline">When the course ends, each trainee’s portfolio is saved here as PDFs, one folder per trainee.</p>
         <p class="hintline" id="exportFolderMsg" role="status" hidden></p>
+        <!-- One link to every trainee's portfolio (Ramy, 11 Dec 2026: "one link enough to all of them"). -->
+        <p id="portfoliosRow" hidden style="margin-top:8px;"><a class="btn btn-sand" id="portfoliosLink" href="#" target="_blank" rel="noopener">Open the portfolios</a></p>
       </div>
       <!-- The three things the final course report states that nothing else on
            the course records (Handbook 7.11: the report gives the course hours,
@@ -1734,8 +1736,10 @@ function paintDateWarn(){
     msg.style.color = kind === 'good' ? 'var(--fb-good)' : kind === 'busy' ? 'var(--grey)' : 'var(--brick)';
     box.style.borderColor = kind === 'bad' ? 'var(--brick)' : ''; box.style.boxShadow = kind === 'bad' ? '0 0 0 2px var(--brick)' : ''; };
   let seq = 0;
+  const pfRow = document.getElementById('portfoliosRow'), pfLink = document.getElementById('portfoliosLink');
+  const showPf = u => { if (!pfRow || !pfLink) return; pfRow.hidden = !u; if (u) pfLink.href = u; };
   async function check(){
-    const url = box.value.trim(), mine = ++seq;
+    const url = box.value.trim(), mine = ++seq; showPf('');
     if (!url) { say('No folder yet. Without one, the trainees’ portfolios cannot be saved for the center when the course ends.', 'bad'); return; }
     if (!/\/folders\/[A-Za-z0-9_-]{10,}|[?&]id=[A-Za-z0-9_-]{10,}/.test(url)) { say('This is not a link to a Google Drive folder. Check the link again.', 'bad'); return; }
     if (!window.HubStore || !HubStore.call) { say('The folder could not be checked from this page. Reload and try again.', 'bad'); return; }
@@ -1744,6 +1748,7 @@ function paintDateWarn(){
       const r = await HubStore.call({ op: 'exportFolderCheck', url: url });
       if (mine !== seq) return;
       const who = r && r.account ? r.account : '';
+      if (r && r.seen && r.portfolios) showPf(r.portfolios);
       if (r && r.ok && r.linkOpen) say('Connect Lite can save into “' + r.folder + '”, but the folder is open to anyone with the link' + (r.linkOpen === 'edit' ? ', as an editor' : '') + '. Each trainee’s own portfolio link would then open more than it should' + (r.linkOpen === 'edit' ? ', and let them change their files' : '') + '.' + how(who), 'bad');
       else if (r && r.ok) say('Connect Lite can save into “' + r.folder + '”. This page keeps the folder by itself.', 'good');
       else if (r && r.seen) say('Connect Lite can open “' + r.folder + '” but cannot save into it.' + how(who), 'bad');
