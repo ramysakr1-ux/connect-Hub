@@ -117,10 +117,10 @@ HubHelpGuides.add('33_course_feedback', function(h){
     print_summary: { for: 'Print the answers, or save them as a PDF.', avail: { exists: '#print' }, steps: [
       { text: 'Press Print or save as PDF, under Keep them.', aim: '#print', done: { click: '#print' } }
     ], end: function(){ return (window.hubDemoLocked && window.hubDemoLocked()) ? 'This is a demo course, so printing is turned off.' : 'Only the answers print, not the settings. Choose Save as PDF as the printer to keep a file.'; } },
-    email: { for: 'Email the answers to the center (send the summary and the spreadsheet).', avail: { exists: '#mail' }, steps: [
+    email: { for: 'Email the answers to the center (the answers as this page shows them, with the same page as a PDF).', avail: { exists: '#mail' }, steps: [
       { text: 'Click the box under The center\'s email.', aim: '#sendTo', done: { focus: '#sendTo' }, skip: function(){ return /@/.test(h.val('#sendTo')); } },
       { text: 'Type the center\'s email address.', aim: '#sendTo', done: { typed: '#sendTo', min: 6 }, settle: 2000, skip: function(){ return /@.+\./.test(h.val('#sendTo')); } },
-      { text: 'Press Email them to the center. The summary and the spreadsheet go to that address.', aim: '#mail', done: { all: [{ click: '#mail' }, function(){ return said('#mailStatus'); }] } }
+      { text: 'Press Email them to the center. The answers go to that address as this page shows them, with the same page as a PDF.', aim: '#mail', done: { all: [{ click: '#mail' }, function(){ return said('#mailStatus'); }] } }
     ], end: function(){ var t = (q('#mailStatus') || {}).textContent || ''; return /^Sent/.test(t) ? t : 'It was not sent. The line beside the button says why.'; } },
     back: back
   };
@@ -136,8 +136,8 @@ HubHelpGuides.add('33_course_feedback', function(h){
     'Answers are anonymous unless a trainee ticks Add my name to my answers.',
     function(){ var m = h.val('#minComments'); return 'Comments from anonymous answers are held until ' + (m || 'five') + ' trainees have answered, so a comment cannot show whose it is. The taps show at once, and so do named comments.'; },
     function(){ var n = count(); return n ? n + (n === 1 ? ' trainee has' : ' trainees have') + ' answered. Each question shows a tally, and the comments under it.' : 'No answers yet. The tallies and Keep them appear once a trainee has answered.'; },
-    'Keep them: Download the spreadsheet saves every answer, one row each. Print or save as PDF prints the answers only. Email them to the center sends the summary and the spreadsheet.',
-    'The held comments stay out of the spreadsheet, the print and the email too, until enough trainees have answered.',
+    'Keep them: Download the spreadsheet saves every answer, one row each. Print or save as PDF prints the answers only. Email them to the center sends the answers as this page shows them, with the same page as a PDF; the spreadsheet stays with you.',
+    'The held comments stay out of the spreadsheet, the print, the email and its PDF too, until enough trainees have answered.',
     'Close it again stops new answers and also clears the Open at time. Answers already in are kept.',
     'Back, at the top left, goes to the tutor dashboard.'
   ];

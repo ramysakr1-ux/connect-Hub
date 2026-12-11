@@ -281,7 +281,7 @@ function staff(){
       + (list.length ? KEPT.map(x => '<div style="margin-top:22px"><h3 style="margin:0;font:600 1.05rem Newsreader,serif">' + esc(x.q) + '</h3>' + (x.scale ? tally(x) : '') + notes(x) + '</div>').join('') : '')
     + '</div>'
     + (list.length ? '<div class="card noprint"><h2 style="margin:0 0 4px;font:700 1.3rem Newsreader,serif;color:var(--teal)">Keep them</h2>'
-      + '<p style="margin:0 0 6px;color:#4A4843">Download every answer as a spreadsheet, print the summary, or email both to the center.</p>'
+      + '<p style="margin:0 0 6px;color:#4A4843">Download every answer as a spreadsheet for yourself, print the summary, or email the summary to the center, with the same page as a PDF.</p>'
       + '<div class="row"><button type="button" class="line" id="csv">Download the spreadsheet</button><button type="button" class="line" id="print">Print or save as PDF</button></div>'
       + '<label class="f" for="sendTo">The center\u2019s email</label><input type="email" id="sendTo" placeholder="name@center.com" value="' + esc(cf.sendTo || '') + '" style="font:inherit;font-size:.92rem;padding:10px 12px;border:1.5px solid var(--sand-line);border-radius:8px;width:100%;max-width:420px">'
       + '<div class="row"><button type="button" class="gold" id="mail">Email them to the center</button><span class="status" id="mailStatus" role="status"></span></div></div>' : '');
@@ -291,6 +291,33 @@ function staff(){
     const head = ['Day', 'Name'].concat(KEPT.reduce((a, x) => a.concat(x.scale ? [x.q] : []).concat(x.note ? [x.scale ? x.q + ' (comment)' : x.q] : []), []));
     const rows = list.map(e => { const a = e.answers || {}, h = hidden(e); return [h ? '' : (e.day || ''), e.name || 'Anonymous'].concat(KEPT.reduce((r, x) => r.concat(x.scale ? [a[x.id] || ''] : []).concat(x.note ? [h ? '' : (a[x.id + 'Note'] || '')] : []), [])); });
     return '\ufeff' + [head].concat(rows).map(r => r.map(cell).join(',')).join('\r\n');
+  };
+  /* THE CENTER GETS THE PAGE, NOT A SPREADSHEET (Ramy, 11 Dec 2026: "the spreadsheet looks like shit ... why would I scroll
+     sideways? ... just give them the view that I'm looking at"; "is it downloadable? ... can they copy from it?"). The
+     email is the answers as this page shows them, laid out for an email, and the same page goes with it as a PDF the
+     center can keep. The spreadsheet stays on this page for the tutors. Email programs cannot read the site's colours,
+     so each is turned into plain red, green and blue here, from the site's own tokens. */
+  const rgbOf = v => { try { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d');
+    g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(v).trim() || 'black'; g.fillRect(0, 0, 1, 1);
+    const d = g.getImageData(0, 0, 1, 1).data; return 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; } catch (e) { return 'black'; } };
+  const viewHtml = () => {
+    const C = { ink: rgbOf('--ink'), grey: rgbOf('--grey'), teal: rgbOf('--teal'), line: rgbOf('--sand-line'), wash: rgbOf('--sand'), paper: rgbOf('--paper') };
+    const serif = 'Georgia,serif', sans = 'Arial,Helvetica,sans-serif';
+    const bars = x => { const n = {}; x.scale.forEach(v => n[v] = 0); list.forEach(e => { const v = (e.answers || {})[x.id]; if (v in n) n[v]++; });
+      const max = Math.max(1, ...Object.values(n));
+      return '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0 4px;font-family:' + sans + ';font-size:13px;color:' + C.ink + '">' + x.scale.map(v =>
+        '<tr><td style="padding:3px 12px 3px 0;white-space:nowrap">' + esc(v) + '</td><td style="padding:3px 0;width:220px"><div style="background:' + C.wash + ';border:1px solid ' + C.line + ';height:10px;width:220px">'
+        + (n[v] ? '<div style="background:' + C.teal + ';height:10px;width:' + Math.round(220 * n[v] / max) + 'px"></div>' : '') + '</div></td><td style="padding:3px 0 3px 10px;font-weight:bold">' + n[v] + '</td></tr>').join('') + '</table>'; };
+    const quotes = x => list.filter(e => !hidden(e) && ((e.answers || {})[x.id + 'Note'] || '').trim()).map(e =>
+      '<div style="margin:8px 0 0;padding:8px 12px;border-left:3px solid ' + C.line + ';font-family:' + sans + ';font-size:13px;line-height:1.5;color:' + C.ink + '">'
+      + esc(e.answers[x.id + 'Note']).replace(/\n/g, '<br>') + '<div style="margin-top:4px;font-size:11.5px;color:' + C.grey + '">' + (e.name ? esc(e.name) : 'Anonymous') + '</div></div>').join('');
+    return '<div style="max-width:640px;margin:0 auto;padding:24px;background:' + C.paper + ';color:' + C.ink + '">'
+      + '<div style="font-family:' + sans + ';font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:' + C.grey + '">' + esc((cs.courseName || '') + (cs.centreName ? ' \u00b7 ' + cs.centreName : '')) + '</div>'
+      + '<h1 style="margin:4px 0 2px;font-family:' + serif + ';font-size:26px;font-weight:normal;color:' + C.ink + '">Course feedback</h1>'
+      + '<p style="margin:0 0 6px;font-family:' + sans + ';font-size:14px;color:' + C.grey + '">' + list.length + (list.length === 1 ? ' trainee answered.' : ' trainees answered.') + ' Anonymous unless a trainee chose to add their name.</p>'
+      + (below && heldCount ? '<p style="margin:0 0 6px;font-family:' + sans + ';font-size:13px;color:' + C.grey + '">' + heldCount + (heldCount === 1 ? ' comment' : ' comments') + ' from anonymous answers held until ' + MIN + ' trainees have answered.</p>' : '')
+      + KEPT.map(x => '<div style="margin-top:22px;padding-top:14px;border-top:1px solid ' + C.line + '"><div style="font-family:' + serif + ';font-size:17px;color:' + C.teal + '">' + esc(x.q) + '</div>' + (x.scale ? bars(x) : '') + quotes(x) + '</div>').join('')
+      + '<p style="margin:26px 0 0;font-family:' + sans + ';font-size:11.5px;color:' + C.grey + '">Sent from Connect Lite.</p></div>';
   };
   const fileName = () => ((cs.courseName || 'Course') + ' - course feedback').replace(/[^\w .-]+/g, '').trim() + '.csv';
   /* The summary, as plain text for the email. */
@@ -303,7 +330,7 @@ function staff(){
       out.push('');
     });
     if (below && heldCount) out.push(heldCount + (heldCount === 1 ? ' comment' : ' comments') + ' from anonymous answers held until ' + MIN + ' trainees have answered.', '');
-    out.push('Every answer is in the attached spreadsheet.', '', 'Sent from Connect Lite.');
+    out.push('The same page is attached as a PDF.', '', 'Sent from Connect Lite.');
     return out.join('\n');
   };
   if ($('csv')) $('csv').addEventListener('click', () => {
@@ -318,7 +345,7 @@ function staff(){
     if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) { $('mailStatus').textContent = 'Type the center\u2019s email address first.'; return; }
     $('mail').disabled = true; $('mailStatus').textContent = 'Sending\u2026';
     try {
-      await HubStore.mailCourseFeedback({ to, subject: 'Course feedback: ' + (cs.courseName || 'the course'), body: summary(), csv: csv(), filename: fileName() });
+      await HubStore.mailCourseFeedback({ to, subject: 'Course feedback: ' + (cs.courseName || 'the course'), body: summary(), html: viewHtml(), filename: fileName().replace(/\.csv$/, '.pdf') });
       const next = S(); next.courseFeedback = Object.assign({}, next.courseFeedback || {}, { sendTo: to });
       try { await HubStore.putCourse('settings', next); localStorage.setItem('connect_course_settings', JSON.stringify(next)); } catch (e) {}
       $('mailStatus').textContent = 'Sent to ' + to + '.';
