@@ -1611,6 +1611,10 @@ function bind(){
     const ink = (IS_TUTOR && window.hubInk.kept && window.hubInk.kept(name) && window.hubInk.mine(name)) ? window.hubInk.mine(name) : await window.hubInk.confirm({ name, title: b.textContent.trim() }); if (ink === null) return;
     const obj = OBJ[o](); obj[key] = ink ? { name, at: now(), ink } : { name, at: now() }; if (SIGNS[o] && (TT[SIGNS[o]] || {}).returnedAt) obj[key].forReturn = TT[SIGNS[o]].returnedAt; if (o === 'fint' && IS_TUTOR) (window.hubKeepTutorName ? hubKeepTutorName(name) : localStorage.setItem('chub:tutorName', name));   /* never over a name chosen from Course admin's tutors (24 Nov 2026) */
     save(o); render();
+    /* THE LAST SIGNATURE FILES THE FINISHED BOOKLET (Ramy, 11 Dec 2026: "Why are they not there? They're already signed").
+       Only a stage return filed the booklet, so the center's folder kept each one as it stood at the last return, before
+       the final declaration and "Accepted by tutor". The tutor's final signature now files it too. */
+    if (o === 'fint' && IS_TUTOR) fileBooklet();
   }));
   app.querySelectorAll('[data-submit]').forEach(b => b.addEventListener('click', () => { if (!IS_TRAINEE) return;
     if (!confirm('Submit your half of Stage 2 to your tutor? You can take it back until your tutor returns Stage 2.')) return;
