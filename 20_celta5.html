@@ -1016,6 +1016,16 @@ function c5Closed(who){
   const n = ['fol', 'lrt', 'lsrt', 'lfc'].filter(k => subs[k] && subs[k].stage === 'closed').length;
   return [n + ' of 4 closed', n === 4 ? 'good' : n ? 'wait' : ''];
 }
+/* ATTENDANCE IS TICKED WHEN NOTHING IN IT IS OPEN (Ramy, 11 Dec 2026: "everything is kind of ticked except for
+   attendance. Why is it not ticked?"). The station had no state of its own and was never ticked. No absence recorded
+   reads No absences, ticked; each absence row, unavoidable or other, is open until its Tutor comment / signature box
+   has something in it. An empty row (every box blank) is not an absence. */
+function c5Att(att){
+  const rows = [].concat((att && att.rows) || [], (att && att.other) || []).filter(r => r && Object.keys(r).some(k => String(r[k] || '').trim()));
+  if (!rows.length) return ['No absences', 'good'];
+  const open = rows.filter(r => !String(r.tutor || '').trim()).length;
+  return open ? [open + ' of ' + rows.length + ' to sign', 'wait'] : [rows.length === 1 ? 'Absence signed' : rows.length + ' absences signed', 'good'];
+}
 function c5Route(stations, my){
   const firstTurn = stations.findIndex(x => x[2] && x[2][1] === 'attn');
   return '<nav class="c5r" aria-label="The booklet, section by section"><ol>' + stations.map(([id, label, st], i) => {
@@ -1140,7 +1150,7 @@ function render(){
     ['tp', 'Teaching practice', c5Count(tpRows, 'returned')],
     ['obs', 'Observations', c5Count(obsRows, 'turned in')],
     ['wa', 'Written assignments', c5Closed(who)],
-    ['att', 'Attendance', ['', '']],
+    ['att', 'Attendance', c5Att(att)],
     ['final', 'Final declaration', stF]
   ], my)}
 
