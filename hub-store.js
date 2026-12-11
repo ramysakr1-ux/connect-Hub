@@ -212,6 +212,9 @@ window.HubStore = (function(){
         // Three wrong, or Not now: this page stops asking; the refusal goes
         // to the page, which says where a new link comes from.
         if (asked >= 3) { gaveUp = true; break; }
+        /* another of this page's calls may have just been answered: take that PIN instead of asking again (11 Dec 2026) */
+        var already = !wrong && !choose && pinGet(pn);
+        if (already) { payload.pin = already; asked++; continue; }
         var sheet = await pinSheet();
         var given = await sheet.ask({ who: pn === 'hub:kpin' ? 'tutor' : 'trainee', wrong: wrong, choose: choose });
         if (!given) { gaveUp = true; break; }
@@ -220,7 +223,9 @@ window.HubStore = (function(){
           var setOut = await once(setOp, timeoutMs);
           if (!setOut.ok) { out = setOut; break; }
         }
-        pinSet(pn, given); payload.pin = given; asked++; continue;
+        pinSet(pn, given); payload.pin = given; asked++;
+        try { if (window.hubPin && window.hubPin.close) window.hubPin.close(given); } catch (e) {}
+        continue;
       }
       /* closed for the tutors (9 Dec 2026): the page asks once, whichever of its calls was refused first (askClosed) */
       if (!out.ok && out.error === CLOSED_FOR_TUTORS && payload.key && !payload.owner && !window.HUB_NO_PIN_PROMPT && closedTries++ < 2) {
@@ -232,10 +237,14 @@ window.HubStore = (function(){
       if (!out.ok && payload.key && /^(Admin PIN required|Wrong admin PIN)$/.test(String(out.error || '')) && !window.HUB_NO_PIN_PROMPT) {
         var wrongA = out.error === 'Wrong admin PIN'; if (wrongA) { pinSet('hub:apin', ''); delete payload.adminPin; }
         if (askedAdmin >= 3) break;
+        var alreadyA = !wrongA && pinGet('hub:apin');
+        if (alreadyA) { payload.adminPin = alreadyA; askedAdmin++; continue; }
         var sheetA = await pinSheet();
         var givenA = await sheetA.ask({ who: 'admin', wrong: wrongA });
         if (!givenA) break;
-        pinSet('hub:apin', givenA); payload.adminPin = givenA; askedAdmin++; continue;
+        pinSet('hub:apin', givenA); payload.adminPin = givenA; askedAdmin++;
+        try { if (window.hubPin && window.hubPin.close) window.hubPin.close(givenA); } catch (e) {}
+        continue;
       }
       break;
     }

@@ -13,7 +13,7 @@
  */
 (function () {
   'use strict';
-  var pending = null;
+  var pending = null, settle = null;
   function css() {
     if (document.getElementById('hub-pin-css')) return;
     var st = document.createElement('style'); st.id = 'hub-pin-css';
@@ -84,7 +84,8 @@
       if (opts.wrong) veil.querySelector('.err').textContent = 'Not that one. Try again.';
       document.body.appendChild(veil);
       var box = veil.firstChild, input = veil.querySelector('#hub-pin-in'), input2 = veil.querySelector('#hub-pin-in2'), go = veil.querySelector('.go'), no = veil.querySelector('.no'), form = veil.querySelector('form'), err = veil.querySelector('.err');
-      function done(v) { pending = null; try { veil.remove(); } catch (e) {} resolve(v); }
+      function done(v) { pending = null; settle = null; try { veil.remove(); } catch (e) {} resolve(v); }
+      settle = done;
       function check() {
         var ok = admin ? /^\d{4}$/.test(input.value) : /^[a-z0-9]{4,12}$/.test(input.value);
         if (choose) {
@@ -101,5 +102,11 @@
     });
     return pending;
   }
-  window.hubPin = { ask: ask };
+  /* THE CARD GOES WHEN THE PIN IS IN (Ramy, 11 Dec 2026: "once I click open, it just stays there, and then I have to
+     refresh to get rid of it"). A page sends several calls at once, so a second one could be refused and raise a second
+     card after the first was answered; that card had nobody to answer it and sat over the page until a reload. The store
+     calls close() with the PIN as soon as one is accepted: any card still open takes it and goes. */
+  function close(v) { var f = settle; if (f) f(v == null ? null : v);
+    try { var l = document.querySelectorAll('.hub-pin-veil'); for (var i = 0; i < l.length; i++) l[i].remove(); } catch (e) {} }
+  window.hubPin = { ask: ask, close: close };
 })();
