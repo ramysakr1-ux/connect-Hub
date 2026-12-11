@@ -954,7 +954,22 @@ const ASSIGN_FULL={fol:'FOL — Focus on the Learner', lrt:'LRT — Language Rel
   a5:'Assignment 5 — Plagiarism Reflection'};
 
 function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function loadRoster(){ try{ return JSON.parse(localStorage.getItem(ROSTER_KEY)) || {trainees:{}}; }catch(e){ return {trainees:{}}; } }
+function loadRoster(){ let r; try{ r = JSON.parse(localStorage.getItem(ROSTER_KEY)) || {trainees:{}}; }catch(e){ r = {trainees:{}}; } return lastTpShown(r); }
+/* THE LAST TP STAYS ON THE ROW ONCE IT IS FILED (Ramy, 11 Dec 2026: "why is Ilım on the dashboard still showing not in yet ...
+   It should read TP8 like everybody else"). A trainee whose plan, self-evaluation and feedback have all gone from the
+   current record, with the course's last TP returned and filed in their history, read as a new TP with nothing in. Here,
+   for the home's rows only, they read as that last TP: plan in, self-evaluation in, feedback returned. Never saved: the
+   home writes no roster back (saveRoster is not called), and the store's records are not touched. */
+function lastTpShown(r){
+  let last = 8; try { const cs = JSON.parse(localStorage.getItem('connect_course_settings') || '{}') || {}; if (parseInt(cs.tpCount, 10) >= 2) last = Math.min(parseInt(cs.tpCount, 10), HUB_MAX_TP); } catch (e) {}
+  Object.values((r && r.trainees) || {}).forEach(tr => {
+    const t = tr && tr.tp; if (!t || t.plan || t.selfeval || t.feedback) return;
+    const h = t.history || {}; if (!h[last] && !h[String(last)]) return;
+    const label = 'TP' + last;
+    t.plan = { status: 'turned_in', label, filed: true }; t.selfeval = { status: 'turned_in', label, filed: true }; t.feedback = { status: 'returned', label, filed: true };
+  });
+  return r;
+}
 function saveRoster(r){ localStorage.setItem(ROSTER_KEY, JSON.stringify(r)); }
 
 /* Only a state that needs the tutor is colored. Amber = waiting on you.
